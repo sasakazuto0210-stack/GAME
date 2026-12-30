@@ -263,6 +263,7 @@ h1{
 .zuru{--accent:#b4232a;--tint:linear-gradient(145deg,#fbe7e4,#f6cfc9)}
 .puzzle{--accent:#c62b8f;--tint:linear-gradient(145deg,#fde4f3,#e6dcfb)}
 .esiritori{--accent:#e06a1e;--tint:linear-gradient(145deg,#fdeeda,#fbdcc4)}
+.ukkari{--accent:#7c3aed;--tint:linear-gradient(145deg,#f0e7fd,#ddd0fb)}
 
 /* ---------- footer ---------- */
 footer{text-align:center;margin-top:44px;animation:rise .7s .46s cubic-bezier(.2,.7,.2,1) both}
@@ -310,6 +311,7 @@ footer .note{margin-top:8px;font-size:12.5px;color:var(--ink-faint);line-height:
 <p class="label">News</p>
 <section class="news">
   <ul>
+    <li><span class="date">12/31</span><span>新作<a href="./ukkari/">「うっかりオセロ」</a>公開！何手かに1回、相手の色を置いちゃう💦</span></li>
     <li><span class="date">12/30</span><span>ゲーム置き場がオープン！4つのゲームをまとめました🥐</span></li>
     <li><span class="date">12/30</span><span>新作<a href="./zuru-cpu/">「ズルされても勝つオセロ」</a>公開！CPUがズルしてきます😈</span></li>
     <li><span class="date">12/30</span><span><a href="./esiritori/">「10連チャン！絵しりとりゲーム」</a>公開！みんなで連鎖を繋げよう🎨</span></li>
@@ -337,6 +339,17 @@ footer .note{margin-top:8px;font-size:12.5px;color:var(--ink-faint);line-height:
       <h2>ズルされても勝つオセロ</h2>
       <p>今度はCPUがズルしてくる！初級〜詐欺師、頑張れば勝てる。</p>
       <p class="live" data-live="zuru">📣 実況を読み込み中…</p>
+      <span class="play">▶ 遊ぶ</span>
+    </div>
+  </a>
+
+  <a class="card ukkari" href="./ukkari/">
+    <div class="tile">💦⚫</div>
+    <div class="body">
+      <p class="genre">Othello <span class="tag new">✨ 新作！</span></p>
+      <h2>うっかりオセロ</h2>
+      <p>何手かに1回、相手の色を置いてしまう！CPUもうっかりする。</p>
+      <p class="live" data-live="ukkari">📣 実況を読み込み中…</p>
       <span class="play">▶ 遊ぶ</span>
     </div>
   </a>
@@ -445,6 +458,14 @@ footer .note{margin-top:8px;font-size:12.5px;color:var(--ink-faint);line-height:
     ]);
     set("zuru","📣 挑戦 "+fmt(a+b)+"対局・CPUに勝ったのは "+fmt(wa+wb)+"回😈");
   }catch(e){hide("zuru")}
+  // うっかりオセロ: 挑戦対局数と勝利数
+  try{
+    const [g,w]=await Promise.all([
+      count("game=eq.ukkari_stats"),
+      count("game=eq.ukkari_stats&name=eq.win")
+    ]);
+    set("ukkari",g>0?"📣 挑戦 "+fmt(g)+"対局・CPUに勝ったのは "+fmt(w)+"回💦":"📣 まだ挑戦者なし。最初の1人になろう！💦");
+  }catch(e){hide("ukkari")}
   // ドパガキ: ランキング件数と最高スコア
   try{
     const [n,top]=await Promise.all([

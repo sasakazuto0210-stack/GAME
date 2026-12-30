@@ -1,0 +1,667 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>うっかりオセロ</title>
+<meta name="description" content="何手かに1回、相手の色を置いてしまうオセロ。CPUもうっかりする！初級・中級・上級、そして隠しモード。">
+<meta property="og:type" content="website">
+<meta property="og:title" content="うっかりオセロ">
+<meta property="og:description" content="何手かに1回、相手の色を置いてしまうオセロ。CPUもうっかりする！">
+<meta property="og:url" content="https://macsgame.vercel.app/ukkari/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="うっかりオセロ">
+<meta name="twitter:description" content="何手かに1回、相手の色を置いてしまうオセロ。CPUもうっかりする！">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font-family:-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif;background:linear-gradient(180deg,#3b0764,#160424);color:#fff;min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:12px}
+h1{font-size:26px;margin:8px 0 2px;text-align:center}
+.sub{opacity:.85;font-size:13px;margin-bottom:10px;text-align:center}
+#board{display:grid;grid-template-columns:repeat(8,1fr);gap:3px;background:#581c87;padding:8px;border-radius:12px;width:min(94vw,440px);aspect-ratio:1;box-shadow:0 8px 24px rgba(0,0,0,.4)}
+#board.shake{animation:shake .5s ease-in-out}
+@keyframes shake{0%,100%{transform:translate(0,0) rotate(0)}20%{transform:translate(-6px,2px) rotate(-.8deg)}40%{transform:translate(6px,-3px) rotate(.8deg)}60%{transform:translate(-4px,-2px)}80%{transform:translate(3px,2px)}}
+.cell{background:#7e22ce;border-radius:6px;display:flex;align-items:center;justify-content:center;cursor:pointer;position:relative}
+.cell.hint::after{content:"";width:26%;height:26%;border-radius:50%;background:rgba(255,255,255,.45)}
+.cell.hint.ukkariNext::after{background:rgba(250,204,21,.85);width:34%;height:34%}
+.cell.last{outline:3px solid #facc15;outline-offset:-3px}
+.stone{width:84%;height:84%;border-radius:50%;transition:transform .35s;box-shadow:inset -3px -4px 8px rgba(0,0,0,.35),0 2px 4px rgba(0,0,0,.4)}
+.black{background:radial-gradient(circle at 35% 30%,#555,#111 65%)}
+.white{background:radial-gradient(circle at 35% 30%,#fff,#cbd5e1 70%)}
+.flip{animation:flip .4s}
+@keyframes flip{0%{transform:scaleX(1)}50%{transform:scaleX(0)}100%{transform:scaleX(1)}}
+.stone.ukkariStone{animation:ukkariPop .7s ease-out;outline:3px solid #facc15;outline-offset:-3px}
+@keyframes ukkariPop{0%{transform:scale(2)}45%{transform:scale(.8) rotate(-8deg)}70%{transform:scale(1.15) rotate(5deg)}100%{transform:scale(1)}}
+.bar{width:min(94vw,440px);display:flex;justify-content:space-between;align-items:center;margin:10px 0;gap:8px}
+.score{background:rgba(255,255,255,.12);border-radius:10px;padding:8px 12px;font-weight:700;flex:1;text-align:center}
+.score.active{outline:2px solid #facc15}
+#msg{min-height:24px;font-weight:700;text-align:center;margin:4px 0}
+#comment{min-height:26px;color:#fde68a;text-align:center;font-size:16px;font-weight:700}
+#comment.pop{animation:commentPop .45s ease-out}
+@keyframes commentPop{0%{transform:scale(.85);opacity:.2}60%{transform:scale(1.12)}100%{transform:scale(1);opacity:1}}
+button{border:0;border-radius:12px;padding:12px 18px;font-size:16px;font-weight:800;cursor:pointer}
+@keyframes pulse{from{transform:scale(1)}to{transform:scale(1.03)}}
+.row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin:6px 0}
+.ghost{background:rgba(255,255,255,.15);color:#fff}
+.primary{background:#9333ea;color:#fff}
+.shareX{display:block;width:100%;margin-top:12px;padding:12px 18px;border-radius:12px;background:#000;color:#fff;font-size:16px;font-weight:800;text-align:center;text-decoration:none}
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.65);display:flex;align-items:center;justify-content:center;padding:16px;z-index:10}
+.card{background:#fff;color:#111;border-radius:16px;padding:20px;max-width:420px;width:100%;max-height:88vh;overflow:auto}
+.card h2{margin-top:0;text-align:center}
+.hidden{display:none!important}
+input{width:100%;padding:12px;font-size:16px;border:2px solid #ddd;border-radius:10px;margin:8px 0}
+table{width:100%;border-collapse:collapse}
+td,th{padding:6px;border-bottom:1px solid #eee;text-align:left}
+#title{background:radial-gradient(circle at 50% 18%,#7e22ce 0%,#3b0764 45%,#12021f 100%);z-index:20;overflow:auto;align-items:center}
+.titleWrap{width:min(94vw,440px);margin:auto;text-align:center;padding:18px 0 28px;position:relative}
+.gameTitle{font-size:48px;line-height:1.25;margin:0 0 30px;font-weight:900;letter-spacing:.02em;text-shadow:0 4px 0 rgba(0,0,0,.35),0 8px 22px rgba(0,0,0,.5)}
+.gameTitle .accent{color:#facc15}
+.gameTitle .materialize{display:inline-block;animation:materialize 3s ease-out both}
+@keyframes materialize{0%{opacity:0;filter:blur(14px);transform:scale(1.06)}40%{opacity:.4;filter:blur(7px)}100%{opacity:1;filter:blur(0);transform:scale(1)}}
+#start{width:100%;font-size:22px;padding:16px;border-radius:16px;background:linear-gradient(180deg,#c084fc,#9333ea);color:#fff;box-shadow:0 8px 0 #581c87,0 14px 26px rgba(0,0,0,.45);animation:pulse .8s infinite alternate}
+#start:active{transform:translateY(5px);box-shadow:0 3px 0 #581c87}
+.titleRules{margin:22px auto 0;max-width:360px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.16);border-radius:14px;padding:12px 16px;text-align:left;font-size:13px;line-height:1.7;color:rgba(255,255,255,.92)}
+.titleRules b{color:#facc15}
+.titleRules ul{margin:2px 0 0;padding-left:18px}
+.rankingRules{margin-top:12px}
+.sisterLink{display:block;margin:14px auto 0;max-width:360px;padding:14px 18px;border-radius:14px;background:rgba(250,204,21,.16);border:1px solid rgba(250,204,21,.55);color:#fde68a;font-size:15px;font-weight:800;text-align:center;text-decoration:none;line-height:1.5}
+.rankTabs{display:flex;gap:6px;margin:0 0 10px}
+.rankTab{flex:1;padding:9px 2px;font-size:14px;background:#e5e7eb;color:#374151;border-radius:10px}
+.rankTab.sel{background:#6b21a8;color:#fff}
+.rankTab.kenbo{background:#2e1065;color:#ddd6fe}
+.rankTab.kenbo.sel{background:#9333ea;color:#fff}
+.statsLine{margin:16px auto 0;max-width:360px;background:rgba(250,204,21,.14);border:1px solid rgba(250,204,21,.45);border-radius:18px;padding:8px 14px;text-align:center;font-size:14px;line-height:1.6;font-weight:800;color:#fde68a;white-space:pre-line}
+.diffRow{display:flex;gap:8px;justify-content:center;margin:0 0 8px;flex-wrap:wrap}
+.diffBtn{flex:1;min-width:76px;padding:12px 6px;font-size:17px;background:rgba(255,255,255,.12);color:#fff;border:2px solid rgba(255,255,255,.25)}
+.diffBtn.sel{background:#facc15;color:#111;border-color:#facc15;box-shadow:0 4px 14px rgba(250,204,21,.45)}
+.diffBtn.kenbo{background:linear-gradient(180deg,#4c1d95,#2e1065);border-color:#a78bfa;color:#ddd6fe}
+.diffBtn.kenbo.sel{background:linear-gradient(180deg,#a78bfa,#7c3aed);color:#fff;border-color:#ddd6fe}
+#diffDesc{min-height:22px;color:#fde68a;font-size:14px;font-weight:700;margin:0 0 14px}
+#ukkariInfo{width:min(94vw,440px);margin:8px 0;padding:12px 14px;border-radius:12px;background:rgba(255,255,255,.12);color:#fff;font-size:15px;font-weight:800;text-align:center;line-height:1.6}
+#ukkariInfo.warn{background:#f59e0b;color:#111;animation:pulse .4s infinite alternate}
+#unlockBox{display:none;text-align:center;font-weight:900;font-size:18px;color:#4c1d95;background:linear-gradient(180deg,#ede9fe,#ddd6fe);border:2px solid #8b5cf6;border-radius:12px;padding:10px;margin:8px 0}
+#titleBox{display:none;text-align:center;font-weight:900;font-size:20px;color:#713f12;background:linear-gradient(180deg,#fef9c3,#fde047);border:2px solid #eab308;border-radius:12px;padding:10px;margin:8px 0}
+#fxLabel{position:fixed;left:50%;top:16%;transform:translate(-50%,-50%);z-index:31;pointer-events:none;font-size:clamp(32px,9vw,54px);font-weight:900;white-space:nowrap;opacity:0;color:#fde68a;text-shadow:0 0 24px #a855f7,0 4px 0 #581c87,0 8px 26px rgba(0,0,0,.7)}
+</style>
+</head>
+<body>
+<h1>💦 うっかりオセロ</h1>
+<div class="sub" id="subLine">何手かに1回、相手の色を置いてしまう！</div>
+<div class="bar">
+  <div class="score" id="scoreB">⚫ あなた 2</div>
+  <div class="score" id="scoreW">⚪ CPU 2</div>
+</div>
+<div id="board"></div>
+<div id="msg">あなたの番です</div>
+<div id="comment"></div>
+<div id="ukkariInfo">💦 うっかりまで あと○手</div>
+<div class="row">
+  <button class="ghost" id="restart">最初から</button>
+  <button class="ghost" id="backTitle">🏠 タイトルに戻る</button>
+  <button class="ghost" id="howto">あそびかた</button>
+  <button class="ghost" id="rankBtn">ランキング</button>
+  <button class="ghost" id="bgmBtn">🎵 BGM ON</button>
+</div>
+<div class="sub" id="best"></div>
+
+<div class="overlay" id="title">
+  <div class="titleWrap">
+    <div class="gameTitle"><span class="materialize">うっかり</span><br><span class="accent">オセロ</span></div>
+    <div class="diffRow" id="diffRow"></div>
+    <div id="diffDesc"></div>
+    <button id="start">▶ スタート！</button>
+    <div class="statsLine" id="titleStats">挑戦者数を集計中…</div>
+    <div class="titleRules">
+      <b>💦 うっかりのルール</b>
+      <ul>
+        <li>何手かに1回、自分の石じゃなく相手の色を置いてしまいます</li>
+        <li>CPUも同じようにうっかりします</li>
+        <li>うっかりまでの残り手数は画面に表示されます。角の近くは気をつけて！</li>
+        <li>うっかりの間隔は難易度で変わります</li>
+      </ul>
+    </div>
+    <div class="titleRules rankingRules">
+      <b>🏆 ランキングのルール</b>
+      <ul>
+        <li>ランキングは難易度（レベル）ごとに分かれています</li>
+        <li>勝っても負けても、最後の自分の石数を登録できます</li>
+        <li>石数が多いほど上位。同点なら勝った人が上です</li>
+        <li>同じ人は名前を変えても、一番良い記録だけ表示されます</li>
+      </ul>
+    </div>
+    <a class="sisterLink" href="../othello/">🔀 姉妹ゲーム<br>「ズルしても勝てないオセロ」で遊ぶ</a>
+    <a class="sisterLink" href="../zuru-cpu/">🔀 姉妹ゲーム<br>「ズルされても勝つオセロ」で遊ぶ</a>
+  </div>
+</div>
+
+<div class="overlay hidden" id="howtoBox">
+  <div class="card">
+    <h2>あそびかた</h2>
+    <p>・白い丸が出ている場所に置けます。</p>
+    <p>・何手かに1回「うっかり」して、相手の色の石を置いてしまいます。裏返しも相手の色として起こります。</p>
+    <p>・CPUも同じようにうっかりします。</p>
+    <p>・うっかりまでの残り手数は画面下に表示されます。「次の手でうっかり！」のときは、被害の少ない場所に置くのがコツです。角に相手の色を置くと大惨事！</p>
+    <p>・うっかりの間隔：初級はあなた8手に1回・CPU5手に1回、中級は両方6手に1回、上級はあなた5手に1回・CPU8手に1回です。</p>
+    <p>・先攻（黒）・後攻（白）は毎回ランダムに決まります。</p>
+    <p>・置ける場所がないときは自動でパスになります（パスではうっかりのカウントは進みません）。</p>
+    <p>・最後に石が多い方の勝ち。</p>
+    <p>・ランキングは難易度ごとに分かれています。勝っても負けても登録できます。</p>
+    <p>・上級に勝つと、隠しモードが解放されるらしい…？</p>
+    <button class="primary" onclick="document.getElementById('howtoBox').classList.add('hidden')" style="width:100%">閉じる</button>
+  </div>
+</div>
+
+<div class="overlay hidden" id="endBox">
+  <div class="card">
+    <h2 id="endTitle"></h2>
+    <p id="endVoice" style="text-align:center;font-weight:700;color:#7c3aed"></p>
+    <div id="unlockBox"></div>
+    <div id="titleBox"></div>
+    <p id="endText" style="text-align:center"></p>
+    <p id="endStats" style="text-align:center;font-weight:800;color:#581c87;background:#f3e8ff;border-radius:18px;padding:8px 10px;white-space:pre-line;line-height:1.6"></p>
+    <div id="entry">
+      <input id="name" maxlength="12" placeholder="なまえ">
+      <button class="primary" id="submit" style="width:100%">ランキングに登録</button>
+    </div>
+    <div id="rankList"></div>
+    <a class="shareX" id="shareX" href="#" target="_blank" rel="noopener noreferrer">𝕏 で結果をシェア</a>
+    <button class="ghost" id="again" style="width:100%;margin-top:10px;background:#e5e7eb;color:#111">もう一回</button>
+    <button class="ghost" id="backTitleEnd" style="width:100%;margin-top:10px;background:#f3e8ff;color:#581c87">🏠 タイトルに戻る</button>
+  </div>
+</div>
+
+<div class="overlay hidden" id="rankBox">
+  <div class="card">
+    <h2>🏆 ランキング</h2>
+    <div id="rankList2">読み込み中…</div>
+    <button class="primary" onclick="document.getElementById('rankBox').classList.add('hidden')" style="width:100%;margin-top:10px">閉じる</button>
+  </div>
+</div>
+
+<div id="fxLabel"></div>
+<script>
+const SB="https://jpqmmdaxuubgdpoxpmuv.supabase.co";
+const KEY="sb_publishable_ECunc7kAgeuLU0qnGwjETg_7QxhNjLL";
+const DIRS=[[-1,-1],[-1,0],[-1,1],[0,-1],[0,1],[1,-1],[1,0],[1,1]];
+const SQW=[120,-20,20,5,5,20,-20,120,-20,-40,-5,-5,-5,-5,-40,-20,20,-5,15,3,3,15,-5,20,5,-5,3,3,3,3,-5,5,5,-5,3,3,3,3,-5,5,20,-5,15,3,3,15,-5,20,-20,-40,-5,-5,-5,-5,-40,-20,120,-20,20,5,5,20,-20,120];
+// pEvery/cEvery: 何手に1回うっかりするか。randP: CPUのランダム手の確率。look: CPUの先読み手数
+const DIFFS={
+  easy:  {label:"初級",  pEvery:8,cEvery:5,randP:.35,look:1},
+  medium:{label:"中級",  pEvery:6,cEvery:6,randP:.12,look:2},
+  hard:  {label:"上級",  pEvery:5,cEvery:8,randP:0,  look:3},
+  kenbo: {label:"健忘症",pEvery:3,cEvery:3,randP:0,  look:3}
+};
+const DIFF_DESC={
+  easy:"初級：CPUは弱め。うっかりはあなた8手に1回、CPU5手に1回",
+  medium:"中級：CPUはそこそこ。うっかりは両方6手に1回",
+  hard:"上級：CPUは強め。うっかりはあなた5手に1回、CPU8手に1回",
+  kenbo:"健忘症：両方3手に1回うっかりする大混乱モード…！"
+};
+const DIFF_CODE={easy:1,medium:2,hard:3,kenbo:4};
+const CODE_DIFF={1:"初級",2:"中級",3:"上級",4:"健忘症"};
+const RESULT_LABEL={1:"勝ち",2:"引き分け",3:"負け"};
+const TAUNTS=["あれ、今何手目だっけ？","うっかりしないでね〜","角は渡さないよ","考えてる？ 考えてる？","その手でいいの？","ふふん、読めてるよ","石の数に騙されないでね"];
+const CPU_UKKARI_LINES=["あっ、間違えた！","うっかりしちゃった…","今のなし！なし！","色、間違えたあ…","てへっ"];
+const PLAYER_UKKARI_LINES=["あ、うっかりしたね？","ふふん、助かる〜","今の、僕の色だよ？","うっかりさんだねえ"];
+let board,turn,busy,lastMove,over,playerColor,cpuColor,gameStarted=false;
+let diffKey="easy",cfg=null,pMoves=0,cMoves=0,pUkkari=0,cUkkari=0,lastFinal=null;
+let gameSession=0,audio=null;
+function later(fn,ms){const s=gameSession;return setTimeout(()=>{if(s===gameSession)fn()},ms)}
+function escapeHtml(s){return String(s).replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]))}
+function deviceId(){
+  let id=localStorage.getItem('ukkari_device_id');
+  if(!id){
+    const a=new Uint8Array(9);
+    if(window.crypto&&crypto.getRandomValues)crypto.getRandomValues(a);
+    else for(let i=0;i<a.length;i++)a[i]=Math.floor(Math.random()*256);
+    id="";a.forEach(b=>id+=b.toString(36).padStart(2,"0"));
+    localStorage.setItem('ukkari_device_id',id);
+  }
+  return id;
+}
+function parseRankName(n){
+  const s=String(n||""),i=s.lastIndexOf("§");
+  if(i>0)return{name:s.slice(0,i),device:s.slice(i+1)};
+  return{name:s,device:null};
+}
+function ensureAudio(){try{audio=audio||new (window.AudioContext||window.webkitAudioContext)();if(audio.state==="suspended")audio.resume();return audio}catch(e){return null}}
+function beep(f,d=.08,type="sine",g=.12){const ctx=ensureAudio();if(!ctx)return;try{const o=ctx.createOscillator(),v=ctx.createGain();o.type=type;o.frequency.value=f;v.gain.setValueAtTime(g,ctx.currentTime);v.gain.exponentialRampToValueAtTime(.001,ctx.currentTime+d);o.connect(v).connect(ctx.destination);o.start();o.stop(ctx.currentTime+d)}catch(e){}}
+function sndPlace(n){
+  beep(3200,.06,"triangle",.18);
+  const k=Math.min(n||0,10);
+  for(let i=0;i<k;i++)later(()=>beep(3800+i*200,.05,"triangle",.12),100+i*45);
+}
+function sndUkkari(){ // ぴょん→ずこー
+  const ctx=ensureAudio();if(!ctx)return;
+  [[900,1400,.12,0],[700,300,.28,.14]].forEach(([f0,f1,d,delay])=>{
+    const t=ctx.currentTime+delay,o=ctx.createOscillator(),g=ctx.createGain();
+    o.type="sine";o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(f1,t+d);
+    g.gain.setValueAtTime(.16,t);g.gain.exponentialRampToValueAtTime(.001,t+d);
+    o.connect(g).connect(ctx.destination);o.start(t);o.stop(t+d+.02);
+  });
+  if(navigator.vibrate)navigator.vibrate([60,40,120]);
+}
+function sndWin(){[523,659,784,1046].forEach((f,i)=>later(()=>beep(f,.18,"triangle",.14),i*130))}
+// ---- BGM（合成音ループ）----
+let bgmOn=localStorage.getItem('othello_bgm')!=="off";
+let bgmGain=null,bgmTimer=null,bgmStep=0,bgmNextTime=0;
+const BGM_CHORDS=[[110,164.81,261.63,329.63],[87.31,174.61,220,329.63],[130.81,196,261.63,329.63],[98,196,246.94,329.63]];
+const BGM_MELODY=[[659.25,null,587.33,null,523.25,null,null,null],[440,null,null,523.25,null,587.33,null,null],[659.25,null,null,null,587.33,null,523.25,null],[493.88,null,587.33,null,null,null,440,null]];
+const BGM_BEAT=60/72;
+function bgmNote(freq,time,dur,gain,type){
+  const ctx=audio;if(!ctx||!bgmGain)return;
+  const o=ctx.createOscillator(),g=ctx.createGain(),f=ctx.createBiquadFilter();
+  o.type=type||"triangle";o.frequency.value=freq;f.type="lowpass";f.frequency.value=1600;
+  g.gain.setValueAtTime(0,time);g.gain.linearRampToValueAtTime(gain,time+.04);
+  g.gain.exponentialRampToValueAtTime(.0001,time+dur);
+  o.connect(f).connect(g).connect(bgmGain);o.start(time);o.stop(time+dur+.05);
+}
+function bgmTick(){
+  if(!audio||!bgmOn)return;
+  while(bgmNextTime<audio.currentTime+1.2){
+    const bar=bgmStep,chord=BGM_CHORDS[bar%4],barDur=BGM_BEAT*4;
+    bgmNote(chord[0],bgmNextTime,barDur*.95,.16,"sine");
+    for(let i=0;i<4;i++)bgmNote(chord[i],bgmNextTime+BGM_BEAT*i,barDur*.7,.055,"triangle");
+    BGM_MELODY[bar%4].forEach((freq,i)=>{if(freq)bgmNote(freq,bgmNextTime+BGM_BEAT/2*i,BGM_BEAT*1.4,.045,"sine")});
+    bgmStep++;bgmNextTime+=barDur;
+  }
+}
+function startBgm(){
+  if(!bgmOn||bgmTimer)return;
+  const ctx=ensureAudio();if(!ctx)return;
+  if(!bgmGain){bgmGain=ctx.createGain();bgmGain.gain.value=0;bgmGain.connect(ctx.destination)}
+  bgmGain.gain.cancelScheduledValues(ctx.currentTime);
+  bgmGain.gain.setValueAtTime(bgmGain.gain.value,ctx.currentTime);
+  bgmGain.gain.linearRampToValueAtTime(.75,ctx.currentTime+1.2);
+  bgmStep=0;bgmNextTime=ctx.currentTime+.1;bgmTick();
+  bgmTimer=setInterval(bgmTick,300);
+}
+function stopBgm(){
+  if(bgmTimer){clearInterval(bgmTimer);bgmTimer=null}
+  if(audio&&bgmGain){
+    bgmGain.gain.cancelScheduledValues(audio.currentTime);
+    bgmGain.gain.setValueAtTime(bgmGain.gain.value,audio.currentTime);
+    bgmGain.gain.linearRampToValueAtTime(0,audio.currentTime+.4);
+  }
+}
+// ---- 盤面 ----
+function flips(b,r,c,p){
+  if(b[r][c])return[];
+  const out=[];
+  for(const[dr,dc]of DIRS){
+    const line=[];let x=r+dr,y=c+dc;
+    while(x>=0&&x<8&&y>=0&&y<8&&b[x][y]===3-p){line.push([x,y]);x+=dr;y+=dc}
+    if(line.length&&x>=0&&x<8&&y>=0&&y<8&&b[x][y]===p)out.push(...line);
+  }
+  return out;
+}
+function moves(b,p){const m=[];for(let r=0;r<8;r++)for(let c=0;c<8;c++){const f=flips(b,r,c,p);if(f.length)m.push({r,c,f})}return m}
+function count(p){return board.flat().filter(v=>v===p).length}
+function pNextUkkari(){return cfg.pEvery-(pMoves%cfg.pEvery)} // あと何手目でうっかりするか（1=次の手）
+function cNextUkkari(){return cfg.cEvery-(cMoves%cfg.cEvery)}
+function kenboUnlocked(){return localStorage.getItem('ukkari_kenbo')==="1"}
+function kenboChallenged(){return kenboUnlocked()&&(localStorage.getItem('ukkari_kenbo_challenged')==="1"||!!localStorage.getItem('ukkari_best_kenbo'))}
+function renderDiffRow(){
+  const row=document.getElementById('diffRow');row.innerHTML="";
+  const keys=["easy","medium","hard"];
+  if(kenboUnlocked())keys.push("kenbo");
+  if(!keys.includes(diffKey))diffKey="easy";
+  for(const k of keys){
+    const b=document.createElement('button');
+    b.className='diffBtn'+(k==="kenbo"?" kenbo":"")+(k===diffKey?" sel":"");
+    b.textContent=(k==="kenbo"?"🧠 ":"")+DIFFS[k].label;
+    b.onclick=()=>{diffKey=k;beep(660,.07);renderDiffRow()};
+    row.appendChild(b);
+  }
+  document.getElementById('diffDesc').textContent=DIFF_DESC[diffKey];
+}
+function init(){
+  gameSession++;
+  cfg=DIFFS[diffKey];
+  if(gameStarted&&diffKey==="kenbo")localStorage.setItem('ukkari_kenbo_challenged',"1");
+  board=Array.from({length:8},()=>Array(8).fill(0));
+  board[3][3]=2;board[3][4]=1;board[4][3]=1;board[4][4]=2;
+  playerColor=Math.random()<0.5?1:2;cpuColor=3-playerColor;
+  turn=1;busy=false;lastMove=null;over=false;
+  pMoves=0;cMoves=0;pUkkari=0;cUkkari=0;
+  document.getElementById('subLine').textContent="難易度："+cfg.label+"／うっかりは あなた"+cfg.pEvery+"手に1回・CPU"+cfg.cEvery+"手に1回";
+  document.getElementById('comment').textContent="あなたは"+(playerColor===1?"⚫黒（先攻）":"⚪白（後攻）")+"です";
+  document.getElementById('endBox').classList.add('hidden');
+  document.getElementById('howtoBox').classList.add('hidden');
+  document.getElementById('rankBox').classList.add('hidden');
+  const submitBtn=document.getElementById('submit');submitBtn.disabled=false;submitBtn.textContent="ランキングに登録";
+  render();updateMsg(playerColor===1?"あなたは⚫黒（先攻）です":"あなたは⚪白（後攻）です。CPUから打ちます");
+  if(gameStarted&&turn===cpuColor)later(cpuTurn,800);
+  const b=localStorage.getItem('ukkari_best_'+diffKey);
+  document.getElementById('best').textContent=b?("自己ベスト（"+cfg.label+"）: "+b+"石"):"";
+}
+function render(flipSet,ukkariCell){
+  const el=document.getElementById('board');el.innerHTML="";
+  const legal=(turn===playerColor&&!busy&&!over)?moves(board,playerColor):[];
+  const legalSet=new Set(legal.map(m=>m.r+","+m.c));
+  const warn=turn===playerColor&&pNextUkkari()===1;
+  for(let r=0;r<8;r++)for(let c=0;c<8;c++){
+    const d=document.createElement('div');d.className='cell';
+    if(legalSet.has(r+","+c)){d.classList.add('hint');if(warn)d.classList.add('ukkariNext')}
+    if(lastMove&&lastMove[0]===r&&lastMove[1]===c)d.classList.add('last');
+    if(board[r][c]){
+      const s=document.createElement('div');
+      s.className='stone '+(board[r][c]===1?'black':'white');
+      if(flipSet&&flipSet.has(r+","+c))s.classList.add('flip');
+      if(ukkariCell&&ukkariCell[0]===r&&ukkariCell[1]===c)s.classList.add('ukkariStone');
+      d.appendChild(s);
+    }
+    d.onclick=()=>playerMove(r,c);
+    el.appendChild(d);
+  }
+  document.getElementById('scoreB').textContent="⚫ "+(playerColor===1?"あなた":"CPU")+" "+count(1);
+  document.getElementById('scoreW').textContent="⚪ "+(playerColor===2?"あなた":"CPU")+" "+count(2);
+  document.getElementById('scoreB').classList.toggle('active',turn===1&&!over);
+  document.getElementById('scoreW').classList.toggle('active',turn===2&&!over);
+  const info=document.getElementById('ukkariInfo');
+  const pn=pNextUkkari(),cn=cNextUkkari();
+  info.innerHTML="💦 あなたのうっかりまで あと<b>"+pn+"手</b>／CPUのうっかりまで あと<b>"+cn+"手</b>"
+    +(pn===1&&!over?"<br>⚠️ 次のあなたの手でうっかりします！":"")
+    +(cn===1&&!over?"<br>😏 次のCPUの手でうっかりします":"");
+  info.classList.toggle('warn',pn===1&&!over);
+}
+function updateMsg(t){
+  document.getElementById('msg').textContent=t||(over?"終了":turn===playerColor?"あなたの番です":"CPUの番です…");
+}
+function setComment(t){
+  const c=document.getElementById('comment');
+  c.textContent=t;c.classList.remove('pop');void c.offsetWidth;c.classList.add('pop');
+}
+function fxLabel(text){
+  const label=document.getElementById('fxLabel');
+  label.textContent=text;
+  label.getAnimations().forEach(a=>a.cancel());
+  label.animate([
+    {opacity:0,transform:"translate(-50%,-50%) scale(2.2) rotate(-5deg)"},
+    {opacity:1,transform:"translate(-50%,-50%) scale(1) rotate(1deg)",offset:.2},
+    {opacity:1,transform:"translate(-50%,-50%) scale(1.05)",offset:.7},
+    {opacity:0,transform:"translate(-50%,-62%) scale(1.15)"}
+  ],{duration:1400,easing:"ease-out",fill:"forwards"});
+  const boardEl=document.getElementById('board');
+  boardEl.classList.remove('shake');void boardEl.offsetWidth;boardEl.classList.add('shake');
+  later(()=>boardEl.classList.remove('shake'),550);
+}
+// 1手打つ。ukkari=trueなら相手の色を置き、裏返しも相手の色として起こる
+function applyPlay(b,r,c,color,ukkari){
+  const placed=ukkari?3-color:color;
+  const f=flips(b,r,c,placed);
+  b[r][c]=placed;
+  const set=new Set([r+","+c]);
+  for(const[x,y]of f){b[x][y]=placed;set.add(x+","+y)}
+  return{set,flipCount:f.length};
+}
+function playerMove(r,c){
+  if(busy||over||turn!==playerColor)return;
+  if(!flips(board,r,c,playerColor).length){beep(140,.08,"square",.06);return}
+  busy=true;
+  const ukkari=pNextUkkari()===1;
+  pMoves++;if(ukkari)pUkkari++;
+  const res=applyPlay(board,r,c,playerColor,ukkari);
+  lastMove=[r,c];
+  if(ukkari){sndUkkari();fxLabel("💦 うっかり！");setComment("CPU「"+PLAYER_UKKARI_LINES[Math.floor(Math.random()*PLAYER_UKKARI_LINES.length)]+"」")}
+  else sndPlace(res.flipCount);
+  render(res.set,ukkari?[r,c]:null);
+  later(()=>{
+    busy=false;
+    if(checkEnd())return;
+    turn=cpuColor;render();updateMsg();
+    later(cpuTurn,ukkari?900:500);
+  },ukkari?800:420);
+}
+// ---- CPU ----
+function evalBoard(b,color){
+  let s=0,mine=0,theirs=0;
+  for(let r=0;r<8;r++)for(let c=0;c<8;c++){
+    if(b[r][c]===color){s+=SQW[r*8+c];mine++}
+    else if(b[r][c]===3-color){s-=SQW[r*8+c];theirs++}
+  }
+  const empties=64-mine-theirs;
+  s+=(moves(b,color).length-moves(b,3-color).length)*12;
+  if(empties<=14)s+=(mine-theirs)*10;
+  return s;
+}
+function search(b,color,depth,ukkariIn){
+  // ukkariIn: この手番の側があと何手目でうっかりするか（相手側は簡略化して通常手扱い）
+  const ms=moves(b,color);
+  if(depth===0||(!ms.length&&!moves(b,3-color).length))return evalBoard(b,color);
+  if(!ms.length)return -search(b,3-color,depth-1,99);
+  let best=-Infinity;
+  for(const m of ms){
+    const nb=b.map(row=>row.slice());
+    applyPlay(nb,m.r,m.c,color,ukkariIn===1);
+    const v=-search(nb,3-color,depth-1,99);
+    if(v>best)best=v;
+  }
+  return best;
+}
+function cpuChoose(){
+  const ms=moves(board,cpuColor);
+  if(Math.random()<cfg.randP)return ms[Math.floor(Math.random()*ms.length)];
+  const ukkari=cNextUkkari()===1;
+  let best=ms[0],bestV=-Infinity;
+  for(const m of ms){
+    const nb=board.map(row=>row.slice());
+    applyPlay(nb,m.r,m.c,cpuColor,ukkari);
+    const v=-search(nb,playerColor,cfg.look-1,99)+Math.random()*4;
+    if(v>bestV){bestV=v;best=m}
+  }
+  return best;
+}
+function cpuTurn(){
+  if(over)return;
+  const ms=moves(board,cpuColor);
+  if(!ms.length){
+    if(!moves(board,playerColor).length){checkEnd(true);return}
+    setComment("CPUは置けないのでパス！");
+    turn=playerColor;busy=false;render();updateMsg("CPUパス。あなたの番です");return;
+  }
+  busy=true;render();updateMsg("CPU思考中…");
+  later(()=>{
+    const m=cpuChoose();
+    const ukkari=cNextUkkari()===1;
+    cMoves++;if(ukkari)cUkkari++;
+    const res=applyPlay(board,m.r,m.c,cpuColor,ukkari);
+    lastMove=[m.r,m.c];
+    if(ukkari){sndUkkari();fxLabel("💦 CPUうっかり！");setComment("CPU「"+CPU_UKKARI_LINES[Math.floor(Math.random()*CPU_UKKARI_LINES.length)]+"」")}
+    else{sndPlace(res.flipCount);if(Math.random()<.3)setComment("CPU「"+TAUNTS[Math.floor(Math.random()*TAUNTS.length)]+"」")}
+    render(res.set,ukkari?[m.r,m.c]:null);
+    later(()=>{
+      busy=false;
+      if(checkEnd())return;
+      turn=playerColor;
+      if(!moves(board,playerColor).length){
+        if(!moves(board,cpuColor).length){checkEnd(true);return}
+        setComment("あなたは置けないのでパス…");
+        render();updateMsg("パス。CPUの番です");
+        turn=cpuColor;later(cpuTurn,800);return;
+      }
+      render();updateMsg();
+    },ukkari?800:450);
+  },550);
+}
+function checkEnd(force){
+  if(over)return true;
+  const b=count(1),w=count(2);
+  if(!force&&b+w<64&&!(!moves(board,1).length&&!moves(board,2).length))return false;
+  over=true;turn=0;busy=false;
+  if(diffKey==="kenbo")localStorage.setItem('ukkari_kenbo_challenged',"1");
+  render();updateMsg("終了！");
+  const mine=count(playerColor),theirs=count(cpuColor);
+  const win=mine>theirs,draw=mine===theirs;
+  document.getElementById('endTitle').textContent=win?"🎉 あなたの勝ち！":draw?"引き分け":"CPUの勝ち…";
+  const endLine=win?"うっかりしすぎたあ…":draw?"うっかりして引き分けかあ…":"うっかりしても勝てたよ。ふふん";
+  document.getElementById('endVoice').textContent="CPU「"+endLine+"」";
+  setComment("CPU「"+endLine+"」");
+  document.getElementById('endText').textContent="難易度："+cfg.label+"／あなた "+mine+" 対 CPU "+theirs+"（⚫"+b+"-⚪"+w+"、うっかり あなた"+pUkkari+"回・CPU"+cUkkari+"回）";
+  const unlockBox=document.getElementById('unlockBox');
+  let justUnlocked=false;
+  if(win&&diffKey==="hard"&&!kenboUnlocked()){
+    localStorage.setItem('ukkari_kenbo',"1");
+    justUnlocked=true;
+    renderDiffRow();
+  }
+  if(justUnlocked){
+    unlockBox.textContent="🧠 隠しモード「健忘症」解放！タイトル画面から選べます";
+    unlockBox.style.display="block";
+  }else unlockBox.style.display="none";
+  let titleName="";
+  if(win&&(diffKey==="hard"||diffKey==="kenbo")){
+    if(mine>=64)titleName="💎 完全制覇";
+    else if(diffKey==="kenbo")titleName="👑 健忘症克服";
+    else titleName="⚔️ うっかりマスター";
+  }
+  const titleBox=document.getElementById('titleBox');
+  if(titleName){titleBox.textContent="称号「"+titleName+"」獲得！";titleBox.style.display="block"}
+  else titleBox.style.display="none";
+  const shareResult=win?"勝った！":draw?"引き分けた":"負けた…";
+  const shareText="「うっかりオセロ」（"+cfg.label+"）で"+shareResult+"\nあなた "+mine+"石 対 CPU "+theirs+"石（うっかり あなた"+pUkkari+"回・CPU"+cUkkari+"回）\n"+(titleName?"称号「"+titleName+"」獲得！\n":"")+(justUnlocked?"🧠 隠しモード「健忘症」解放！\n":"")+"#うっかりオセロ\nhttps://macsgame.vercel.app/ukkari/";
+  document.getElementById('shareX').href="https://twitter.com/intent/tweet?text="+encodeURIComponent(shareText);
+  document.getElementById('entry').style.display="block";
+  lastFinal={mine:mine,result:win?1:draw?2:3,diff:diffKey};
+  if(win){
+    sndWin();
+    const prev=+localStorage.getItem('ukkari_best_'+diffKey)||0;
+    if(mine>prev)localStorage.setItem('ukkari_best_'+diffKey,mine);
+  }
+  loadRank(document.getElementById('rankList'));
+  recordStats(win,draw,mine);
+  later(()=>document.getElementById('endBox').classList.remove('hidden'),600);
+  return true;
+}
+// ---- 集計・ランキング ----
+async function fetchStatsCount(extra){
+  try{
+    const res=await fetch(SB+"/rest/v1/scores?game=eq.ukkari_stats&select=id&limit=1"+(extra||""),
+      {headers:{apikey:KEY,Authorization:"Bearer "+KEY,Prefer:"count=exact"}});
+    const cr=res.headers.get('content-range');
+    if(cr&&cr.includes('/')){const n=parseInt(cr.split('/')[1],10);if(!isNaN(n))return n}
+    const data=await res.json();
+    return Array.isArray(data)?data.length:null;
+  }catch(e){return null}
+}
+function statsText(code,total,wins){
+  const label=CODE_DIFF[code];
+  if(total===null||wins===null)return label+"：集計できませんでした";
+  if(total===0)return label+"：まだ挑戦者はいません";
+  return label+"：挑戦 "+total+"人（対局）／勝てたのは "+wins+"人（"+(Math.round(wins/total*1000)/10)+"%）";
+}
+let statsSeq=0;
+async function loadStats(){
+  const seq=++statsSeq;
+  const codes=kenboChallenged()?[1,2,3,4]:[1,2,3];
+  const results=await Promise.all(codes.map(async code=>{
+    const [total,wins]=await Promise.all([
+      fetchStatsCount("&clears=eq."+code),
+      fetchStatsCount("&clears=eq."+code+"&name=eq.win")]);
+    return {code,total,wins};
+  }));
+  if(seq!==statsSeq)return;
+  const titleEl=document.getElementById('titleStats');
+  if(titleEl)titleEl.innerHTML=results.map(r=>escapeHtml(statsText(r.code,r.total,r.wins))).join("<br>");
+  const endEl=document.getElementById('endStats');
+  if(endEl){
+    const code=DIFF_CODE[lastFinal?lastFinal.diff:diffKey]||1;
+    const r=results.find(x=>x.code===code);
+    if(r)endEl.innerHTML=escapeHtml(statsText(code,r.total,r.wins)).split('／').join('／<br>');
+    else endEl.textContent="";
+  }
+}
+async function recordStats(win,draw,mine){
+  try{
+    await fetch(SB+"/rest/v1/scores",{method:"POST",
+      headers:{apikey:KEY,Authorization:"Bearer "+KEY,"Content-Type":"application/json",Prefer:"return=minimal"},
+      body:JSON.stringify({game:"ukkari_stats",name:win?"win":draw?"draw":"lose",score:mine,clears:DIFF_CODE[diffKey]})});
+  }catch(e){}
+  loadStats();
+}
+async function loadRank(el,selDiff){
+  const diffs=kenboChallenged()?[1,2,3,4]:[1,2,3];
+  let sel=selDiff||DIFF_CODE[diffKey]||1;
+  if(!diffs.includes(sel))sel=3;
+  const tabs='<div class="rankTabs">'+diffs.map(d=>
+    '<button type="button" class="rankTab'+(d===4?' kenbo':'')+(d===sel?' sel':'')+'" data-diff="'+d+'">'+CODE_DIFF[d]+'</button>').join("")+'</div>';
+  const bind=()=>el.querySelectorAll('.rankTab').forEach(b=>b.onclick=()=>loadRank(el,+b.dataset.diff));
+  el.innerHTML=tabs+"<p>ランキング読み込み中…</p>";bind();
+  try{
+    const codes=[sel*10+1,sel*10+2,sel*10+3].join(",");
+    const res=await fetch(SB+"/rest/v1/scores?game=eq.ukkari&clears=in.("+codes+")&select=name,score,clears,created_at&order=score.desc,created_at.asc&limit=1000",
+      {headers:{apikey:KEY,Authorization:"Bearer "+KEY}});
+    const data=await res.json();
+    if(!Array.isArray(data)||!data.length){
+      el.innerHTML=tabs+"<p>"+CODE_DIFF[sel]+"の記録はまだありません。1位になろう！</p>";bind();return;
+    }
+    const rows=data.map(d=>{
+      const p=parseRankName(d.name);
+      return{name:p.name,device:p.device,score:+d.score||0,result:(+d.clears)%10,created:d.created_at||""};
+    });
+    rows.sort((a,b)=>b.score-a.score||a.result-b.result||String(a.created).localeCompare(String(b.created)));
+    const seen=new Set(),dedup=[];
+    for(const r of rows){
+      const key=r.device?"d:"+r.device:"n:"+r.name;
+      if(seen.has(key))continue;
+      seen.add(key);dedup.push(r);
+    }
+    const top=dedup.slice(0,10);
+    el.innerHTML=tabs+"<table><tr><th>順位</th><th>なまえ</th><th>石数</th><th>結果</th></tr>"+
+      top.map((r,i)=>"<tr><td>"+(i+1)+"位</td><td>"+escapeHtml(r.name)+"</td><td>"+r.score+"石</td><td>"+RESULT_LABEL[r.result]+"</td></tr>").join("")+"</table>";
+    bind();
+  }catch(e){
+    el.innerHTML=tabs+"<p>ランキングを読み込めませんでした</p>";bind();
+  }
+}
+document.getElementById('submit').onclick=async()=>{
+  if(!lastFinal)return;
+  const name=(document.getElementById('name').value||"").trim()||"名無し";
+  const btn=document.getElementById('submit');
+  btn.disabled=true;btn.textContent="登録中…";
+  try{
+    const res=await fetch(SB+"/rest/v1/scores",{method:"POST",
+      headers:{apikey:KEY,Authorization:"Bearer "+KEY,"Content-Type":"application/json",Prefer:"return=minimal"},
+      body:JSON.stringify({game:"ukkari",name:name+"§"+deviceId(),score:lastFinal.mine,clears:DIFF_CODE[lastFinal.diff]*10+lastFinal.result})});
+    if(!res.ok)throw new Error(res.status);
+    btn.textContent="登録しました！";
+    loadRank(document.getElementById('rankList'),DIFF_CODE[lastFinal.diff]);
+  }catch(e){
+    btn.disabled=false;btn.textContent="ランキングに登録（失敗、もう一度）";
+  }
+};
+document.getElementById('start').onclick=()=>{
+  ensureAudio();startBgm();
+  gameStarted=true;
+  document.getElementById('title').classList.add('hidden');
+  init();
+};
+document.getElementById('restart').onclick=()=>{ensureAudio();gameStarted=true;init()};
+document.getElementById('again').onclick=()=>{ensureAudio();gameStarted=true;init()};
+function backToTitle(){
+  gameSession++;gameStarted=false;busy=false;over=false;
+  document.getElementById('endBox').classList.add('hidden');
+  document.getElementById('title').classList.remove('hidden');
+  renderDiffRow();loadStats();
+}
+document.getElementById('backTitle').onclick=backToTitle;
+document.getElementById('backTitleEnd').onclick=backToTitle;
+document.getElementById('howto').onclick=()=>document.getElementById('howtoBox').classList.remove('hidden');
+document.getElementById('rankBtn').onclick=()=>{
+  document.getElementById('rankBox').classList.remove('hidden');
+  loadRank(document.getElementById('rankList2'));
+};
+const bgmBtn=document.getElementById('bgmBtn');
+function renderBgmBtn(){bgmBtn.textContent=bgmOn?"🎵 BGM ON":"🎵 BGM OFF"}
+bgmBtn.onclick=()=>{
+  bgmOn=!bgmOn;
+  localStorage.setItem('othello_bgm',bgmOn?"on":"off");
+  renderBgmBtn();
+  if(bgmOn)startBgm();else stopBgm();
+};
+renderBgmBtn();
+renderDiffRow();
+init();
+loadStats();
+</script>
+</body>
+</html>
