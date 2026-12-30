@@ -72,6 +72,7 @@ td,th{padding:6px;border-bottom:1px solid #eee;text-align:left}
   <button class="ghost" id="howto">あそびかた</button>
   <button class="ghost" id="rankBtn">ランキング</button>
   <button class="ghost" id="voiceBtn">🔊 ボイスON</button>
+  <button class="ghost" id="bgmBtn">🎵 BGM ON</button>
 </div>
 <div class="sub" id="best"></div>
 
@@ -140,6 +141,79 @@ function speakCpu(text){
 if("speechSynthesis" in window)speechSynthesis.getVoices();
 function beep(f,d=.08,type="sine",g=.12){try{audio=audio||new (window.AudioContext||window.webkitAudioContext)();const o=audio.createOscillator(),v=audio.createGain();o.type=type;o.frequency.value=f;v.gain.setValueAtTime(g,audio.currentTime);v.gain.exponentialRampToValueAtTime(.001,audio.currentTime+d);o.connect(v).connect(audio.destination);o.start();o.stop(audio.currentTime+d)}catch(e){}}
 function ensureAudio(){try{audio=audio||new (window.AudioContext||window.webkitAudioContext)();if(audio.state==="suspended")audio.resume();return audio}catch(e){return null}}
+// ---- BGM（合成音ループ：落ち着いた対局の雰囲気）----
+let bgmOn=localStorage.getItem('othello_bgm')!=="off";
+let bgmGain=null,bgmTimer=null,bgmStep=0,bgmNextTime=0;
+// Am7 → Fmaj7 → Cmaj7 → G6 のコード進行（周波数Hz）。1小節=4拍、約72BPM
+const BGM_CHORDS=[
+  [110.00,164.81,261.63,329.63], // Am7 (A2 E3 C4 E4)
+  [87.31,174.61,220.00,329.63],  // Fmaj7 (F2 F3 A3 E4)
+  [130.81,196.00,261.63,329.63], // Cmaj7 (C3 G3 C4 E4)
+  [98.00,196.00,246.94,329.63]   // G6 (G2 G3 B3 E4)
+];
+// 小節ごとにたまに鳴る控えめなメロディ（ペンタトニック、null=休符）
+const BGM_MELODY=[
+  [659.25,null,587.33,null,523.25,null,null,null],
+  [440.00,null,null,523.25,null,587.33,null,null],
+  [659.25,null,null,null,587.33,null,523.25,null],
+  [493.88,null,587.33,null,null,null,440.00,null]
+];
+const BGM_BEAT=60/72; // 1拍の秒数
+function bgmNote(freq,time,dur,gain,type){
+  const ctx=audio;if(!ctx||!bgmGain)return;
+  const o=ctx.createOscillator(),g=ctx.createGain(),f=ctx.createBiquadFilter();
+  o.type=type||"triangle";o.frequency.value=freq;
+  f.type="lowpass";f.frequency.value=1600;
+  g.gain.setValueAtTime(0,time);
+  g.gain.linearRampToValueAtTime(gain,time+.04);
+  g.gain.exponentialRampToValueAtTime(.0001,time+dur);
+  o.connect(f).connect(g).connect(bgmGain);
+  o.start(time);o.stop(time+dur+.05);
+}
+function bgmScheduleBar(bar,time){
+  const chord=BGM_CHORDS[bar%BGM_CHORDS.length];
+  const barDur=BGM_BEAT*4;
+  // ベース（小節の頭に長く）
+  bgmNote(chord[0],time,barDur*.95,.16,"sine");
+  // コードの分散和音（1拍ずつ、柔らかく）
+  for(let i=0;i<4;i++)bgmNote(chord[i],time+BGM_BEAT*i,barDur*.7,.055,"triangle");
+  // メロディ（8分音符、控えめ）
+  const mel=BGM_MELODY[bar%BGM_MELODY.length];
+  mel.forEach((freq,i)=>{if(freq)bgmNote(freq,time+BGM_BEAT/2*i,BGM_BEAT*1.4,.045,"sine")});
+}
+function bgmTick(){
+  if(!audio||!bgmOn)return;
+  while(bgmNextTime<audio.currentTime+1.2){
+    bgmScheduleBar(bgmStep,bgmNextTime);
+    bgmStep++;
+    bgmNextTime+=BGM_BEAT*4;
+  }
+}
+function startBgm(){
+  if(!bgmOn||bgmTimer)return;
+  const ctx=ensureAudio();if(!ctx)return;
+  if(!bgmGain){
+    bgmGain=ctx.createGain();
+    bgmGain.gain.value=0;
+    bgmGain.connect(ctx.destination);
+  }
+  // ふわっとフェードイン（効果音・ボイスより小さい音量）
+  bgmGain.gain.cancelScheduledValues(ctx.currentTime);
+  bgmGain.gain.setValueAtTime(bgmGain.gain.value,ctx.currentTime);
+  bgmGain.gain.linearRampToValueAtTime(.5,ctx.currentTime+1.2);
+  bgmStep=0;
+  bgmNextTime=ctx.currentTime+.1;
+  bgmTick();
+  bgmTimer=setInterval(bgmTick,300);
+}
+function stopBgm(){
+  if(bgmTimer){clearInterval(bgmTimer);bgmTimer=null}
+  if(audio&&bgmGain){
+    bgmGain.gain.cancelScheduledValues(audio.currentTime);
+    bgmGain.gain.setValueAtTime(bgmGain.gain.value,audio.currentTime);
+    bgmGain.gain.linearRampToValueAtTime(0,audio.currentTime+.4);
+  }
+}
 function clickSound(freq,gain,dur){
   const ctx=ensureAudio();if(!ctx)return;
   const t=ctx.currentTime;
@@ -505,10 +579,16 @@ const voiceBtn=document.getElementById('voiceBtn');
 function syncVoiceBtn(){voiceBtn.textContent=voiceOn?"🔊 ボイスON":"🔇 ボイスOFF"}
 voiceBtn.onclick=()=>{voiceOn=!voiceOn;localStorage.setItem('othello_voice',voiceOn?"on":"off");syncVoiceBtn();if(voiceOn)speakCpu("ボイス、オン");else if("speechSynthesis" in window)speechSynthesis.cancel()};
 syncVoiceBtn();
+const bgmBtn=document.getElementById('bgmBtn');
+function syncBgmBtn(){bgmBtn.textContent=bgmOn?"🎵 BGM ON":"🔇 BGM OFF"}
+bgmBtn.onclick=()=>{bgmOn=!bgmOn;localStorage.setItem('othello_bgm',bgmOn?"on":"off");syncBgmBtn();if(bgmOn)startBgm();else stopBgm()};
+syncBgmBtn();
+// 自動再生制限対策：最初のタップ／クリックでBGM開始（スタート画面でも鳴る）
+document.addEventListener('pointerdown',()=>{if(bgmOn)startBgm()},{once:true});
 document.getElementById('again').onclick=init;
 document.getElementById('howto').onclick=()=>document.getElementById('howtoBox').classList.remove('hidden');
 document.getElementById('rankBtn').onclick=()=>{document.getElementById('rankBox').classList.remove('hidden');loadRank(document.getElementById('rankList2'))};
-document.getElementById('start').onclick=()=>{document.getElementById('title').classList.add('hidden');beep(660,.1)};
+document.getElementById('start').onclick=()=>{document.getElementById('title').classList.add('hidden');beep(660,.1);if(bgmOn)startBgm()};
 document.getElementById('submit').onclick=async()=>{
   const name=(document.getElementById('name').value.trim()||"名無し").slice(0,12);
   const btn=document.getElementById('submit');btn.disabled=true;btn.textContent="登録中…";
