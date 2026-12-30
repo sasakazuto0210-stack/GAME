@@ -3,9 +3,9 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<title>ドパガキ爆裂パズル</title>
+<title>ドパガキ爆裂パズル！！令和８年度版最新版</title>
 <meta name="description" content="10種類のパズルが次々！最良の手をタップして大当たり演出！60秒スコアアタック「ドパガキ爆裂パズル」">
-<meta property="og:title" content="ドパガキ爆裂パズル">
+<meta property="og:title" content="ドパガキ爆裂パズル！！令和８年度版最新版">
 <meta property="og:description" content="10種類のパズル×虹色×大当たり演出！60秒でどれだけ稼げる？">
 <style>
 *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -239,6 +239,59 @@ body.slowmo #boardWrap{filter:saturate(.35) brightness(.72);transform:scale(.985
   text-shadow:0 3px 0 #bf360c,0 0 24px #ff9100,0 0 44px #ff4081}
 #milestoneText.go{animation:milestoneGo 1.5s cubic-bezier(.16,1.6,.3,1) forwards}
 @keyframes milestoneGo{0%{opacity:0;transform:translate(-50%,-30%) scale(.4)}25%{opacity:1;transform:translate(-50%,-50%) scale(1.18)}45%{transform:translate(-50%,-50%) scale(1)}80%{opacity:1}100%{opacity:0;transform:translate(-50%,-85%) scale(1.05)}}
+
+/* ===== タイトル: 中華製アプリ過剰広告パロディ ===== */
+#titleOverlay .card{overflow-x:hidden;background:
+  radial-gradient(ellipse 100% 42% at 50% -4%,rgba(255,234,0,.95),rgba(255,145,0,.55) 45%,transparent 72%),
+  radial-gradient(ellipse 80% 55% at 50% 112%,rgba(255,0,76,.8),transparent 65%),
+  linear-gradient(175deg,#b71c1c 0%,#d50000 26%,#6a00b0 62%,#1d0040 100%);
+  border:4px solid #ffd700;box-shadow:0 0 0 3px #b71c1c,0 0 0 6px #ffd700,0 0 64px rgba(255,215,0,.95),0 22px 44px rgba(0,0,0,.65),inset 0 2px 0 #fff9c4,inset 0 0 70px rgba(0,0,0,.35)}
+#titleOverlay .card::before{content:"💰 🪙 💎 🪙 💰";font-size:20px}
+.adRibbon{position:absolute;top:16px;left:-52px;transform:rotate(-38deg);z-index:3;background:linear-gradient(90deg,#00c853,#64dd17);color:#fff;font-weight:900;font-size:15px;padding:6px 58px;box-shadow:0 4px 12px rgba(0,0,0,.5);text-shadow:0 1px 3px rgba(0,0,0,.6);border-top:2px dashed #fff;border-bottom:2px dashed #fff;animation:ribbonFlash .6s steps(2) infinite}
+@keyframes ribbonFlash{50%{filter:brightness(1.5)}}
+.adBurst{position:absolute;z-index:3;width:92px;height:92px;display:flex;align-items:center;justify-content:center;text-align:center;font-weight:900;line-height:1.15;color:#b71c1c;
+  background:radial-gradient(circle,#fffde7 0 34%,#ffea00 52%,#ff9100 78%,#ff3d00 100%);
+  clip-path:polygon(50% 0,59% 12%,72% 4%,76% 17%,90% 14%,88% 28%,100% 32%,93% 43%,100% 54%,89% 60%,95% 73%,82% 75%,84% 89%,71% 85%,68% 99%,56% 90%,46% 100%,39% 88%,26% 95%,24% 81%,10% 85%,13% 71%,0 65%,9% 55%,0 44%,12% 38%,6% 25%,19% 25%,18% 11%,31% 16%,37% 3%);
+  filter:drop-shadow(0 5px 8px rgba(0,0,0,.55));animation:burstSpin 7s linear infinite}
+.adBurst span{animation:burstSpinR 7s linear infinite;padding:0 12px}
+@keyframes burstSpin{to{transform:rotate(360deg)}}
+@keyframes burstSpinR{to{transform:rotate(-360deg)}}
+.adBurst.b1{top:44px;right:2px;font-size:17px}
+.adBurst.b2{top:128px;left:-16px;width:78px;height:78px;font-size:14px;animation-duration:9s}
+.adBurst.b2 span{animation-duration:9s}
+.adCatch{position:relative;z-index:2;padding:0 62px;font-size:clamp(17px,5vw,22px);font-weight:900;color:#fff59d;letter-spacing:.04em;
+  text-shadow:0 2px 0 #bf360c,0 0 16px #ff9100,0 4px 10px rgba(0,0,0,.6);animation:feverPulse .55s ease-in-out infinite alternate}
+#titleOverlay h1{position:relative;z-index:2;font-size:clamp(40px,12vw,60px);margin-top:2px}
+.titleYear{display:block;font-size:.52em;margin-top:6px;letter-spacing:.06em;
+  background:linear-gradient(180deg,#fffde7,#ffd700 45%,#ff8f00 75%,#ffea00);-webkit-background-clip:text;background-clip:text;color:transparent;
+  filter:drop-shadow(0 2px 0 #6d1b00) drop-shadow(0 0 14px rgba(255,215,0,.9))}
+.adBadges{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:12px 0 4px}
+.adBadge{font-size:13px;font-weight:900;padding:5px 11px;border-radius:99px;color:#4e2600;
+  background:linear-gradient(180deg,#fff9c4,#ffd700 55%,#ff8f00);border:2px solid #fff8e1;
+  box-shadow:0 3px 0 #8d4e00,0 0 14px rgba(255,215,0,.8),inset 0 1px 0 #fff;animation:feverPulse .8s ease-in-out infinite alternate}
+.adBadge:nth-child(2n){animation-delay:-.4s;background:linear-gradient(180deg,#e1f5fe,#40c4ff 55%,#2979ff);color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.6)}
+.adBadge:nth-child(3n){background:linear-gradient(180deg,#fce4ec,#ff4081 55%,#c51162);color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.6)}
+.adStars{font-size:19px;font-weight:900;color:#ffea00;text-shadow:0 0 12px #ff9100,0 2px 4px rgba(0,0,0,.65);margin-top:8px}
+.adStars small{color:#fff;font-size:13px}
+.adLive{display:inline-block;margin-top:8px;font-size:14px;font-weight:900;background:rgba(0,0,0,.55);border:1.5px solid #69f0ae;color:#b9f6ca;border-radius:99px;padding:5px 14px;box-shadow:0 0 16px rgba(0,230,118,.55)}
+.adLive i{display:inline-block;width:9px;height:9px;border-radius:50%;background:#00e676;margin-right:6px;animation:lampBlink .7s steps(2) infinite}
+#startBtn{font-size:clamp(30px,8.5vw,38px);padding:19px 12px;border:4px solid #fff;letter-spacing:.03em}
+#startBtn small{display:block;font-size:14px;color:#880e4f;letter-spacing:.14em}
+.adBtnRow{display:flex;gap:10px;margin:4px 0 2px}
+.adSubBtn{flex:1;cursor:pointer;font-family:inherit;font-size:19px;font-weight:900;color:#fff;padding:14px 6px;border-radius:99px;position:relative;overflow:hidden;
+  border:3px solid rgba(255,255,255,.9);text-shadow:0 2px 4px rgba(0,0,0,.55)}
+.adSubBtn::after{content:"";position:absolute;inset:0;background:linear-gradient(115deg,transparent 28%,rgba(255,255,255,.75) 50%,transparent 72%);transform:translateX(-115%);animation:shineSweep 2.6s ease-in-out infinite}
+.adSubBtn:active{transform:scale(.95) translateY(3px)}
+#howtoBtn{background:linear-gradient(180deg,#81d4fa,#039be5 55%,#01579b);box-shadow:0 6px 0 #002f4d,0 0 24px rgba(3,155,229,.85),inset 0 2px 3px #fff}
+#rankingBtn{background:linear-gradient(180deg,#ea80fc,#aa00ff 55%,#4a148c);box-shadow:0 6px 0 #26004d,0 0 24px rgba(170,0,255,.85),inset 0 2px 3px #fff}
+.adPanel{animation:cardIn .3s cubic-bezier(.2,1.5,.4,1)}
+.adReview{text-align:left;font-size:13.5px;font-weight:700;line-height:1.65;border-radius:16px;padding:10px 14px;margin:12px 0 4px;
+  background:linear-gradient(165deg,rgba(255,255,255,.96),rgba(255,248,225,.92));color:#4e342e;box-shadow:0 6px 16px rgba(0,0,0,.4),inset 0 1px 0 #fff}
+.adReview b{color:#e65100}
+.adFine{font-size:10.5px;line-height:1.6;color:rgba(255,255,255,.78);margin-top:10px;text-shadow:0 1px 3px rgba(0,0,0,.7)}
+.adCount{font-size:15px;font-weight:900;color:#ff8a80;text-shadow:0 0 12px #ff1744,0 2px 4px rgba(0,0,0,.65);margin-top:8px}
+.adCount b{color:#fff;font-variant-numeric:tabular-nums}
+@media (max-width:380px){.adBurst.b2{display:none}.adBurst.b1{width:78px;height:78px;font-size:15px;top:52px}}
 </style>
 </head>
 <body>
@@ -274,19 +327,41 @@ body.slowmo #boardWrap{filter:saturate(.35) brightness(.72);transform:scale(.985
 
 <div class="overlay" id="titleOverlay">
   <div class="card">
-    <h1>ドパガキ<br>爆裂パズル</h1>
-    <div class="sub">🌈 10種類のパズルが次々出る！ 🌈</div>
-    <div class="howto">
-      🎯 どれも<b>最良の手が一目で分かる</b>簡単パズル<br>
-      💥 正解したら<b>大当たり級の過剰演出</b>！<br>
-      🔥 続けて正解でコンボ＆得点倍率アップ<br>
-      🌈 ゲージ満タンでフィーバー（得点3倍）<br>
-      ⏱ 60秒でどれだけ稼げる？ 5コンボごとに+2秒
+    <div class="adRibbon">完全無料！！</div>
+    <div class="adBurst b1" aria-hidden="true"><span>無料！<br>今すぐ！</span></div>
+    <div class="adBurst b2" aria-hidden="true"><span>課金<br>ゼロ！</span></div>
+    <div class="adCatch">🔥 脳汁ドバドバ！ IQが上がる！？ 🔥</div>
+    <h1>ドパガキ<br>爆裂パズル！！<span class="titleYear">令和８年度版最新版</span></h1>
+    <div class="adBadges">
+      <span class="adBadge">🏆 DL数No.1※</span>
+      <span class="adBadge">💥 1000万DL突破！※</span>
+      <span class="adBadge">🧠 脳トレ効果※</span>
+      <span class="adBadge">🌈 10種類のパズル</span>
     </div>
+    <div class="adStars">★★★★★ 4.9 <small>（レビュー 888,888件※）</small></div>
+    <div><span class="adLive"><i></i>現在 <b id="adPlayers">12,345</b> 人がプレイ中！</span></div>
     <div id="best"></div>
-    <button class="bigBtn" id="startBtn">▶ スタート！</button>
-    <div class="rankTitle">🏆 ランキング</div>
-    <div id="ranking">読み込み中…</div>
+    <button class="bigBtn" id="startBtn">▶ 今すぐスタート！<small>無料 ・ 登録不要 ・ 60秒</small></button>
+    <div class="adBtnRow">
+      <button class="adSubBtn" id="howtoBtn" aria-expanded="false">📖 遊び方</button>
+      <button class="adSubBtn" id="rankingBtn" aria-expanded="false">🏆 ランキング</button>
+    </div>
+    <div class="adPanel hidden" id="howtoPanel">
+      <div class="howto">
+        🎯 どれも<b>最良の手が一目で分かる</b>簡単パズル<br>
+        💥 正解したら<b>大当たり級の過剰演出</b>！<br>
+        🔥 続けて正解でコンボ＆得点倍率アップ<br>
+        🌈 ゲージ満タンでフィーバー（得点3倍）<br>
+        ⏱ 60秒でどれだけ稼げる？ 5コンボごとに+2秒
+      </div>
+    </div>
+    <div class="adPanel hidden" id="rankingPanel">
+      <div class="rankTitle">🏆 ランキング</div>
+      <div id="ranking">読み込み中…</div>
+    </div>
+    <div class="adReview">★★★★★ <b>「やめられない！」</b>（30代・会社員※）<br>★★★★★ <b>「IQが300になった気がする！」</b>（10代・学生※）</div>
+    <div class="adCount">⏰ 期間限定イベント終了まで あと <b id="adCountdown">59:59</b></div>
+    <div class="adFine">※当社調べ（脳内）。DL数・レビュー・効果はすべてパロディ演出です。実際に無料で、課金要素はありません。</div>
   </div>
 </div>
 
@@ -759,6 +834,31 @@ $("submitScore").onclick=async()=>{
     await fetchRanking($("ranking2"));
   }catch(e){toast("登録に失敗しました");$("submitScore").disabled=false}
 };
+
+
+/* タイトル広告パロディ: 遊び方/ランキング開閉・煽り表示 */
+(function(){
+  const panels={howtoBtn:$("howtoPanel"),rankingBtn:$("rankingBtn")};
+  Object.keys(panels).forEach(id=>{
+    $(id).onclick=()=>{
+      const panel=panels[id],willOpen=panel.classList.contains("hidden");
+      Object.values(panels).forEach(p=>p.classList.add("hidden"));
+      Object.keys(panels).forEach(k=>$(k).setAttribute("aria-expanded","false"));
+      if(willOpen){panel.classList.remove("hidden");$(id).setAttribute("aria-expanded","true");
+        if(id==="rankingBtn")fetchRanking($("ranking"));
+        panel.scrollIntoView({behavior:"smooth",block:"nearest"});}
+      audio();tone(willOpen?880:520,.12,"square",.1);tone(willOpen?1320:390,.16,"square",.09,.07);
+    };
+  });
+  let players=12345,remain=3599;
+  setInterval(()=>{
+    if($("titleOverlay").classList.contains("hidden"))return;
+    players=Math.max(8888,players+Math.floor(Math.random()*161)-60);
+    $("adPlayers").textContent=players.toLocaleString();
+    remain=remain>0?remain-1:3599;
+    $("adCountdown").textContent=String(Math.floor(remain/60)).padStart(2,"0")+":"+String(remain%60).padStart(2,"0");
+  },1000);
+})();
 
 /* init: タイトル裏にサンプル盤面 */
 updateSoundBtns();updateBest();fetchRanking($("ranking"));updateHud();fitScore();
