@@ -107,6 +107,7 @@ td,th{padding:6px;border-bottom:1px solid #eee;text-align:left}
 </div>
 <div class="row">
   <button class="ghost" id="restart">最初から</button>
+  <button class="ghost" id="backTitle">🏠 タイトルに戻る</button>
   <button class="ghost" id="howto">あそびかた</button>
   <button class="ghost" id="rankBtn">ランキング</button>
   <button class="ghost" id="voiceBtn">🔊 ボイスON</button>
@@ -168,6 +169,7 @@ td,th{padding:6px;border-bottom:1px solid #eee;text-align:left}
     <button class="primary" id="replayBtn" style="width:100%;margin-top:10px;background:#38bdf8;color:#082f49">▶ リプレイ再生</button>
     <button class="ghost" id="copyReplay" style="width:100%;margin-top:10px;background:#e0f2fe;color:#075985">🔗 リプレイURLをコピー</button>
     <button class="ghost" id="again" style="width:100%;margin-top:10px;background:#e5e7eb;color:#111">もう一回</button>
+    <button class="ghost" id="backTitleEnd" style="width:100%;margin-top:10px;background:#dcfce7;color:#14532d">🏠 タイトルに戻る</button>
   </div>
 </div>
 
@@ -192,6 +194,9 @@ const COMMENTS=["今の見てない…","あれ？ 順番おかしくない？",
 let board,turn,busy,cheats,armed,cheatUsed,lastMove,over,playerMoves,cheatBlock,playerColor,cpuColor,gameStarted,nextTauntIn,lastTaunt,moveHistory,whispered;
 let kifu=[],replaying=false,replayTimer=null,replayIdx=0,replayData=null,replayPaused=false,replayFinished=false,replayReturn='end';
 let audio=null;
+let gameSession=0;
+function later(fn,ms){const s=gameSession;return setTimeout(()=>{if(s===gameSession)fn()},ms)}
+function stopVoice(){try{if(voiceAudio){voiceAudio.pause();voiceAudio.currentTime=0}}catch(e){}voiceAudio=null}
 let voiceOn=localStorage.getItem('othello_voice')!=="off";
 // ---- ボイス（音声ファイル埋め込み方式：Xアプリ内ブラウザでも鳴る）----
 const VOICE_FILES={
@@ -320,11 +325,11 @@ function sndPlace(flipCount){
   // 裏返る枚数ぶん、少しずつ高くなるクリックを連ねる（多いほど気持ちよく、長すぎないよう間隔を圧縮）
   const interval=Math.min(55,Math.max(28,520/n));
   for(let i=0;i<n;i++){
-    setTimeout(()=>clickSound(3800+i*220,.36,.05),110+i*interval);
+    later(()=>clickSound(3800+i*220,.36,.05),110+i*interval);
   }
-  if(n>=6)setTimeout(()=>beep(880+n*40,.14,"triangle",.1),130+n*interval); // 大量裏返しの締め
+  if(n>=6)later(()=>beep(880+n*40,.14,"triangle",.1),130+n*interval); // 大量裏返しの締め
 }
-function sndCheat(){[660,880,1100].forEach((f,i)=>setTimeout(()=>beep(f,.09,"sine",.12),i*70))}
+function sndCheat(){[660,880,1100].forEach((f,i)=>later(()=>beep(f,.09,"sine",.12),i*70))}
 
 // ---- ズル演出（回数ごとに違うダイナミック演出） ----
 let cheatFxRaf=null,cheatFxTimer=null;
@@ -381,7 +386,7 @@ function cheatFx(n,r,c){
   if(!reduced){
     boardEl.classList.remove('cheatShake','cheatShakeHard');void boardEl.offsetWidth;
     boardEl.classList.add(n===3?'cheatShakeHard':'cheatShake');
-    setTimeout(()=>boardEl.classList.remove('cheatShake','cheatShakeHard'),760);
+    later(()=>boardEl.classList.remove('cheatShake','cheatShakeHard'),760);
   }
   if(navigator.vibrate&&!reduced)navigator.vibrate(n===1?[70,40,130]:n===2?[220]:[45,45,45,45,320]);
   sndCheatFx(n);
@@ -511,17 +516,33 @@ function cheatFx(n,r,c){
   };
   cheatFxRaf=requestAnimationFrame(frame);
 }
-function sndWin(){[523,659,784,1046].forEach((f,i)=>setTimeout(()=>beep(f,.18,"triangle",.14),i*130))}
+function sndWin(){[523,659,784,1046].forEach((f,i)=>later(()=>beep(f,.18,"triangle",.14),i*130))}
+function stopCheatFx(){
+  if(cheatFxRaf){cancelAnimationFrame(cheatFxRaf);cheatFxRaf=null}
+  const canvas=document.getElementById('cheatFx');
+  if(canvas){const ctx=canvas.getContext('2d');ctx.clearRect(0,0,canvas.width,canvas.height)}
+  const label=document.getElementById('cheatFxLabel');
+  if(label){label.getAnimations().forEach(a=>a.cancel());label.style.opacity="0";label.textContent=""}
+  const boardEl=document.getElementById('board');
+  if(boardEl)boardEl.classList.remove('cheatShake','cheatShakeHard');
+  if(navigator.vibrate)navigator.vibrate(0);
+}
 function init(){
-  stopReplay();
+  gameSession++; // 前の対局の遅延処理（CPU思考・演出・結果表示など）をすべて無効化
+  stopReplay();replayData=null;replayIdx=0;
+  stopCheatFx();stopVoice();
   board=Array.from({length:8},()=>Array(8).fill(0));
   board[3][3]=2;board[3][4]=1;board[4][3]=1;board[4][4]=2;
   playerColor=Math.random()<0.5?1:2;cpuColor=3-playerColor;
   turn=1;busy=false;cheats=3;armed=false;cheatUsed=0;lastMove=null;over=false;playerMoves=0;cheatBlock=0;nextTauntIn=3+Math.floor(Math.random()*4);lastTaunt="";moveHistory=[];whispered=false;kifu=[];
   document.getElementById('comment').textContent="あなたは"+(playerColor===1?"⚫黒（先攻）":"⚪白（後攻）")+"です";
   document.getElementById('endBox').classList.add('hidden');
+  document.getElementById('howtoBox').classList.add('hidden');
+  document.getElementById('rankBox').classList.add('hidden');
+  const submitBtn=document.getElementById('submit');submitBtn.disabled=false;submitBtn.textContent="ランキングに登録";
+  const copyBtn=document.getElementById('copyReplay');copyBtn.textContent="🔗 リプレイURLをコピー";
   render();updateMsg(playerColor===1?"あなたは⚫黒（先攻）です":"あなたは⚪白（後攻）です。CPUから打ちます");
-  if(gameStarted&&turn===cpuColor)setTimeout(cpuTurn,800);
+  if(gameStarted&&turn===cpuColor)later(cpuTurn,800);
   const b=localStorage.getItem('othello_best');
   document.getElementById('best').textContent=b?("自己ベスト: "+b+"石"):"";
 }
@@ -656,7 +677,7 @@ function playerMove(r,c){
   else if(cheatBlock>0)cheatBlock--;
   render(set);
   if(wasArmed)cheatFx(cheatUsed,r,c); // 石を置く瞬間に回数ごとの演出（ボイスは直後のnextTurnで重なる）
-  setTimeout(()=>{busy=false;nextTurn(wasArmed)},420);
+  later(()=>{busy=false;nextTurn(wasArmed)},420);
 }
 function nextTurn(skipCpu){
   if(checkEnd())return;
@@ -668,7 +689,7 @@ function nextTurn(skipCpu){
     updateMsg("置ける場所がないのでCPUの番です");
   }
   turn=cpuColor;render();updateMsg();
-  setTimeout(cpuTurn,650);
+  later(cpuTurn,650);
 }
 
 // ENGINE_START
@@ -841,7 +862,7 @@ function cpuTurn(){
   }
   busy=true;render();updateMsg("CPU思考中…");
   const thinkStart=Date.now();
-  setTimeout(()=>{
+  later(()=>{
     let p=0n,o=0n;
     for(let r=0;r<8;r++)for(let c=0;c<8;c++){
       if(board[r][c]===cpuColor)p|=1n<<BigInt(r*8+c);
@@ -850,7 +871,7 @@ function cpuTurn(){
     const sq=bestMoveBB(p,o);
     const best=ms.find(m=>m.r*8+m.c===sq)||ms[0];
     const wait=Math.max(0,500-(Date.now()-thinkStart));
-    setTimeout(()=>cpuPlay(best),wait);
+    later(()=>cpuPlay(best),wait);
   },60);
 }
 function maybeTaunt(){
@@ -869,7 +890,7 @@ function cpuPlay(best){
     const cell=document.getElementById('board').children[best.r*8+best.c];
     if(cell&&cell.firstChild)cell.firstChild.classList.add('cheatGlow');
   }
-  setTimeout(()=>{
+  later(()=>{
     busy=false;
     if(checkEnd())return;
     if(tookCorner){
@@ -884,7 +905,7 @@ function cpuPlay(best){
       document.getElementById('comment').textContent="あなたは置けないのでパス…";
       if(cheatBlock>0)cheatBlock--;
       render();updateMsg("パス。CPUの番です");
-      turn=cpuColor;setTimeout(cpuTurn,800);return;
+      turn=cpuColor;later(cpuTurn,800);return;
     }
     render();updateMsg();
   },450);
@@ -901,7 +922,7 @@ function checkEnd(force){
   const endLine=win?"ズルしたら勝てるに決まってるやん":draw?"え、引き分け？ ズルしたのに？":"え、ズルしたのに負けるの？？";
   document.getElementById('endVoice').textContent="CPU「"+endLine+"」";
   document.getElementById('comment').textContent="CPU「"+endLine+"」";
-  setTimeout(()=>speakCpu(endLine),700); // ボイスOFF設定はspeakCpu側で尊重
+  later(()=>speakCpu(endLine),700); // ボイスOFF設定はspeakCpu側で尊重
   document.getElementById('endText').textContent="あなた "+mine+" 対 CPU "+theirs+"（⚫"+b+"-⚪"+w+"、ズル"+cheatUsed+"回使用）";
   const badge=(win&&cheatUsed===0)?"👑 称号：ズル温存の真・勝者（ズルなしで最強CPUに勝利！）":"";
   document.getElementById('endBadge').textContent=badge;
@@ -920,7 +941,7 @@ function checkEnd(force){
   }
   loadRank(document.getElementById('rankList'));
   recordStats(win,draw,mine);
-  setTimeout(()=>document.getElementById('endBox').classList.remove('hidden'),600);
+  later(()=>document.getElementById('endBox').classList.remove('hidden'),600);
   return true;
 }
 
@@ -1057,7 +1078,7 @@ document.getElementById('copyReplay').onclick=async()=>{
     }catch(e){}
   }
   btn.textContent=ok?'✅ コピーしました！':'コピーできませんでした';
-  setTimeout(()=>{btn.textContent='🔗 リプレイURLをコピー'},2000);
+  later(()=>{btn.textContent='🔗 リプレイURLをコピー'},2000);
 };
 document.getElementById('replayPause').onclick=()=>{
   if(replayFinished){if(replayData)startReplay(replayData,replayReturn);return}
@@ -1089,9 +1110,12 @@ async function fetchStatsCount(extra){
     return Array.isArray(data)?data.length:null;
   }catch(e){return null}
 }
+let statsSeq=0;
 async function loadStats(){
+  const seq=++statsSeq;
   const total=await fetchStatsCount("");
   const wins=await fetchStatsCount("&name=eq.win");
+  if(seq!==statsSeq)return; // より新しい取得が始まっていたら古い結果は捨てる
   let text;
   if(total===null||wins===null)text="挑戦者数を集計できませんでした";
   else if(total===0)text="まだ挑戦者はいません。最初の1人になろう！";
@@ -1141,9 +1165,18 @@ syncBgmBtn();
 // 自動再生制限対策：最初のタップ／クリックでBGM開始（スタート画面でも鳴る）
 document.addEventListener('pointerdown',()=>{if(bgmOn)startBgm();unlockVoice()},{once:true});
 document.getElementById('again').onclick=()=>{try{history.replaceState(null,'',location.pathname)}catch(e){}gameStarted=true;init()};
+function backToTitle(){
+  try{history.replaceState(null,'',location.pathname)}catch(e){}
+  gameStarted=false;
+  init(); // 盤面・ズル残り・演出・ボイス・タイマー・リプレイを初期化（BGM設定は維持）
+  document.getElementById('title').classList.remove('hidden');
+  loadStats(); // 挑戦者集計を最新表示
+}
+document.getElementById('backTitle').onclick=backToTitle;
+document.getElementById('backTitleEnd').onclick=backToTitle;
 document.getElementById('howto').onclick=()=>document.getElementById('howtoBox').classList.remove('hidden');
 document.getElementById('rankBtn').onclick=()=>{document.getElementById('rankBox').classList.remove('hidden');loadRank(document.getElementById('rankList2'))};
-document.getElementById('start').onclick=()=>{document.getElementById('title').classList.add('hidden');beep(660,.1);unlockVoice();if(bgmOn)startBgm();gameStarted=true;if(turn===cpuColor&&!over)setTimeout(cpuTurn,700)};
+document.getElementById('start').onclick=()=>{document.getElementById('title').classList.add('hidden');beep(660,.1);unlockVoice();if(bgmOn)startBgm();gameStarted=true;if(turn===cpuColor&&!over)later(cpuTurn,700)};
 document.getElementById('submit').onclick=async()=>{
   const name=(document.getElementById('name').value.trim()||"名無し").slice(0,12);
   const btn=document.getElementById('submit');btn.disabled=true;btn.textContent="登録中…";
