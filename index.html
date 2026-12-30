@@ -2,643 +2,90 @@
 <html lang="ja">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>トランプ鬼連チャン</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>まっくすのゲーム置き場 🥐</title>
+<meta name="description" content="まっくすがAIで作ったブラウザゲーム置き場。ズルしても勝てないオセロ、ズルされても勝つオセロ、ドパガキ爆裂パズル、絵しりとり。全部無料・登録不要・スマホでそのまま遊べます。">
+<meta property="og:title" content="まっくすのゲーム置き場 🥐">
+<meta property="og:description" content="AIで作ったブラウザゲーム置き場。全部無料・登録不要。">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://katenaiothello.vercel.app/">
+<meta name="twitter:card" content="summary">
 <style>
-*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-body{margin:0;font-family:"Hiragino Maru Gothic ProN","Hiragino Sans",sans-serif;background:radial-gradient(ellipse at 50% 30%,#1e7a4f,#0d4d30 70%);color:#fff;min-height:100dvh;overflow-x:hidden;user-select:none}
-#app{max-width:520px;margin:0 auto;padding:12px;min-height:100dvh;display:flex;flex-direction:column}
-header{display:flex;justify-content:space-between;align-items:center;font-weight:bold;font-size:15px}
-#score{font-size:20px}
-#best{opacity:.85;font-size:13px}
-#timerWrap{height:16px;background:rgba(0,0,0,.35);border-radius:8px;margin:10px 0 4px;overflow:hidden}
-#timerBar{height:100%;width:100%;background:linear-gradient(90deg,#ffd54d,#ff9800);border-radius:8px}
-#timerBar.danger{background:linear-gradient(90deg,#ff5252,#d32f2f);animation:pulse .5s infinite alternate}
-@keyframes pulse{from{filter:brightness(1)}to{filter:brightness(1.6)}}
-#status{display:flex;justify-content:space-between;min-height:28px;align-items:center}
-#combo{color:#ffe082;font-weight:bold;font-size:18px}
-#moves{opacity:.9}
-#sceneName{text-align:center;font-size:22px;font-weight:bold;margin:4px 0}
-#msg{text-align:center;min-height:24px;font-size:16px}
-#field{min-height:150px;display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;padding:10px}
-#hand{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;padding:10px 0;margin-top:auto}
-.card{width:64px;height:92px;background:#fff;border-radius:9px;color:#222;position:relative;box-shadow:0 3px 8px rgba(0,0,0,.4);cursor:pointer;flex:none;transition:transform .15s}
-.card:active{transform:scale(.95)}
-.card.red{color:#d32f2f}
-.card .corner{position:absolute;top:4px;left:6px;font-weight:bold;font-size:16px;line-height:1.05;text-align:center}
-.card .pip{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:34px}
-.card.selected{outline:4px solid #ffd54d;transform:translateY(-12px)}
-.card.back{background:repeating-linear-gradient(45deg,#b71c1c 0 8px,#8e1414 8px 16px);border:4px solid #fff;cursor:pointer}
-.card.small{width:52px;height:74px}.card.small .pip{font-size:26px}.card.small .corner{font-size:13px}
-.card.shake{animation:shake .35s}
-@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
-.fly{position:fixed;z-index:60;pointer-events:none;margin:0;transition:transform .38s cubic-bezier(.3,.7,.4,1)}
-button{background:#ffd54d;color:#4e342e;border:none;border-radius:999px;padding:14px 36px;font-size:19px;font-weight:bold;cursor:pointer;box-shadow:0 4px 0 #c49000;font-family:inherit}
-button:active{transform:translateY(3px);box-shadow:0 1px 0 #c49000}
-button.smallBtn{padding:10px 22px;font-size:16px}
-#action{text-align:center;padding:8px;min-height:64px;display:flex;gap:10px;justify-content:center;align-items:center;flex-wrap:wrap}
-.overlay{position:fixed;inset:0;background:rgba(0,0,0,.45);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;z-index:50;padding:16px}
-.panel{background:rgba(13,60,40,.94);border:2px solid rgba(255,255,255,.25);border-radius:20px;padding:26px 22px;max-width:440px;width:100%;text-align:center;box-shadow:0 12px 40px rgba(0,0,0,.5);max-height:92dvh;overflow-y:auto}
-.panel h1{margin:0 0 6px;font-size:32px}
-.panel h2{margin:0 0 10px;font-size:28px}
-.panel p{line-height:1.7;margin:8px 0}
-.hidden{display:none!important}
-#ranking{text-align:left;margin:14px auto;max-width:320px}
-#ranking div,#ranking2 div{display:flex;justify-content:space-between;padding:5px 10px;border-bottom:1px solid rgba(255,255,255,.15)}
-input{font-size:18px;padding:10px;border-radius:10px;border:none;width:200px;text-align:center;font-family:inherit}
-.suits{font-size:30px;letter-spacing:8px}
-#toast{position:fixed;top:18%;left:50%;transform:translateX(-50%);font-size:30px;font-weight:bold;color:#ffe082;text-shadow:0 2px 8px #000;opacity:0;z-index:55;pointer-events:none;transition:opacity .2s;white-space:nowrap}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{font-family:"Hiragino Maru Gothic ProN","Hiragino Sans","Noto Sans JP",sans-serif;
+ background:linear-gradient(160deg,#fff6e5 0%,#ffe9c9 45%,#ffd9a8 100%);
+ color:#4a2f14;min-height:100vh;padding:28px 16px 40px}
+.wrap{max-width:560px;margin:0 auto}
+header{text-align:center;margin-bottom:26px}
+.croissant{font-size:76px;line-height:1;display:inline-block;animation:bob 2.4s ease-in-out infinite;
+ filter:drop-shadow(0 6px 8px rgba(160,90,20,.35))}
+@keyframes bob{0%,100%{transform:translateY(0) rotate(-3deg)}50%{transform:translateY(-8px) rotate(3deg)}}
+h1{font-size:30px;font-weight:900;letter-spacing:.02em;margin:10px 0 6px;color:#6b3d10}
+.sub{font-size:14px;color:#8a5a24;line-height:1.6}
+.badges{margin-top:12px;display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.badges span{background:#fff;border:2px solid #f0b35e;color:#a35c08;font-size:12px;font-weight:700;
+ padding:4px 12px;border-radius:999px}
+.games{display:flex;flex-direction:column;gap:16px}
+.card{display:block;text-decoration:none;color:#fff;border-radius:20px;padding:20px 20px 18px;
+ box-shadow:0 8px 20px rgba(90,50,10,.25);transition:transform .12s ease,box-shadow .12s ease;
+ position:relative;overflow:hidden}
+.card:active{transform:scale(.98)}
+@media(hover:hover){.card:hover{transform:translateY(-3px);box-shadow:0 12px 26px rgba(90,50,10,.32)}}
+.card .emoji{font-size:40px;line-height:1}
+.card h2{font-size:21px;font-weight:900;margin:8px 0 6px;text-shadow:0 2px 4px rgba(0,0,0,.25)}
+.card p{font-size:13.5px;line-height:1.65;opacity:.95}
+.card .play{display:inline-block;margin-top:12px;background:rgba(255,255,255,.95);color:#333;
+ font-weight:900;font-size:14px;padding:8px 20px;border-radius:999px}
+.othello{background:linear-gradient(140deg,#0b5d3b,#083d27 70%)}
+.zuru{background:linear-gradient(140deg,#b91c1c,#6d0d0d 70%)}
+.puzzle{background:linear-gradient(140deg,#ff2e88,#7b2ff7 55%,#00b3ff)}
+.esiritori{background:linear-gradient(140deg,#ff9a3d,#ff6b9d)}
+footer{text-align:center;margin-top:30px;font-size:12.5px;color:#9a6a30;line-height:1.8}
 </style>
 </head>
 <body>
-<div id="app">
-  <header><div>スコア <span id="score">0</span></div><div id="best"></div></header>
-  <div id="timerWrap"><div id="timerBar"></div></div>
-  <div id="status"><div id="combo"></div><div id="moves"></div></div>
-  <div id="sceneName"></div>
-  <div id="msg"></div>
-  <div id="field"></div>
-  <div id="action"></div>
-  <div id="hand"></div>
+<div class="wrap">
+<header>
+  <div class="croissant">🥐</div>
+  <h1>まっくすのゲーム置き場</h1>
+  <p class="sub">AIで作ったブラウザゲームを置いてます。<br>タップするだけ、すぐ遊べます。</p>
+  <div class="badges"><span>完全無料</span><span>登録不要</span><span>スマホOK</span></div>
+</header>
+
+<main class="games">
+  <a class="card othello" href="./othello/">
+    <div class="emoji">🤫⚫⚪</div>
+    <h2>ズルしても勝てないオセロ</h2>
+    <p>相手の番を飛ばすズルが3回使えるのに、最強CPUとランキング上位には勝てない。勝った時の石数が多いほど上位！</p>
+    <span class="play">▶ 遊ぶ</span>
+  </a>
+
+  <a class="card zuru" href="./zuru-cpu/">
+    <div class="emoji">😈⚪⚫</div>
+    <h2>ズルされても勝つオセロ</h2>
+    <p>今度はCPUがズルしてくる！初級・中級・上級、そして隠れモード「詐欺師」。ズルされても、頑張れば勝てる。</p>
+    <span class="play">▶ 遊ぶ</span>
+  </a>
+
+  <a class="card puzzle" href="./puzzle/">
+    <div class="emoji">🌈💥🎰</div>
+    <h2>ドパガキ爆裂パズル！！令和８年度版最新版</h2>
+    <p>60秒で脳汁ドバドバ！10種類のミニパズルを即答して、過剰演出とボイスで盛り上がるスコアアタック。</p>
+    <span class="play">▶ 遊ぶ</span>
+  </a>
+
+  <a class="card esiritori" href="./esiritori/">
+    <div class="emoji">🎨✏️🔗</div>
+    <h2>10連チャン！絵しりとりゲーム</h2>
+    <p>前の人の絵を当てて、しりとりで絵を繋げよう。初心者部屋と上級者部屋、10連鎖でギャラリー入り！</p>
+    <span class="play">▶ 遊ぶ</span>
+  </a>
+</main>
+
+<footer>
+  作った人：まっくす 🥐<br>
+  感想・記録自慢、大歓迎です！
+</footer>
 </div>
-<div id="toast"></div>
-
-<div class="overlay" id="titleOverlay">
-  <div class="panel">
-    <div class="suits">♠ ♥ ♦ ♣</div>
-    <h1>トランプ鬼連チャン</h1>
-    <p>いろんなトランプゲームが次々に出てくる！<br>手札を出し切る、ペアをそろえるなど、<br>それぞれのゲームのゴールまでクリアしよう。<br>連チャンするほど制限時間が短くなるぞ。</p>
-    <p id="titleBest"></p>
-    <button id="startBtn">スタート！</button>
-    <h2 style="font-size:20px;margin-top:22px">🏆 ランキング</h2>
-    <div id="ranking">読み込み中…</div>
-  </div>
-</div>
-
-<div class="overlay hidden" id="popupOverlay">
-  <div class="panel">
-    <p style="margin:0;opacity:.85">次のゲームは…</p>
-    <h2 id="popupName"></h2>
-    <p id="popupRule"></p>
-    <p id="popupTime" style="color:#ffe082;font-weight:bold"></p>
-    <button id="popupStart">スタート！</button>
-  </div>
-</div>
-
-<div class="overlay hidden" id="overOverlay">
-  <div class="panel">
-    <h2 id="overTitle">ゲームオーバー</h2>
-    <p id="overStats"></p>
-    <div id="nameForm">
-      <p>名前を入れてランキングに登録しよう</p>
-      <input id="nameInput" maxlength="10" placeholder="なまえ">
-      <p><button id="submitScore">登録する</button></p>
-    </div>
-    <div id="ranking2"></div>
-    <p><button id="retryBtn">もう一回！</button></p>
-  </div>
-</div>
-
-<script>
-"use strict";
-const SUPA_URL="https://jpqmmdaxuubgdpoxpmuv.supabase.co";
-const SUPA_KEY="sb_publishable_ECunc7kAgeuLU0qnGwjETg_7QxhNjLL";
-const GAME_ID="trump";
-const SUITS=["♠","♥","♦","♣"];
-const $=id=>document.getElementById(id);
-const rnd=n=>Math.floor(Math.random()*n);
-const pick=a=>a[rnd(a.length)];
-const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[i],a[j]]=[a[j],a[i]]}return a};
-const rankLabel=r=>({1:"A",11:"J",12:"Q",13:"K"}[r]||r);
-const isRed=s=>s==="♥"||s==="♦";
-const C=(suit,rank)=>({suit,rank});
-const randCard=()=>C(pick(SUITS),1+rnd(13));
-const wrapRank=r=>((r-1)%13+13)%13+1;
-
-let score=0,clears=0,combo=0,timeLeft=0,timeLimit=0,timerId=null,playing=false,lastType="",busy=false,lastTickSec=-1;
-let progressText="",sceneToken=0,overShown=false;
-let best=+(localStorage.getItem("trumpBest")||0);
-
-/* ---------- sound ---------- */
-let AC=null;
-function beep(f,d=.09,type="sine",v=.15){try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();if(AC.state==="suspended")AC.resume();const o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.value=f;g.gain.setValueAtTime(v,AC.currentTime);g.gain.exponentialRampToValueAtTime(.001,AC.currentTime+d);o.connect(g).connect(AC.destination);o.start();o.stop(AC.currentTime+d)}catch(e){}}
-const sfx={
-  play:()=>{beep(700,.06,"triangle",.12);setTimeout(()=>beep(1000,.07,"triangle",.12),50)},
-  good:()=>{[880,1175,1568].forEach((f,i)=>setTimeout(()=>beep(f,.1,"triangle",.14),i*60))},
-  bad:()=>beep(160,.25,"sawtooth",.12),
-  clear:()=>{[523,659,784,1047].forEach((f,i)=>setTimeout(()=>beep(f,.16,"triangle",.16),i*90))},
-  tick:()=>beep(1200,.05,"square",.06),
-  flip:()=>beep(500,.05,"triangle",.1)
-};
-
-/* ---------- card DOM ---------- */
-function cardEl(card,opt={}){
-  const el=document.createElement("div");
-  el.className="card"+(opt.small?" small":"");
-  if(opt.faceDown){el.classList.add("back");}
-  else if(card.joker){el.innerHTML='<div class="pip">🃏</div><div class="corner">JOKER</div>';}
-  else{
-    if(isRed(card.suit))el.classList.add("red");
-    el.innerHTML=`<div class="corner">${rankLabel(card.rank)}<br>${card.suit}</div><div class="pip">${card.suit}</div>`;
-  }
-  if(opt.onClick)el.onclick=()=>opt.onClick(el);
-  return el;
-}
-function flyTo(el,targetEl,done){
-  let finished=false;
-  const finish=()=>{if(finished)return;finished=true;done&&done()};
-  if(!el||!targetEl||!el.isConnected){finish();return}
-  try{
-    const r=el.getBoundingClientRect(),t=targetEl.getBoundingClientRect();
-    const clone=el.cloneNode(true);clone.classList.add("fly");clone.classList.remove("selected");
-    clone.style.left=r.left+"px";clone.style.top=r.top+"px";clone.style.width=r.width+"px";clone.style.height=r.height+"px";
-    document.body.appendChild(clone);
-    el.style.visibility="hidden";
-    requestAnimationFrame(()=>{clone.style.transform=`translate(${t.left+t.width/2-(r.left+r.width/2)}px,${t.top+t.height/2-(r.top+r.height/2)}px) rotate(${(Math.random()*16-8).toFixed(1)}deg) scale(.92)`});
-    setTimeout(()=>{clone.remove();finish()},400);
-  }catch(e){finish()}
-}
-let toastTimer=null;
-function toast(txt){const t=$("toast");t.textContent=txt;t.style.opacity=1;clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.style.opacity=0,800)}
-
-/* ---------- HUD / timer ---------- */
-function hud(){
-  $("score").textContent=score;
-  $("best").textContent=best?`自己ベスト ${best}`:"";
-  $("combo").textContent=combo>=2?`🔥 ${combo}コンボ`:"";
-  $("moves").textContent=playing?`クリア ${clears}回${progressText?" ・ "+progressText:""}`:"";
-}
-function setProgress(t){progressText=t;hud()}
-function drawTimer(){
-  const pct=timeLimit>0?Math.max(0,timeLeft/timeLimit*100):100;
-  $("timerBar").style.width=pct+"%";
-  $("timerBar").classList.toggle("danger",timeLeft<=5&&playing);
-}
-function startTimer(){
-  stopTimer();lastTickSec=-1;
-  const token=sceneToken;
-  let prev=performance.now();
-  timerId=setInterval(()=>{
-    if(token!==sceneToken||!playing){stopTimer();return}
-    const now=performance.now();timeLeft-=(now-prev)/1000;prev=now;
-    const sec=Math.ceil(timeLeft);
-    if(sec!==lastTickSec){lastTickSec=sec;if(sec<=5&&sec>0)sfx.tick()}
-    drawTimer();
-    if(timeLeft<=0){timeLeft=0;drawTimer();gameOver("時間切れ！")}
-  },100);
-}
-function stopTimer(){if(timerId)clearInterval(timerId);timerId=null}
-function penalty(el){
-  if(!playing)return;
-  sfx.bad();combo=0;timeLeft=Math.max(0,timeLeft-1.5);
-  if(el&&el.isConnected){el.classList.add("shake");setTimeout(()=>el.classList.remove("shake"),380)}
-  toast("-1.5秒！");hud();drawTimer();
-  if(timeLeft<=0)gameOver("時間切れ！");
-}
-/* カードを場へ飛ばす。afterで次の状態へ。busyは必ず解除される */
-function playCard(el,targetEl,after){
-  if(busy||!playing)return false;
-  busy=true;
-  const token=sceneToken;
-  combo++;score+=100+combo*10;sfx.play();hud();
-  let done=false;
-  const finish=()=>{
-    if(done)return;done=true;busy=false;
-    if(token!==sceneToken||!playing)return;
-    if(after)after();
-    hud();
-  };
-  flyTo(el,targetEl,finish);
-  setTimeout(finish,700); /* アニメーションが止まっても入力ロックを残さない */
-  return true;
-}
-function sceneClear(){
-  if(!playing)return;
-  playing=false;stopTimer();busy=false;sceneToken++;
-  const bonus=Math.round(Math.max(0,timeLeft))*20;score+=bonus;clears++;
-  sfx.clear();toast(`クリア！ +${bonus}`);hud();
-  const token=sceneToken;
-  setTimeout(()=>{if(token===sceneToken)nextScene()},900);
-}
-function gameOver(reason){
-  if(overShown)return;
-  overShown=true;playing=false;stopTimer();busy=false;sceneToken++;
-  sfx.bad();
-  if(score>best){best=score;localStorage.setItem("trumpBest",best)}
-  $("overTitle").textContent=reason;
-  $("overStats").innerHTML=`スコア <b>${score}</b> ・ ${clears}回クリア<br>自己ベスト ${best}`;
-  $("nameForm").style.display=score>0?"":"none";
-  $("ranking2").innerHTML="";
-  $("popupOverlay").classList.add("hidden");
-  $("overOverlay").classList.remove("hidden");
-  hud();
-}
-/* ---------- board helpers ---------- */
-function setBoard(name,msg){$("sceneName").textContent=name;$("msg").textContent=msg;$("field").innerHTML="";$("hand").innerHTML="";$("action").innerHTML=""}
-function actionBtn(label,onClick){
-  const btn=document.createElement("button");btn.className="smallBtn";btn.textContent=label;
-  btn.onclick=()=>{if(playing&&!busy)onClick(btn)};
-  $("action").appendChild(btn);return btn;
-}
-
-/* ---------- scenes ---------- */
-/* スピード: 手札を出し切る */
-const speedScene={
-  name:"スピード",goal:"手札を出し切ろう",baseTime:26,
-  rule:"場のカードと数字が1つ違いのカードを出して、手札を全部出し切ろう！（AとKもつながるよ）出せるカードがなければ山札をめくってね。",
-  init(){
-    let field=randCard();
-    /* 出し切れる並びを生成してシャッフル */
-    let r=field.rank;const seq=[];
-    for(let i=0;i<6;i++){r=wrapRank(r+pick([1,-1]));seq.push(C(pick(SUITS),r))}
-    let hand=shuffle(seq);
-    const playable=c=>{const d=Math.abs(c.rank-field.rank);return d===1||d===12};
-    const render=()=>{
-      setBoard("スピード",`場は ${rankLabel(field.rank)}。±1のカードを出して！`);
-      setProgress(`手札あと${hand.length}枚`);
-      const fEl=cardEl(field);$("field").appendChild(fEl);
-      actionBtn("山札をめくる",()=>{
-        if(!hand.length)return;
-        const c=pick(hand);
-        field=C(pick(SUITS),wrapRank(c.rank+pick([1,-1])));
-        sfx.flip();render();
-      });
-      const handEl=$("hand");
-      hand.forEach((c,i)=>{
-        handEl.appendChild(cardEl(c,{onClick:el=>{
-          if(!playing||busy)return;
-          if(playable(c)){
-            playCard(el,fEl,()=>{
-              hand.splice(i,1);field=c;
-              if(!hand.length)sceneClear();else render();
-            });
-          }else penalty(el);
-        }}));
-      });
-    };
-    render();
-  }
-};
-
-/* ページワン / ドローフォー: 手札をなくす */
-function shedScene(cfg){
-  return {
-    name:cfg.name,goal:"手札をなくそう",baseTime:32,rule:cfg.rule,
-    init(){
-      let field=randCard();if(field.rank===8)field.rank=5;
-      /* つながる並びを生成 */
-      const seq=[];let prev=field;
-      for(let i=0;i<cfg.handSize;i++){
-        let c;
-        if(cfg.joker&&i===cfg.handSize-1&&Math.random()<.5)c={joker:true};
-        else if(Math.random()<.5)c=C(prev.suit,1+rnd(13));
-        else c=C(pick(SUITS),prev.rank);
-        if(cfg.eight&&Math.random()<.18)c=C(pick(SUITS),8);
-        seq.push(c);if(!c.joker)prev=c;
-      }
-      let hand=shuffle(seq);
-      let opp=cfg.opp||0;
-      const playable=c=>c.joker||c.suit===field.suit||c.rank===field.rank||(cfg.eight&&c.rank===8);
-      const render=()=>{
-        setBoard(cfg.name,`場は ${field.suit}${rankLabel(field.rank)}。同じマークか数字を出して！`);
-        setProgress(`手札あと${hand.length}枚`);
-        if(cfg.opp){
-          const d=document.createElement("div");
-          d.textContent=`相手の手札 ${"🂠".repeat(Math.min(opp,10))}（${opp}枚）`;
-          d.style.width="100%";d.style.textAlign="center";$("field").appendChild(d);
-        }
-        const fEl=cardEl(field);$("field").appendChild(fEl);
-        actionBtn("山札から引く",()=>{
-          const c=Math.random()<.6?C(field.suit,1+rnd(13)):randCard();
-          hand.push(c);sfx.flip();render();
-        });
-        const handEl=$("hand");
-        hand.forEach((c,i)=>{
-          handEl.appendChild(cardEl(c,{small:hand.length>6,onClick:el=>{
-            if(!playing||busy)return;
-            if(playable(c)){
-              playCard(el,fEl,()=>{
-                hand.splice(i,1);
-                if(c.joker){opp+=4;toast("相手が4枚引いた！")}
-                else{
-                  field=c;
-                  if(cfg.opp&&c.rank===2){opp+=2;toast("相手が2枚引いた！")}
-                }
-                if(!hand.length)sceneClear();else render();
-              });
-            }else penalty(el);
-          }}));
-        });
-      };
-      render();
-    }
-  };
-}
-
-/* 大富豪: 手札をなくす（1枚出し or ペア出し） */
-const daifugoScene={
-  name:"大富豪",goal:"手札をなくそう",baseTime:32,
-  rule:"場より強いカードを出して手札をなくそう！強さは 3<4<…<K<A<2。強いカードを出すと場が流れるよ。",
-  init(){
-    const str=r=>(r+10)%13; /* 3->0 ... 2->12 */
-    const pairMode=Math.random()<.5;
-    /* 手札: 昇順に並べられる強いカード群 */
-    const ranks=shuffle([5,6,7,8,9,10,11,12,13,1,2]).slice(0,pairMode?3:6).sort((a,b)=>str(a)-str(b));
-    let hand=[];
-    if(pairMode)ranks.forEach(r=>{hand.push(C("♠",r),C("♥",r))});
-    else hand=ranks.map(r=>C(pick(SUITS),r));
-    hand=shuffle(hand);
-    let fieldRank=pairMode?3:pick([3,4]);
-    const count=pairMode?2:1;
-    const render=()=>{
-      setBoard("大富豪",pairMode?`場は ${rankLabel(fieldRank)} のペア。より強いペアを選んで「出す」！`:`場は ${rankLabel(fieldRank)}。より強いカードを出して！`);
-      setProgress(`手札あと${hand.length}枚`);
-      const fWrap=document.createElement("div");fWrap.style.display="flex";fWrap.style.gap="6px";
-      fWrap.appendChild(cardEl(C("♠",fieldRank)));
-      if(pairMode)fWrap.appendChild(cardEl(C("♥",fieldRank)));
-      $("field").appendChild(fWrap);
-      const selected=new Set();
-      const handEl=$("hand");
-      hand.forEach((c,i)=>{
-        const el=cardEl(c,{small:true,onClick:()=>{
-          if(!playing||busy)return;
-          if(!pairMode){
-            if(str(c.rank)>str(fieldRank)){
-              playCard(el,fWrap,()=>afterPlay([i],c.rank));
-            }else penalty(el);
-            return;
-          }
-          if(selected.has(i)){selected.delete(i);el.classList.remove("selected")}
-          else if(selected.size<2){selected.add(i);el.classList.add("selected");sfx.flip()}
-        }});
-        el.dataset.idx=i;handEl.appendChild(el);
-      });
-      if(pairMode){
-        actionBtn("出す！",btn=>{
-          const idx=[...selected];
-          if(idx.length!==2){toast("2枚選んでね");return}
-          const[a,b]=idx.map(i=>hand[i]);
-          if(a.rank===b.rank&&str(a.rank)>str(fieldRank)){
-            const els=[...handEl.children].filter(e=>selected.has(+e.dataset.idx));
-            if(els[1])flyTo(els[1],fWrap);
-            playCard(els[0],fWrap,()=>afterPlay(idx,a.rank));
-          }else penalty(btn);
-        });
-      }
-      function afterPlay(idx,playedRank){
-        hand=hand.filter((_,i)=>!idx.includes(i));
-        if(!hand.length){sceneClear();return}
-        /* 相手の反応: 強いカードなら場が流れる。そうでなければ相手が少し強いカードを出す */
-        const weakest=Math.min(...hand.map(c=>str(c.rank)));
-        if(str(playedRank)>=str(13)||Math.random()<.3){
-          toast("場が流れた！");
-          fieldRank=pick([3,4]);
-        }else{
-          /* 手札の最弱より弱く、今の場より強いランクを相手が出す（必ず出せる状態を保つ） */
-          let cand=null;
-          for(let r=1;r<=13;r++){if(str(r)>str(playedRank)&&str(r)<weakest){cand=r;break}}
-          if(cand!==null){fieldRank=cand;toast(`相手は ${rankLabel(cand)} を出した`)}
-          else{toast("相手はパス！場が流れた");fieldRank=pick([3,4])}
-        }
-        render();
-      }
-    };
-    render();
-  }
-};
-
-/* ババ抜き: ジョーカー以外を全部引く */
-const babanukiScene={
-  name:"ババ抜き",goal:"ジョーカー以外を全部引こう",baseTime:26,
-  rule:"相手のカードを覚えて、ジョーカー以外を全部引こう！ジョーカーを引いたら即ゲームオーバー。",
-  init(){
-    setBoard("ババ抜き","相手のカードを覚えて！（3秒）");
-    const suits=shuffle(SUITS);
-    const cards=shuffle([{joker:true},C(suits[0],1+rnd(13)),C(suits[1],1+rnd(13)),C(suits[2],1+rnd(13)),C(suits[3],1+rnd(13))]);
-    const alive=cards.map(()=>true);
-    let left=cards.length-1;
-    setProgress(`あと${left}枚引く`);
-    const renderHand=faceDown=>{
-      const handEl=$("hand");handEl.innerHTML="";
-      cards.forEach((c,i)=>{
-        if(!alive[i]){const sp=document.createElement("div");sp.style.width="64px";handEl.appendChild(sp);return}
-        handEl.appendChild(cardEl(c,{faceDown,onClick:el=>{
-          if(!faceDown||!playing||busy)return;
-          if(c.joker){el.replaceWith(cardEl(c));gameOver("ジョーカーを引いた！🃏");return}
-          alive[i]=false;left--;
-          playCard(el,$("field"),()=>{
-            if(left<=0)sceneClear();
-            else{$("msg").textContent=`セーフ！あと${left}枚`;setProgress(`あと${left}枚引く`);renderHand(true)}
-          });
-        }}));
-      });
-    };
-    $("field").innerHTML='<div style="font-size:44px">😏</div><div style="width:100%;text-align:center">相手の手札</div>';
-    renderHand(false);
-    stopTimer();
-    const token=sceneToken;
-    setTimeout(()=>{
-      if(token!==sceneToken||!playing)return;
-      $("msg").textContent="ジョーカー以外を全部引いて！";
-      renderHand(true);startTimer();
-    },3000);
-  }
-};
-
-/* 神経衰弱: 全ペア */
-const memoryScene={
-  name:"神経衰弱",goal:"全ペアをそろえよう",baseTime:38,
-  rule:"同じ数字のペアを全部そろえよう！",
-  init(){
-    setBoard("神経衰弱","同じ数字のペアを全部そろえて！");
-    const ranks=shuffle([1,2,3,4,5,6,7,8,9,10,11,12,13]).slice(0,5);
-    const deck=shuffle(ranks.flatMap(r=>[C("♠",r),C("♥",r)]));
-    const done=new Set();let open=[];let pairsLeft=5;
-    setProgress(`あと${pairsLeft}ペア`);
-    const render=()=>{
-      const handEl=$("hand");handEl.innerHTML="";
-      deck.forEach((c,i)=>{
-        const isOpen=open.includes(i)||done.has(i);
-        const el=cardEl(c,{faceDown:!isOpen,small:true,onClick:()=>{
-          if(!playing||busy||isOpen)return;
-          sfx.flip();open.push(i);render();
-          if(open.length===2){
-            const[a,b]=open;
-            if(deck[a].rank===deck[b].rank){
-              done.add(a);done.add(b);open=[];pairsLeft--;
-              combo++;score+=100+combo*10;sfx.good();
-              setProgress(`あと${pairsLeft}ペア`);toast("ペア！");render();
-              if(pairsLeft<=0)sceneClear();
-            }else{
-              busy=true;combo=0;hud();
-              const token=sceneToken;
-              setTimeout(()=>{
-                busy=false;
-                if(token!==sceneToken||!playing)return;
-                open=[];render();
-              },650);
-            }
-          }
-        }});
-        if(done.has(i))el.style.opacity=.45;
-        handEl.appendChild(el);
-      });
-    };
-    render();
-  }
-};
-
-/* 七並べ: 手札を出し切る */
-const sevenScene={
-  name:"七並べ",goal:"手札を出し切ろう",baseTime:26,
-  rule:"7のとなりに続く数字を置いていって、手札を全部出し切ろう！",
-  init(){
-    const suit=pick(SUITS);
-    let lo=7,hi=7;
-    let hand=shuffle([4,5,6,8,9,10].map(r=>C(suit,r)));
-    const render=()=>{
-      setBoard("七並べ",`${suit}の列を広げて！置けるのは ${rankLabel(lo-1)} と ${rankLabel(hi+1)}`);
-      setProgress(`手札あと${hand.length}枚`);
-      const row=document.createElement("div");row.style.display="flex";row.style.gap="4px";row.style.flexWrap="wrap";row.style.justifyContent="center";
-      for(let r=lo-1;r<=hi+1;r++){
-        if(r>=lo&&r<=hi)row.appendChild(cardEl(C(suit,r),{small:true}));
-        else{const sp=document.createElement("div");sp.className="card small";sp.style.background="rgba(255,255,255,.18)";sp.style.boxShadow="none";row.appendChild(sp)}
-      }
-      $("field").appendChild(row);
-      const handEl=$("hand");
-      hand.forEach((c,i)=>{
-        handEl.appendChild(cardEl(c,{small:true,onClick:el=>{
-          if(!playing||busy)return;
-          if(c.rank===lo-1||c.rank===hi+1){
-            playCard(el,row,()=>{
-              if(c.rank<lo)lo=c.rank;else hi=c.rank;
-              hand.splice(i,1);
-              if(!hand.length)sceneClear();else render();
-            });
-          }else penalty(el);
-        }}));
-      });
-    };
-    render();
-  }
-};
-
-/* ポーカー: 役を完成させる */
-const pokerScene={
-  name:"ポーカー",goal:"役を完成させよう",baseTime:14,
-  rule:"目標の役になるカードを選んで完成させよう！",
-  init(){
-    const kind=pick(["pair","flush","straight"]);
-    let hand4,options,goal,isGood;
-    if(kind==="pair"){
-      const r=1+rnd(13);
-      const others=shuffle([1,2,3,4,5,6,7,8,9,10,11,12,13].filter(x=>x!==r));
-      hand4=shuffle([C("♠",r),C("♥",others[0]),C("♦",others[1]),C("♣",others[2])]);
-      options=shuffle([C("♦",r),C("♠",others[3]),C("♥",others[4])]);
-      goal="ワンペア";isGood=c=>c.rank===r;
-    }else if(kind==="flush"){
-      const s=pick(SUITS);const ranks=shuffle([1,2,3,4,5,6,7,8,9,10,11,12,13]);
-      hand4=ranks.slice(0,4).map(r=>C(s,r));
-      const otherSuits=SUITS.filter(x=>x!==s);
-      options=shuffle([C(s,ranks[4]),C(otherSuits[0],ranks[5]),C(otherSuits[1],ranks[6])]);
-      goal="フラッシュ（全部同じマーク）";isGood=c=>c.suit===s;
-    }else{
-      const base=2+rnd(8); /* base..base+3、必要はbase-1かbase+4 */
-      hand4=shuffle([0,1,2,3].map(i=>C(pick(SUITS),base+i)));
-      const need=pick([base-1,base+4]);
-      const decoyRanks=shuffle([1,2,3,4,5,6,7,8,9,10,11,12,13].filter(r=>r!==base-1&&r!==base+4&&!(r>=base&&r<=base+3)));
-      options=shuffle([C(pick(SUITS),need),C(pick(SUITS),decoyRanks[0]),C(pick(SUITS),decoyRanks[1])]);
-      goal="ストレート（数字が5つ並ぶ）";isGood=c=>c.rank===base-1||c.rank===base+4;
-    }
-    setBoard("ポーカー",`目標：${goal} になる1枚を選んで！`);
-    setProgress("役を完成させよう");
-    const row=document.createElement("div");row.style.display="flex";row.style.gap="6px";
-    hand4.forEach(c=>row.appendChild(cardEl(c,{small:true})));
-    $("field").appendChild(row);
-    const handEl=$("hand");
-    options.forEach(c=>{
-      handEl.appendChild(cardEl(c,{onClick:el=>{
-        if(!playing||busy)return;
-        if(isGood(c))playCard(el,row,()=>sceneClear());
-        else penalty(el);
-      }}));
-    });
-  }
-};
-
-const SCENES=[
-  speedScene,
-  shedScene({name:"ページワン",handSize:6,eight:true,
-    rule:"場と同じマークか、同じ数字のカードを出して手札をなくそう！8はいつでも出せるよ。出せなければ山札から引いてね。"}),
-  shedScene({name:"ドローフォー",handSize:5,opp:3,joker:true,
-    rule:"場と同じマークか数字を出して手札をなくそう！2を出すと相手が2枚、ジョーカーで4枚引くよ。出せなければ山札から引いてね。"}),
-  daifugoScene,babanukiScene,memoryScene,sevenScene,pokerScene
-];
-
-/* ---------- flow ---------- */
-function nextScene(){
-  if(overShown)return;
-  let scene;let guard=0;
-  do{scene=pick(SCENES);guard++}while(scene.name===lastType&&guard<20);
-  lastType=scene.name;
-  const factor=Math.max(.5,1-clears*.04);
-  timeLimit=Math.max(7,Math.round(scene.baseTime*factor));
-  timeLeft=timeLimit;busy=false;progressText="";
-  $("popupName").textContent=scene.name;
-  $("popupRule").textContent=scene.rule;
-  $("popupTime").textContent=`制限時間 ${timeLimit}秒 ・ ${scene.goal}`;
-  $("popupOverlay").classList.remove("hidden");
-  setBoard(scene.name,"");drawTimer();hud();
-  const btn=$("popupStart");btn.disabled=false;
-  btn.onclick=()=>{
-    if(btn.disabled)return;btn.disabled=true;
-    $("popupOverlay").classList.add("hidden");
-    sceneToken++;playing=true;hud();
-    scene.init();
-    if(scene.name!=="ババ抜き")startTimer();
-    drawTimer();
-  };
-}
-function startRun(){
-  score=0;clears=0;combo=0;lastType="";overShown=false;busy=false;sceneToken++;
-  stopTimer();
-  $("titleOverlay").classList.add("hidden");
-  $("overOverlay").classList.add("hidden");
-  hud();nextScene();
-}
-$("startBtn").onclick=startRun;
-$("retryBtn").onclick=startRun;
-
-/* ---------- ranking (Supabase) ---------- */
-async function fetchRanking(el){
-  try{
-    const res=await fetch(`${SUPA_URL}/rest/v1/scores?game=eq.${GAME_ID}&order=score.desc&limit=10`,{
-      headers:{apikey:SUPA_KEY,Authorization:"Bearer "+SUPA_KEY}
-    });
-    if(!res.ok)throw new Error(res.status);
-    const rows=await res.json();
-    el.innerHTML=rows.length?rows.map((r,i)=>`<div><span>${i+1}. ${escapeHtml(r.name)}</span><span>${r.score}点（${r.clears??0}回）</span></div>`).join(""):"まだ記録がありません。1位になろう！";
-  }catch(e){el.textContent="ランキングを読み込めませんでした";}
-}
-function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
-$("submitScore").onclick=async()=>{
-  const name=$("nameInput").value.trim()||"ななし";
-  $("submitScore").disabled=true;
-  try{
-    const res=await fetch(`${SUPA_URL}/rest/v1/scores`,{
-      method:"POST",
-      headers:{apikey:SUPA_KEY,Authorization:"Bearer "+SUPA_KEY,"Content-Type":"application/json",Prefer:"return=minimal"},
-      body:JSON.stringify({game:GAME_ID,name,score,clears})
-    });
-    if(!res.ok)throw new Error(res.status);
-    $("nameForm").style.display="none";
-    await fetchRanking($("ranking2"));
-  }catch(e){toast("登録に失敗しました")}
-  $("submitScore").disabled=false;
-};
-$("titleBest").textContent=best?`自己ベスト ${best}点`:"";
-hud();drawTimer();
-fetchRanking($("ranking"));
-</script>
 </body>
 </html>
