@@ -44,7 +44,7 @@ td,th{padding:6px;border-bottom:1px solid #eee;text-align:left}
 .titleWrap{width:min(94vw,440px);margin:auto;text-align:center;padding:18px 0 28px;position:relative}
 .gameTitle{font-size:44px;line-height:1.25;margin:0 0 36px;font-weight:900;letter-spacing:.02em;text-shadow:0 4px 0 rgba(0,0,0,.35),0 8px 22px rgba(0,0,0,.5)}
 .gameTitle .accent{color:#facc15}
-.gameTitle .materialize{display:inline-block;animation:materialize 2.6s ease-out both}
+.gameTitle .materialize{display:inline-block;animation:materialize 4s ease-out both}
 @keyframes materialize{
   0%{opacity:0;filter:blur(14px);transform:scale(1.06);text-shadow:0 0 34px rgba(255,255,255,.9)}
   35%{opacity:.35;filter:blur(8px)}
@@ -86,8 +86,7 @@ td,th{padding:6px;border-bottom:1px solid #eee;text-align:left}
     <div class="titleRules">
       <b>🤫 ズルのルール</b>
       <ul>
-        <li>自分の5手目から、相手の番を飛ばして連続で打てます</li>
-        <li>最初3回。6枚以上ひっくり返すか角を取ると+1回（最大5回）</li>
+        <li>自分の5手目から、相手の番を飛ばして連続で打てます（3回まで）</li>
         <li>連続ズルは禁止。ズルした次のターンも使えません</li>
       </ul>
     </div>
@@ -102,7 +101,7 @@ td,th{padding:6px;border-bottom:1px solid #eee;text-align:left}
     <p>・ズルは自分の5手目から使えます（1〜4手目は使えません）。</p>
     <p>・連続ズルは禁止です。ズルを使ったら、次の自分のターンもズルは使えません（通常のターンを2回挟む必要があります）。</p>
     <p>・先攻（黒）・後攻（白）は毎回ランダムに決まります。</p>
-    <p>・ズルは最初3回。6枚以上ひっくり返すか角を取ると+1回（最大5回）。</p>
+    <p>・ズルは3回まで（回復しません）。</p>
     <p>・置ける場所がないときは自動でパスになります。</p>
     <p>・最後に石が多い方の勝ち。勝つとランキング登録できます。</p>
     <button class="primary" onclick="document.getElementById('howtoBox').classList.add('hidden')" style="width:100%">閉じる</button>
@@ -336,8 +335,6 @@ function playerMove(r,c){
   if(!f.length){beep(140,.08,"square",.06);return}
   busy=true;
   const set=applyMove({r,c,f},playerColor);sndPlace(f.length);
-  const corner=(r===0||r===7)&&(c===0||c===7);
-  if((f.length>=6||corner)&&cheats<5){cheats++;document.getElementById('comment').textContent="ズルが1回回復した！"}
   playerMoves++;
   const wasArmed=armed;armed=false;
   if(wasArmed)cheatBlock=2; // ズル後は通常ターンを2回挟むまで次のズル不可
