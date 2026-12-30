@@ -15,11 +15,11 @@
 <style>
 
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-body{margin:0;font-family:-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif;background:linear-gradient(180deg,#123524,#0b2418);color:#fff;min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:12px}
+body{margin:0;font-family:-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif;background:linear-gradient(180deg,#450a0a,#1c0505);color:#fff;min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:12px}
 h1{font-size:26px;margin:8px 0 2px;text-align:center}
 .sub{opacity:.85;font-size:13px;margin-bottom:10px;text-align:center}
-#board{display:grid;grid-template-columns:repeat(8,1fr);gap:3px;background:#14532d;padding:8px;border-radius:12px;width:min(94vw,440px);aspect-ratio:1;box-shadow:0 8px 24px rgba(0,0,0,.4)}
-.cell{background:#1e7a46;border-radius:6px;display:flex;align-items:center;justify-content:center;cursor:pointer;position:relative}
+#board{display:grid;grid-template-columns:repeat(8,1fr);gap:3px;background:#7f1d1d;padding:8px;border-radius:12px;width:min(94vw,440px);aspect-ratio:1;box-shadow:0 8px 24px rgba(0,0,0,.4)}
+.cell{background:#b91c1c;border-radius:6px;display:flex;align-items:center;justify-content:center;cursor:pointer;position:relative}
 .cell.hint::after{content:"";width:26%;height:26%;border-radius:50%;background:rgba(255,255,255,.45)}
 .cell.last{outline:3px solid #facc15;outline-offset:-3px}
 .stone{width:84%;height:84%;border-radius:50%;transition:transform .35s;box-shadow:inset -3px -4px 8px rgba(0,0,0,.35),0 2px 4px rgba(0,0,0,.4)}
@@ -38,7 +38,7 @@ button{border:0;border-radius:12px;padding:12px 18px;font-size:16px;font-weight:
 @keyframes pulse{from{transform:scale(1)}to{transform:scale(1.03)}}
 .row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin:6px 0}
 .ghost{background:rgba(255,255,255,.15);color:#fff}
-.primary{background:#22c55e;color:#052e16}
+.primary{background:#dc2626;color:#fff}
 .shareX{display:block;width:100%;margin-top:12px;padding:12px 18px;border-radius:12px;background:#000;color:#fff;font-size:16px;font-weight:800;text-align:center;text-decoration:none}
 .overlay{position:fixed;inset:0;background:rgba(0,0,0,.65);display:flex;align-items:center;justify-content:center;padding:16px;z-index:10}
 .card{background:#fff;color:#111;border-radius:16px;padding:20px;max-width:420px;width:100%;max-height:88vh;overflow:auto}
@@ -48,7 +48,7 @@ input{width:100%;padding:12px;font-size:16px;border:2px solid #ddd;border-radius
 table{width:100%;border-collapse:collapse}
 td,th{padding:6px;border-bottom:1px solid #eee;text-align:left}
 
-#title{background:radial-gradient(circle at 50% 18%,#1d6b43 0%,#123524 45%,#071a10 100%);z-index:20;overflow:auto;align-items:center}
+#title{background:radial-gradient(circle at 50% 18%,#b91c1c 0%,#450a0a 45%,#180404 100%);z-index:20;overflow:auto;align-items:center}
 .titleWrap{width:min(94vw,440px);margin:auto;text-align:center;padding:18px 0 28px;position:relative}
 .gameTitle{font-size:44px;line-height:1.25;margin:0 0 36px;font-weight:900;letter-spacing:.02em;text-shadow:0 4px 0 rgba(0,0,0,.35),0 8px 22px rgba(0,0,0,.5)}
 .gameTitle .accent{color:#facc15}
@@ -59,8 +59,8 @@ td,th{padding:6px;border-bottom:1px solid #eee;text-align:left}
   70%{opacity:.75;filter:blur(3px)}
   100%{opacity:1;filter:blur(0);transform:scale(1);text-shadow:0 4px 0 rgba(0,0,0,.35),0 8px 22px rgba(0,0,0,.5)}
 }
-#start{width:100%;font-size:22px;padding:16px;border-radius:16px;background:linear-gradient(180deg,#4ade80,#16a34a);color:#052e16;box-shadow:0 8px 0 #14532d,0 14px 26px rgba(0,0,0,.45);animation:pulse .8s infinite alternate}
-#start:active{transform:translateY(5px);box-shadow:0 3px 0 #14532d}
+#start{width:100%;font-size:22px;padding:16px;border-radius:16px;background:linear-gradient(180deg,#f87171,#dc2626);color:#fff;box-shadow:0 8px 0 #7f1d1d,0 14px 26px rgba(0,0,0,.45);animation:pulse .8s infinite alternate}
+#start:active{transform:translateY(5px);box-shadow:0 3px 0 #7f1d1d}
 .titleRules{margin:22px auto 0;max-width:360px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.16);border-radius:14px;padding:12px 16px;text-align:left;font-size:13px;line-height:1.7;color:rgba(255,255,255,.92)}
 .titleRules b{color:#facc15}
 .titleRules ul{margin:2px 0 0;padding-left:18px}
@@ -69,7 +69,7 @@ td,th{padding:6px;border-bottom:1px solid #eee;text-align:left}
 .sisterLink:active{background:rgba(250,204,21,.3)}
 .rankTabs{display:flex;gap:6px;margin:0 0 10px}
 .rankTab{flex:1;padding:9px 2px;font-size:14px;background:#e5e7eb;color:#374151;border-radius:10px}
-.rankTab.sel{background:#14532d;color:#fff}
+.rankTab.sel{background:#991b1b;color:#fff}
 .rankTab.scammer{background:#450a0a;color:#fed7aa}
 .rankTab.scammer.sel{background:#dc2626;color:#fff}
 .resultWin{color:#15803d;font-weight:900}
@@ -149,7 +149,7 @@ td,th{padding:6px;border-bottom:1px solid #eee;text-align:left}
         <li>同じ人は名前を変えても、一番良い記録だけ表示されます</li>
       </ul>
     </div>
-    <a class="sisterLink" href="../othello/">🔀 姉妹ゲーム「ズルしても勝てないオセロ」で遊ぶ</a>
+    <a class="sisterLink" href="../othello/">🔀 姉妹ゲーム<br>「ズルしても勝てないオセロ」で遊ぶ</a>
   </div>
 </div>
 
@@ -179,7 +179,7 @@ td,th{padding:6px;border-bottom:1px solid #eee;text-align:left}
     <p id="endVoice" style="text-align:center;font-weight:700;color:#b45309"></p>
     <div id="unlockBox"></div>
     <p id="endText" style="text-align:center"></p>
-    <p id="endStats" style="text-align:center;font-weight:800;color:#14532d;background:#dcfce7;border-radius:18px;padding:8px 10px;white-space:pre-line;line-height:1.6"></p>
+    <p id="endStats" style="text-align:center;font-weight:800;color:#7f1d1d;background:#fee2e2;border-radius:18px;padding:8px 10px;white-space:pre-line;line-height:1.6"></p>
     <div id="entry">
       <input id="name" maxlength="12" placeholder="なまえ">
       <button class="primary" id="submit" style="width:100%">ランキングに登録</button>
@@ -187,7 +187,7 @@ td,th{padding:6px;border-bottom:1px solid #eee;text-align:left}
     <div id="rankList"></div>
     <a class="shareX" id="shareX" href="#" target="_blank" rel="noopener noreferrer">𝕏 で結果をシェア</a>
     <button class="ghost" id="again" style="width:100%;margin-top:10px;background:#e5e7eb;color:#111">もう一回</button>
-    <button class="ghost" id="backTitleEnd" style="width:100%;margin-top:10px;background:#dcfce7;color:#14532d">🏠 タイトルに戻る</button>
+    <button class="ghost" id="backTitleEnd" style="width:100%;margin-top:10px;background:#fee2e2;color:#7f1d1d">🏠 タイトルに戻る</button>
   </div>
 </div>
 
