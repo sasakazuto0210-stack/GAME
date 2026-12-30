@@ -590,10 +590,10 @@ function render(flipSet){
   document.getElementById('scoreW').classList.toggle('active',turn===2&&!over);
   const btn=document.getElementById('cheat');
   const block=cheatBlockReason();
-  btn.disabled=replaying||!(turn===playerColor&&!busy&&!over&&(armed||!block));
+  btn.disabled=replaying||replayFinished||!(turn===playerColor&&!busy&&!over&&(armed||!block));
   btn.classList.toggle('armed',armed);
   btn.textContent=armed?"🤫 ズル発動中！置いてもう1回打てる":"🤫 ズルする（残り"+cheats+"回）";
-  document.getElementById('cheatNote').textContent=(!armed&&turn===playerColor&&!over&&block)?block:"";
+  document.getElementById('cheatNote').textContent=(!replaying&&!replayFinished&&!armed&&turn===playerColor&&!over&&block)?block:"";
 }
 function updateMsg(t){
   document.getElementById('msg').textContent=t||(over?"終了":turn===playerColor?"あなたの番です":"CPUの番です…");
@@ -1000,7 +1000,7 @@ function startReplay(data,ret){
   board[3][3]=2;board[3][4]=1;board[4][3]=1;board[4][4]=2;
   playerColor=data.playerColor;cpuColor=3-playerColor;
   turn=1;over=false;busy=true;armed=false;lastMove=null;
-  cheatUsed=data.moves.filter(m=>m.cheat).length;cheats=3-cheatUsed;
+  cheatUsed=0;cheats=3;playerMoves=0;cheatBlock=0; // リプレイ中は残り回数を進行に合わせて表示
   document.getElementById('title').classList.add('hidden');
   document.getElementById('endBox').classList.add('hidden');
   document.getElementById('replayBar').classList.remove('hidden');
@@ -1017,7 +1017,10 @@ function replayStep(){
   const f=flips(board,m.r,m.c,m.p);
   if(f.length){
     const set=applyMove({r:m.r,c:m.c,f},m.p);
-    turn=m.p;sndPlace(f.length);render(set);
+    turn=m.p;
+    if(m.p===playerColor)playerMoves++;
+    if(m.cheat){cheatUsed=m.cheat;cheats=3-cheatUsed}
+    sndPlace(f.length);render(set);
     if(m.cheat){
       cheatFx(m.cheat,m.r,m.c);
       document.getElementById('comment').textContent='🤫 ズル'+m.cheat+'回目！CPUの番を飛ばした！';
@@ -1029,7 +1032,7 @@ function replayStep(){
   replayTimer=setTimeout(replayStep,m.cheat?1600:620);
 }
 function finishReplay(){
-  replaying=false;replayFinished=true;over=true;turn=0;busy=false;
+  replaying=false;replayFinished=true;over=true;turn=0;busy=false;armed=false;
   render();
   const mine=count(playerColor),theirs=count(cpuColor);
   const win=mine>theirs,draw=mine===theirs;
@@ -1052,6 +1055,7 @@ function exitReplay(){
       const f=flips(board,m.r,m.c,m.p);
       if(f.length)applyMove({r:m.r,c:m.c,f},m.p);
     }
+    cheatUsed=data.moves.filter(m=>m.cheat).length;cheats=3-cheatUsed;armed=false;playerMoves=data.moves.filter(m=>m.p===playerColor).length;cheatBlock=0;
     over=true;turn=0;busy=false;render();updateMsg('終了！');
     document.getElementById('endBox').classList.remove('hidden');
   }else{
@@ -1141,7 +1145,7 @@ async function loadRank(el){
 }
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]))}
 document.getElementById('cheat').onclick=()=>{
-  if(replaying||busy||over||turn!==playerColor)return;
+  if(replaying||replayFinished||busy||over||turn!==playerColor)return;
   if(armed){armed=false;cheats++;cheatUsed--;render();return}
   if(cheatBlockReason()){render();return}
   cheats--;cheatUsed++;armed=true;sndCheat();
