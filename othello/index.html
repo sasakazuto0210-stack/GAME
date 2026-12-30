@@ -88,7 +88,7 @@ td,th{padding:6px;border-bottom:1px solid #eee;text-align:left}
     <h2>あそびかた</h2>
     <p>・白い丸が出ている場所に置けます。</p>
     <p>・「ズルする」を押してから置くと、CPUの番が飛んで、もう1回打てます。</p>
-    <p>・ズルは自分の3手目から使えます（1〜2手目は使えません）。</p>
+    <p>・ズルは自分の5手目から使えます（1〜4手目は使えません）。</p>
     <p>・連続ズルは禁止です。ズルを使ったら、CPUが1手打つまで次は使えません。</p>
     <p>・ズルは最初3回。6枚以上ひっくり返すか角を取ると+1回（最大5回）。</p>
     <p>・置ける場所がないときは自動でパスになります。</p>
@@ -271,7 +271,7 @@ function moves(b,p){const m=[];for(let r=0;r<8;r++)for(let c=0;c<8;c++){const f=
 function count(p){return board.flat().filter(v=>v===p).length}
 function cheatBlockReason(){
   if(armed)return null; // 発動中は取り消し可能
-  if(playerMoves<2)return "ズルは3手目から使えます（今は"+(playerMoves+1)+"手目）";
+  if(playerMoves<4)return "ズルは5手目から使えます（今は"+(playerMoves+1)+"手目）";
   if(cheatCooldown)return "連続ズルは禁止です。CPUが1手打つまで使えません";
   if(cheats<=0)return "ズルの残り回数がありません";
   return null;
