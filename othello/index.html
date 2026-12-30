@@ -302,7 +302,12 @@ function sndPlace(flipCount){
 function sndCheat(){[660,880,1100].forEach((f,i)=>setTimeout(()=>beep(f,.09,"sine",.12),i*70))}
 
 // ---- ズル演出（回数ごとに違うダイナミック演出） ----
-let cheatFxRaf=null,cheatFxTimer=null;
+let cheatFxRaf=null,cheatFxTimer=null,cheatTimeStopTimer=null,cheatTimeStopRestoreTimer=null;
+function clearTimeStop(){
+  clearTimeout(cheatTimeStopTimer);clearTimeout(cheatTimeStopRestoreTimer);
+  const b=document.getElementById('board');
+  if(b){b.classList.remove('timeStop');b.style.transition='';}
+}
 function fxNoise(dur,type,f0,f1,gain,delay){
   const ctx=ensureAudio();if(!ctx)return;
   const t=ctx.currentTime+(delay||0);
@@ -383,6 +388,17 @@ function cheatFx(n,r,c){
       label.style.textShadow="0 6px 28px rgba(0,0,0,.65)";
     },660);
   }
+  if(n===3){
+    // 暗転（モノクロ）は約7秒保ち、その後3秒かけて徐々に元の色へ戻す（合計約10秒）
+    clearTimeout(cheatTimeStopTimer);clearTimeout(cheatTimeStopRestoreTimer);
+    boardEl.style.transition='filter .25s';
+    boardEl.classList.add('timeStop');
+    cheatTimeStopTimer=setTimeout(()=>{
+      boardEl.style.transition='filter 3s ease';
+      boardEl.classList.remove('timeStop');
+      cheatTimeStopRestoreTimer=setTimeout(()=>{boardEl.style.transition='';},3100);
+    },7000);
+  }
   if(cheatFxRaf)cancelAnimationFrame(cheatFxRaf);
   const dur=n===3?1950:1500,start=performance.now();
   // 粒子（炎・虹爆発用）
@@ -409,7 +425,7 @@ function cheatFx(n,r,c){
   const frame=(now)=>{
     const t=(now-start)/1000,prog=t/(dur/1000),dt=Math.min(.05,(now-last)/1000);last=now;
     ctx.clearRect(0,0,innerWidth,innerHeight);
-    if(prog>=1){boardEl.classList.remove('timeStop');cheatFxRaf=null;return}
+    if(prog>=1){cheatFxRaf=null;return} // timeStopの解除は約10秒タイマー側で行う
     const fade=prog<.75?1:1-(prog-.75)/.25;
     if(n===1){
       // 閃光＋稲妻＋画面のひび割れ
@@ -468,8 +484,7 @@ function cheatFx(n,r,c){
         }
         ctx.restore();
       }else{
-        // 虹色爆発
-        boardEl.classList.remove('timeStop');
+        // 虹色爆発（盤面の暗転はそのまま、約10秒で徐々に元の色へ）
         if(parts.length===0&&!reduced)for(let i=0;i<190;i++)spawn("rainbow");
         if(t<.8){ctx.fillStyle="rgba(255,255,255,"+(.65*(1-(t-.66)/.14))+")";ctx.fillRect(0,0,innerWidth,innerHeight)}
         ctx.save();
@@ -497,6 +512,7 @@ function cheatFx(n,r,c){
 }
 function sndWin(){[523,659,784,1046].forEach((f,i)=>setTimeout(()=>beep(f,.18,"triangle",.14),i*130))}
 function init(){
+  clearTimeStop();
   board=Array.from({length:8},()=>Array(8).fill(0));
   board[3][3]=2;board[3][4]=1;board[4][3]=1;board[4][4]=2;
   playerColor=Math.random()<0.5?1:2;cpuColor=3-playerColor;
