@@ -101,12 +101,24 @@ ul.rules{margin:8px 0 8px 22px;line-height:2;font-size:14.5px;color:#4c4538}
 #toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(80px);background:var(--deep);color:#f3e9d2;
   border:1px solid var(--gold);padding:12px 22px;font-weight:700;transition:transform .25s;z-index:50;max-width:92vw;text-align:center;letter-spacing:.05em}
 #toast.show{transform:translateX(-50%) translateY(0)}
+.del-btn{margin-top:6px;padding:4px 10px;font-size:11px;color:#fff;background:var(--red);border-color:#6e1b17;width:100%}
+.del-main{margin-top:10px;padding:9px 14px;font-size:13px;color:#fff;background:var(--red);border-color:#6e1b17;width:100%}
+.hist-item.deleted{opacity:.55;background:#eee9df}
+.hist-item.deleted canvas{background:#e6e0d2}
+#adminBar{position:fixed;top:10px;left:10px;z-index:60;background:var(--deep);color:#f3e9d2;border:1px solid var(--gold);
+  padding:7px 12px;font-size:12px;font-weight:700;letter-spacing:.08em}
+#adminBar button{margin-left:8px;padding:3px 9px;font-size:11px;background:#fffdf8}
+#soundBtn{position:fixed;top:10px;right:10px;z-index:60;width:44px;height:44px;border-radius:50%;font-size:19px;
+  background:#fffdf8;border-color:#c9bb96;box-shadow:0 4px 10px rgba(43,38,32,.18)}
+.admin-link{display:block;margin:14px auto 0;background:none;border:none;font-size:11px;color:#b3a888;font-weight:400;letter-spacing:.2em}
 .confetti{position:fixed;inset:0;pointer-events:none;z-index:40;overflow:hidden}
 .confetti i{position:absolute;top:-16px;width:10px;height:16px;animation:fall linear forwards}
 @keyframes fall{to{transform:translateY(110dvh) rotate(720deg)}}
 </style>
 </head>
 <body>
+<div id="adminBar" class="hidden">🔑 管理者モード<button onclick="exitAdmin()">終了</button></div>
+<button id="soundBtn" onclick="toggleSound()" aria-label="音のON/OFF">🔊</button>
 <div class="hero">
   <div class="hero-badge">絵 し り と り 美 術 館</div>
   <h1><span class="c1">10連チャン！</span><br>絵しりとりゲーム</h1>
@@ -121,6 +133,7 @@ ul.rules{margin:8px 0 8px 22px;line-height:2;font-size:14.5px;color:#4c4538}
     <div class="name-note">名前は絵と一緒に表示されます。</div>
   </div>
   <button class="btn-main" onclick="goRooms()">▶ はじめる</button>
+  <button class="admin-link" onclick="adminLogin()">管理者</button>
 </div>
 
 <!-- 部屋選択 -->
@@ -167,6 +180,7 @@ ul.rules{margin:8px 0 8px 22px;line-height:2;font-size:14.5px;color:#4c4538}
     <input type="text" id="guessInput" placeholder="ひらがなで入力（例：りんご）" autocomplete="off">
     <div class="msg" id="guessMsg"></div>
     <button class="btn-main" id="guessBtn" onclick="submitGuess()">答える</button>
+    <button class="del-main hidden" data-admin-del onclick="deleteCurrent()">🗑 この絵を削除（管理者）</button>
   </div>
 
   <!-- 描くフェーズ -->
@@ -208,6 +222,7 @@ ul.rules{margin:8px 0 8px 22px;line-height:2;font-size:14.5px;color:#4c4538}
     <button class="btn-main" onclick="reloadRoom()">🔄 誰か繋げてくれたか確認する</button>
     <div style="height:10px"></div>
     <button class="btn-sub" onclick="showGallery()">🏆 ギャラリーを見る</button>
+    <button class="del-main hidden" data-admin-del onclick="deleteCurrent()">🗑 この絵を削除（管理者）</button>
   </div>
 
   <div style="height:14px"></div>
@@ -251,6 +266,116 @@ if(!deviceId){
   deviceId="d"+Date.now().toString(36)+Math.random().toString(36).slice(2,10);
   localStorage.setItem("esiritori_device",deviceId);
 }
+/* ---------- 管理者モード（削除ボタン） ---------- */
+const ADMIN_HASH="a3c5172eac046c28a1c58cc674e427def628b33c790d6efb751a8f88087adf6d";
+let isAdmin=localStorage.getItem("esiritori_admin")==="1";
+let deletedIds=new Set();
+async function sha256hex(t){
+  const buf=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(t));
+  return [...new Uint8Array(buf)].map(b=>b.toString(16).padStart(2,"0")).join("");
+}
+async function adminLogin(){
+  if(isAdmin){toast("すでに管理者モードです");return;}
+  const pass=prompt("管理者の合言葉を入力してください");
+  if(pass===null)return;
+  if(await sha256hex(pass.trim())===ADMIN_HASH){
+    isAdmin=true;localStorage.setItem("esiritori_admin","1");
+    toast("管理者モードになりました。絵に削除ボタンが出ます");
+    applyAdminUI();refreshCurrentView();
+  }else toast("合言葉が違います");
+}
+function exitAdmin(){
+  isAdmin=false;localStorage.removeItem("esiritori_admin");
+  toast("管理者モードを終了しました");applyAdminUI();refreshCurrentView();
+}
+function applyAdminUI(){
+  $("adminBar").classList.toggle("hidden",!isAdmin);
+  document.querySelectorAll("[data-admin-del]").forEach(b=>b.classList.toggle("hidden",!isAdmin));
+}
+function refreshCurrentView(){
+  if(!$("screenGallery").classList.contains("hidden"))showGallery();
+  else if(!$("screenGame").classList.contains("hidden")&&room)reloadRoom();
+}
+async function fetchDeleted(){
+  try{
+    const url=SB_URL+"/rest/v1/scores?select=id,name&game=eq.esiritori_deleted&order=id.asc&limit=2000";
+    const r=await fetch(url,{headers:{apikey:SB_KEY,Authorization:"Bearer "+SB_KEY}});
+    if(!r.ok)return;
+    const data=await r.json();
+    deletedIds=new Set(data.map(row=>{try{return JSON.parse(row.name).del;}catch(e){return null;}}).filter(x=>x!=null));
+  }catch(e){/* 取得できなくても通常表示 */}
+}
+async function deleteDrawing(id,roomKey){
+  if(!isAdmin)return;
+  if(!confirm("この絵を削除しますか？\n（みんなの画面から消えます）"))return;
+  try{
+    await sbInsert("esiritori_deleted",{v:1,del:id,room:roomKey||room},Number(id)||0);
+    deletedIds.add(id);
+    toast("絵を削除しました");
+    refreshCurrentView();
+  }catch(e){toast("削除に失敗しました。通信を確認してください");}
+}
+function deleteCurrent(){
+  const d=lastDrawing();
+  if(d)deleteDrawing(d.id,room);
+}
+
+/* ---------- BGM・効果音（美術館風・合成音） ---------- */
+let audioCtx=null,bgmTimer=null,bgmStep=0,soundOn=localStorage.getItem("esiritori_sound")!=="0";
+function updateSoundBtn(){$("soundBtn").textContent=soundOn?"🔊":"🔇";}
+function ensureAudio(){
+  if(!soundOn)return false;
+  if(!audioCtx){
+    const AC=window.AudioContext||window.webkitAudioContext;
+    if(!AC)return false;
+    audioCtx=new AC();
+  }
+  if(audioCtx.state==="suspended")audioCtx.resume();
+  return true;
+}
+function tone(freq,dur,type,vol,delay){
+  if(!ensureAudio())return;
+  const t=audioCtx.currentTime+(delay||0);
+  const o=audioCtx.createOscillator(),g=audioCtx.createGain(),f=audioCtx.createBiquadFilter();
+  o.type=type||"triangle";o.frequency.value=freq;
+  f.type="lowpass";f.frequency.value=1800;
+  g.gain.setValueAtTime(0,t);
+  g.gain.linearRampToValueAtTime(vol||0.08,t+0.02);
+  g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+  o.connect(f);f.connect(g);g.connect(audioCtx.destination);
+  o.start(t);o.stop(t+dur+0.05);
+}
+/* 静かなピアノ風BGM: C - Am - F - G の分散和音 */
+const BGM_CHORDS=[[130.81,261.63,329.63,392.00],[110.00,220.00,261.63,329.63],
+                  [87.31,174.61,220.00,261.63],[98.00,196.00,246.94,293.66]];
+function bgmTick(){
+  if(!soundOn)return;
+  const bar=Math.floor(bgmStep/8)%4,step=bgmStep%8,ch=BGM_CHORDS[bar];
+  if(step===0)tone(ch[0],2.4,"sine",0.05);
+  const seq=[1,2,3,2,1,2,3,2];
+  tone(ch[seq[step]]*2,1.1,"triangle",0.028);
+  bgmStep++;
+}
+function startBgm(){
+  if(!soundOn||bgmTimer)return;
+  if(!ensureAudio())return;
+  bgmTick();bgmTimer=setInterval(bgmTick,520);
+}
+function stopBgm(){if(bgmTimer){clearInterval(bgmTimer);bgmTimer=null;}}
+function toggleSound(){
+  soundOn=!soundOn;
+  localStorage.setItem("esiritori_sound",soundOn?"1":"0");
+  updateSoundBtn();
+  if(soundOn){startBgm();seClick();}else stopBgm();
+}
+function seClick(){tone(880,0.18,"sine",0.035);}
+function seCorrect(){[659.25,783.99,1046.5].forEach((f,i)=>tone(f,0.7,"triangle",0.06,i*0.09));}
+function seWrong(){tone(196,0.5,"sine",0.06);tone(185,0.6,"sine",0.05,0.12);}
+function sePost(){[523.25,659.25,783.99,1046.5,1318.5].forEach((f,i)=>tone(f,0.9,"triangle",0.055,i*0.08));}
+document.addEventListener("pointerdown",()=>{if(soundOn)startBgm();},{once:false});
+updateSoundBtn();applyAdminUI();
+if(new URLSearchParams(location.search).get("admin")==="1"&&!isAdmin)setTimeout(adminLogin,300);
+
 function myName(){return ($("authorName").value||"").trim().slice(0,12);}
 function requireName(){
   if(myName())return true;
@@ -261,9 +386,11 @@ function requireName(){
   return false;
 }
 /* 直前に投稿したのが自分かどうか（端末ID＋名前で判定） */
+function liveDrawings(chain){return chain?chain.drawings.filter(d=>!d.deleted):[];}
+function lastDrawing(){const l=liveDrawings(activeChain);return l[l.length-1]||null;}
 function isSelfLast(){
-  if(!activeChain||!activeChain.drawings.length)return false;
-  const last=activeChain.drawings[activeChain.drawings.length-1];
+  const last=lastDrawing();
+  if(!last)return false;
   if(last.d&&last.d===deviceId)return true;
   const n=myName();
   return !!(n&&last.a&&String(last.a).trim()===n);
@@ -275,6 +402,7 @@ function toggleHow(){$("howBox").classList.toggle("hidden");}
 function goTitle(){show("screenTitle");}
 function goRooms(){
   if(!requireName())return;
+  startBgm();seClick();
   $("roomGreeting").textContent=myName()+"さん、どちらの部屋で遊ぶ？";
   show("screenRooms");
 }
@@ -313,7 +441,7 @@ async function sbFetch(game){
   const r=await fetch(url,{headers:{apikey:SB_KEY,Authorization:"Bearer "+SB_KEY}});
   if(!r.ok)throw new Error("fetch "+r.status);
   const data=await r.json();
-  return data.map(row=>{try{return{id:row.id,...JSON.parse(row.name)};}catch(e){return null;}}).filter(x=>x&&x.c);
+  return data.map(row=>{try{return{id:row.id,deleted:deletedIds.has(row.id),...JSON.parse(row.name)};}catch(e){return null;}}).filter(x=>x&&x.c);
 }
 async function sbInsert(game,obj,score){
   const r=await fetch(SB_URL+"/rest/v1/scores",{method:"POST",
@@ -345,11 +473,12 @@ async function reloadRoom(){
   setPhase(null);
   $("chainBadge").textContent="読み込み中…";
   try{
+    await fetchDeleted();
     rows=await sbFetch(ROOMS[room].game);
   }catch(e){toast("読み込みに失敗しました。通信を確認してください");return;}
   chains=groupChains(rows);
   const last=chains[chains.length-1];
-  if(last&&!last.ended&&last.drawings.length){
+  if(last&&!last.ended&&liveDrawings(last).length){
     activeChain=last;isNewChain=false;
     attemptsLeft=ROOMS[room].attempts;
     if(isSelfLast())startWait();else startGuess();
@@ -365,10 +494,10 @@ function setPhase(p){
 }
 function startWait(){
   updateBadge();setPhase("phaseWait");
-  const last=activeChain.drawings[activeChain.drawings.length-1];
+  const last=lastDrawing();
   drawStrokes($("waitCanvas"),last.s||[]);
 }
-function chainLen(){return activeChain?activeChain.drawings.length:0;}
+function chainLen(){return liveDrawings(activeChain).length;}
 function updateBadge(){
   $("chainBadge").textContent=isNewChain?"新しい連鎖のはじまり":
     "🔗 連鎖 "+chainLen()+" 個"+(chainLen()>=10?" 🏆ギャラリー入り！":"／10連鎖でギャラリー入り");
@@ -377,7 +506,7 @@ function updateBadge(){
 /* ---------- 当てる ---------- */
 function startGuess(){
   updateBadge();setPhase("phaseGuess");
-  const last=activeChain.drawings[activeChain.drawings.length-1];
+  const last=lastDrawing();
   drawStrokes($("guessCanvas"),last.s||[]);
   $("guessInput").value="";$("guessMsg").textContent="";$("guessMsg").className="msg";
   const w=norm(last.w);
@@ -392,16 +521,18 @@ async function submitGuess(){
   if(!requireName()){backTitle();return;}
   if(isSelfLast()){startWait();renderHistory();return;}
   const guess=norm($("guessInput").value);
-  const last=activeChain.drawings[activeChain.drawings.length-1];
+  const last=lastDrawing();
   const answer=norm(last.w);
   if(!guess){$("guessMsg").textContent="答えを入力してください";return;}
   if(guess===answer){
+    seCorrect();
     requiredKana=lastKana(answer);
     $("guessMsg").textContent="正解！";$("guessMsg").className="msg ok";
     confetti();
     setTimeout(()=>startDraw(false),700);
     return;
   }
+  seWrong();
   attemptsLeft--;
   if(attemptsLeft>0){
     $("guessMsg").textContent="ちがうみたい… あと"+attemptsLeft+"回";
@@ -421,7 +552,7 @@ async function submitGuess(){
   }
 }
 function startGuessKeep(){
-  const last=activeChain.drawings[activeChain.drawings.length-1];
+  const last=lastDrawing();
   const w=norm(last.w);
   $("guessHint").innerHTML=ROOMS[room].hint
     ?"ヒント：「<b>"+firstKana(w)+"</b>」から始まる <b>"+w.length+"</b> 文字（あと"+attemptsLeft+"回）"
@@ -523,6 +654,7 @@ async function postDrawing(){
     const pos=chainLen()+1;
     const author=myName();
     await sbInsert(ROOMS[room].game,{v:1,c:chainId,w:word,a:author,d:deviceId,s:compact},pos);
+    sePost();
     confetti();if(pos===10)setTimeout(confetti,500);
     setPhase("phaseResult");
     if(pos===10){
@@ -546,14 +678,18 @@ async function postDrawing(){
 
 /* ---------- 履歴・ギャラリー ---------- */
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
-function historyHtml(chain,showWords){
+function historyHtml(chain,showWords,roomKey){
   if(!chain||!chain.drawings.length)return '<div class="small">まだ絵がありません</div>';
+  const live=liveDrawings(chain);
   return chain.drawings.map((d,i)=>{
-    const hideLast=showWords==="hideLast"&&i===chain.drawings.length-1&&!chain.ended;
+    if(d.deleted)return (i?'<div class="arrow">→</div>':"")+
+      '<div class="hist-item deleted"><canvas width="208" height="208"></canvas><div class="w">削除済み</div></div>';
+    const hideLast=showWords==="hideLast"&&d===live[live.length-1]&&!chain.ended;
     return (i?'<div class="arrow">→</div>':"")+
     '<div class="hist-item"><canvas width="208" height="208" data-hist="'+i+'"></canvas>'+
     ((showWords&&!hideLast)?'<div class="w">'+escapeHtml(d.w)+'</div>':'<div class="w">？？？</div>')+
-    (d.a?'<div class="a">'+escapeHtml(d.a)+'</div>':"")+"</div>";
+    (d.a?'<div class="a">'+escapeHtml(d.a)+'</div>':"")+
+    (isAdmin?'<button class="del-btn" onclick="deleteDrawing('+d.id+',\''+roomKey+'\')">🗑 削除</button>':"")+"</div>";
   }).join("");
 }
 function paintHistory(container,chain){
@@ -568,13 +704,17 @@ function renderHistory(){
   const chain=activeChain;
   if(!chain||!chain.drawings.length){box.innerHTML='<div class="small">まだ絵がありません。最初の1枚を描こう！</div>';return;}
   const ended=chain.ended;
+  const live=liveDrawings(chain);
   box.innerHTML=chain.drawings.map((d,i)=>{
-    const last=i===chain.drawings.length-1;
+    if(d.deleted)return (i?'<div class="arrow">→</div>':"")+
+      '<div class="hist-item deleted"><canvas width="208" height="208"></canvas><div class="w">削除済み</div></div>';
+    const last=d===live[live.length-1];
     const show=ended||!last||$("phaseResult")&&!$("phaseResult").classList.contains("hidden");
     return (i?'<div class="arrow">→</div>':"")+
       '<div class="hist-item"><canvas width="208" height="208" data-hist="'+i+'"></canvas>'+
       '<div class="w">'+(show?escapeHtml(d.w):"？？？")+'</div>'+
-      (d.a?'<div class="a">'+escapeHtml(d.a)+'</div>':"")+"</div>";
+      (d.a?'<div class="a">'+escapeHtml(d.a)+'</div>':"")+
+      (isAdmin?'<button class="del-btn" onclick="deleteDrawing('+d.id+',\''+room+'\')">🗑 削除</button>':"")+"</div>";
   }).join("");
   paintHistory(box,chain);
   box.scrollLeft=box.scrollWidth;
@@ -583,18 +723,19 @@ async function showGallery(){
   show("screenGallery");
   const box=$("galleryBox");box.innerHTML='<div class="small">読み込み中…</div>';
   try{
+    await fetchDeleted();
     let html="";
     for(const key of["b","e"]){
       const list=await sbFetch(ROOMS[key].game);
       // 10連鎖達成した連鎖だけがギャラリー入り（既存データも自動で対象）
-      const cs=groupChains(list).filter(c=>c.drawings.length>=10);
+      const cs=groupChains(list).filter(c=>liveDrawings(c).length>=10);
       cs.sort((a,b)=>b.lastId-a.lastId);
       html+='<div class="gal-item"><div class="gal-title">'+ROOMS[key].name+
         ' <span class="chain-badge">🏆 '+cs.length+'連鎖が殿堂入り</span></div>';
       if(cs.length){
         cs.forEach((c,idx)=>{
-          html+='<div class="gal-title" style="font-size:15px">🔗 '+c.drawings.length+'連鎖'+(c.ended?"":"（進行中）")+"</div>"+
-            '<div class="history" data-gal="'+key+"-"+idx+'">'+historyHtml(c,"hideLast")+"</div>";
+          html+='<div class="gal-title" style="font-size:15px">🔗 '+liveDrawings(c).length+'連鎖'+(c.ended?"":"（進行中）")+"</div>"+
+            '<div class="history" data-gal="'+key+"-"+idx+'">'+historyHtml(c,"hideLast",key)+"</div>";
         });
       }else{
         html+='<div class="small">まだ10連鎖達成の連鎖はありません。最初の殿堂入りを目指そう！</div>';
