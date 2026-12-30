@@ -271,6 +271,7 @@ canvas.board{border:8px solid #fffdf4;outline:1px solid #d8c48c;outline-offset:-
     <div class="big-word" id="resultTitle"></div>
     <div class="hint" id="resultText"></div>
     <button class="btn-main btn-x hidden" id="shareBtn" onclick="shareX()">𝕏 で10連鎖達成をシェア</button>
+    <button class="btn-main btn-x hidden" id="failShareBtn" onclick="shareFailX()">𝕏 で外しちゃったことをツイート</button>
     <div style="height:10px" id="shareSpacer"></div>
     <button class="btn-main" onclick="reloadRoom()">次の絵に挑戦する</button>
     <div style="height:10px"></div>
@@ -617,7 +618,9 @@ async function submitGuess(){
     }catch(e){/* 終了マーカーが書けなくても表示は進める */}
     busy=false;
     setPhase("phaseResult");
-    lastShare=null;$("shareBtn").classList.add("hidden");$("shareSpacer").classList.add("hidden");
+    lastShare=null;$("shareBtn").classList.add("hidden");
+    lastFailShare={room:room,len:chainLen()};
+    $("failShareBtn").classList.remove("hidden");$("shareSpacer").classList.remove("hidden");
     $("resultTitle").textContent="連鎖が途切れた…";
     $("resultText").innerHTML="正解は「<b>"+escapeHtml(answer)+"</b>」でした。<br>この連鎖は <b>"+chainLen()+"個</b> で終了。"+
       (chainLen()>=10?"<br>🏆 <b>ギャラリー入り</b>した連鎖です！":"")+"<br>新しい連鎖を始めよう！";
@@ -833,6 +836,7 @@ async function postDrawing(){
     setPhase("phaseResult");
     celebrateChain(pos,pos>=10?"🏆 "+pos+"連鎖達成！":pos===5?"🔥 5連鎖！<br>あと5で殿堂入り":"🔗 "+pos+"連鎖！");
     lastShare=pos>=10?{room:room,chainId:chainId,word:word,pos:pos}:null;
+    lastFailShare=null;$("failShareBtn").classList.add("hidden");
     $("shareBtn").classList.toggle("hidden",!lastShare);
     $("shareSpacer").classList.toggle("hidden",!lastShare);
     if(pos===10){
@@ -930,6 +934,7 @@ async function showGallery(highlightChain){
   }
 }
 let lastShare=null;
+let lastFailShare=null;
 function celebrateChain(pos,label){
   const el=$("chainPop");
   el.innerHTML=label||("🔗 "+pos+"連鎖！");
@@ -946,6 +951,14 @@ function shareX(){
   const url=location.origin+location.pathname+"?view=gallery&room="+lastShare.room+"&chain="+encodeURIComponent(lastShare.chainId);
   const text="🏆10連鎖達成！「"+lastShare.word+"」の絵でギャラリー入りしました！\n"+
     ROOMS[lastShare.room].name+"で"+lastShare.pos+"連鎖目を描いたよ🎨\n#10連チャン絵しりとり";
+  window.open("https://twitter.com/intent/tweet?text="+encodeURIComponent(text)+"&url="+encodeURIComponent(url),"_blank");
+}
+function shareFailX(){
+  if(!lastFailShare)return;
+  const url=location.origin+location.pathname;
+  const text="私が外してしまいましたー😂\n"+
+    ROOMS[lastFailShare.room].name+"の連鎖、"+lastFailShare.len+"連鎖で途切れちゃった…\n"+
+    "新しい連鎖、誰か繋げて！🎨\n#10連チャン絵しりとり";
   window.open("https://twitter.com/intent/tweet?text="+encodeURIComponent(text)+"&url="+encodeURIComponent(url),"_blank");
 }
 function confetti(n){
