@@ -82,13 +82,11 @@ td,th{padding:6px;border-bottom:1px solid #eee;text-align:left}
 /* 3回目ズルの暗転は画面全体にかける（盤面だけだと戻っていないように見えるため）。
    backdrop-filterで背景・ボタン・文字・結果画面までモノクロ＋暗転し、合計5秒で完全に元の色へ戻す。
    虹爆発のcanvasとラベルはこの上（z-index 30/31）なので色が残る。 */
-#timeStopVeil{position:fixed;inset:0;pointer-events:none;z-index:29;opacity:0;
-  backdrop-filter:grayscale(0) contrast(1) brightness(1);
-  -webkit-backdrop-filter:grayscale(0) contrast(1) brightness(1);
-  transition:opacity .25s ease,backdrop-filter .25s ease,-webkit-backdrop-filter .25s ease}
-#timeStopVeil.on{opacity:1;
-  backdrop-filter:grayscale(1) contrast(1.2) brightness(.78);
-  -webkit-backdrop-filter:grayscale(1) contrast(1.2) brightness(.78)}
+/* 通常時はdisplay:noneで完全に無効。opacityやtransitionで戻す方式は
+   Android Chromeでbackdrop-filterが残ることがあるため使わない。
+   演出中だけJSが表示し、5秒後にdisplay:none＋フィルターnoneで強制解除する。 */
+#timeStopVeil{display:none;position:fixed;inset:0;pointer-events:none;z-index:29;
+  background:rgba(0,0,0,.22)}
 @supports not ((backdrop-filter:grayscale(1)) or (-webkit-backdrop-filter:grayscale(1))){
   #board.timeStop{filter:grayscale(1) contrast(1.25) brightness(.85)}
 }
@@ -338,14 +336,26 @@ function sndPlace(flipCount){
 function sndCheat(){[660,880,1100].forEach((f,i)=>setTimeout(()=>beep(f,.09,"sine",.12),i*70))}
 
 // ---- ズル演出（回数ごとに違うダイナミック演出） ----
-let cheatFxRaf=null,cheatFxTimer=null,cheatTimeStopTimer=null,cheatTimeStopRestoreTimer=null,cheatTimeStopDeadline=0;
+let cheatFxRaf=null,cheatFxTimer=null,cheatTimeStopTimer=null,cheatTimeStopRestoreTimer=null,cheatTimeStopDeadline=0,cheatTimeStopRaf=null,cheatTimeStopWatch=null;
 function clearTimeStop(){
+  // 完全解除：タイマー・rAFを止め、veil自体をdisplay:noneにしてフィルターをnoneにする。
+  // これで色が残る余地をなくす（フェードの成否に依存しない）。
   clearTimeout(cheatTimeStopTimer);clearTimeout(cheatTimeStopRestoreTimer);
+  if(cheatTimeStopWatch){clearInterval(cheatTimeStopWatch);cheatTimeStopWatch=null;}
+  if(cheatTimeStopRaf){cancelAnimationFrame(cheatTimeStopRaf);cheatTimeStopRaf=null;}
   cheatTimeStopDeadline=0;
   const b=document.getElementById('board');
-  if(b){b.classList.remove('timeStop');b.style.transition='';b.style.filter='';}
+  if(b){b.classList.remove('timeStop');b.style.transition='none';b.style.filter='none';void b.offsetWidth;b.style.transition='';b.style.filter='';}
   const v=document.getElementById('timeStopVeil');
-  if(v){v.style.transition='none';v.classList.remove('on');void v.offsetWidth;v.style.transition='';}
+  if(v){
+    v.classList.remove('on');
+    v.style.display='none';
+    v.style.backdropFilter='none';
+    v.style.webkitBackdropFilter='none';
+    v.style.background='transparent';
+    v.style.opacity='';
+    v.style.transition='none';
+  }
 }
 // タブが裏に回るとタイマーが遅れることがあるので、戻ってきた時に期限を過ぎていたら即座に色を戻す
 document.addEventListener('visibilitychange',()=>{
@@ -432,26 +442,45 @@ function cheatFx(n,r,c){
     },660);
   }
   if(n===3){
-    // 暗転（画面全体モノクロ）は2.5秒保ち、その後2.5秒かけて元の色へ戻す（合計5秒で完全に復帰）
-    clearTimeout(cheatTimeStopTimer);clearTimeout(cheatTimeStopRestoreTimer);
+    // 暗転（画面全体モノクロ）：2.5秒保持→2.5秒かけてJSで数値を戻し、
+    // 合計5秒でveilをdisplay:noneにして完全に元の色へ戻す。
+    // transition/opacityには頼らない（Androidでbackdrop-filterが残る対策）。
+    clearTimeStop();
     const veil=document.getElementById('timeStopVeil');
+    const t0=performance.now();
     cheatTimeStopDeadline=Date.now()+5000;
-    boardEl.style.transition='filter .25s';
-    boardEl.classList.add('timeStop');
-    if(veil){veil.style.transition='';void veil.offsetWidth;veil.classList.add('on');}
-    cheatTimeStopTimer=setTimeout(()=>{
-      boardEl.style.transition='filter 2.5s ease';
-      boardEl.classList.remove('timeStop');
-      if(veil){
-        veil.style.transition='opacity 2.5s ease,backdrop-filter 2.5s ease,-webkit-backdrop-filter 2.5s ease';
-        veil.classList.remove('on');
+    boardEl.classList.add('timeStop'); // backdrop-filter非対応環境向けフォールバック
+    const setVeil=(g,bright,alpha)=>{
+      if(!veil)return;
+      const f=`grayscale(${g}) contrast(${1+.2*g}) brightness(${bright})`;
+      veil.style.backdropFilter=f;
+      veil.style.webkitBackdropFilter=f;
+      veil.style.background=`rgba(0,0,0,${alpha})`;
+    };
+    if(veil){veil.style.display='block';veil.style.transition='none';veil.style.opacity='1';}
+    setVeil(1,.78,.22);
+    const step=(now)=>{
+      const el=now-t0;
+      if(el>=5000){clearTimeStop();return;}
+      if(el>2500){
+        const k=(el-2500)/2500; // 0→1
+        const e=k*k*(3-2*k);   // smoothstep
+        setVeil(1-e,.78+.22*e,.22*(1-e));
+        // フォールバック側（盤面フィルター）も同じ割合で戻す（backdrop-filter非対応時のみ）
+        if(!(window.CSS&&CSS.supports&&CSS.supports('backdrop-filter','grayscale(1)'))){
+          boardEl.style.transition='none';
+          boardEl.style.filter=`grayscale(${1-e}) contrast(${1+.25*(1-e)}) brightness(${.85+.15*e})`;
+        }
       }
-      cheatTimeStopRestoreTimer=setTimeout(()=>{
-        boardEl.style.transition='';boardEl.style.filter='';
-        if(veil)veil.style.transition='';
-        cheatTimeStopDeadline=0;
-      },2600);
-    },2500);
+      cheatTimeStopRaf=requestAnimationFrame(step);
+    };
+    cheatTimeStopRaf=requestAnimationFrame(step);
+    // 保険1：5秒ちょうどに強制解除（rAFが止まっても効く）
+    cheatTimeStopTimer=setTimeout(clearTimeStop,5000);
+    // 保険2：期限を過ぎたら即解除する見張り（タイマー遅延対策）
+    cheatTimeStopWatch=setInterval(()=>{
+      if(cheatTimeStopDeadline&&Date.now()>=cheatTimeStopDeadline)clearTimeStop();
+    },250);
   }
   if(cheatFxRaf)cancelAnimationFrame(cheatFxRaf);
   const dur=n===3?1950:1500,start=performance.now();
