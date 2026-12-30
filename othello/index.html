@@ -22,7 +22,10 @@ h1{font-size:26px;margin:8px 0 2px;text-align:center}
 .score{background:rgba(255,255,255,.12);border-radius:10px;padding:8px 12px;font-weight:700;flex:1;text-align:center}
 .score.active{outline:2px solid #facc15}
 #msg{min-height:24px;font-weight:700;text-align:center;margin:4px 0}
-#comment{min-height:22px;color:#fde68a;text-align:center;font-size:14px}
+#comment{min-height:26px;color:#fde68a;text-align:center;font-size:16px;font-weight:700}
+#comment.pop{animation:commentPop .45s ease-out}
+@keyframes commentPop{0%{transform:scale(.85);opacity:.2}60%{transform:scale(1.12)}100%{transform:scale(1);opacity:1}}
+#voiceNote{min-height:16px;color:rgba(255,255,255,.65);text-align:center;font-size:12px}
 button{border:0;border-radius:12px;padding:12px 18px;font-size:16px;font-weight:800;cursor:pointer}
 #cheat{background:#f59e0b;color:#111;width:min(94vw,440px);margin:8px 0}
 #cheat:disabled{opacity:.4}
@@ -68,6 +71,7 @@ td,th{padding:6px;border-bottom:1px solid #eee;text-align:left}
 <div id="board"></div>
 <div id="msg">あなたの番です</div>
 <div id="comment"></div>
+<div id="voiceNote"></div>
 <button id="cheat">🤫 ズルする（残り3回）</button>
 <div id="cheatNote"></div>
 <div class="row">
@@ -141,18 +145,83 @@ const COMMENTS=["今の見てない…","あれ？ 順番おかしくない？",
 let board,turn,busy,cheats,armed,cheatUsed,lastMove,over,playerMoves,cheatBlock,playerColor,cpuColor,gameStarted,nextTauntIn,lastTaunt;
 let audio=null;
 let voiceOn=localStorage.getItem('othello_voice')!=="off";
-function speakCpu(text){
-  if(!voiceOn||!("speechSynthesis" in window))return;
+// ---- ボイス（speechSynthesis）----
+// X等のアプリ内ブラウザ対策:
+//  ・最初のタップ（スタート等）で無音の読み上げをして音声をアンロック
+//  ・voiceschangedで日本語音声の取得を待つ（取得前はlang指定のみで試す）
+//  ・cancel()直後のspeak()が消えるWebViewがあるので、cancel時は少し待ってから喋る
+//  ・utteranceを保持してGCで消えるのを防ぐ
+//  ・鳴らなかった場合はセリフ表示を目立たせ、案内を出す
+let jaVoice=null,voiceUnlocked=false,voiceFailed=false;
+const liveUtterances=new Set();
+function pickJaVoice(){
+  if(!("speechSynthesis" in window))return;
   try{
-    speechSynthesis.cancel();
-    const u=new SpeechSynthesisUtterance(text);
-    u.lang="ja-JP";u.rate=1.05;u.pitch=0.85;
-    const vs=speechSynthesis.getVoices().filter(v=>v.lang&&v.lang.toLowerCase().startsWith("ja"));
-    if(vs.length)u.voice=vs[0];
-    speechSynthesis.speak(u);
+    const vs=speechSynthesis.getVoices()||[];
+    jaVoice=vs.find(v=>v.lang&&v.lang.toLowerCase().replace("_","-")==="ja-jp")
+      ||vs.find(v=>v.lang&&v.lang.toLowerCase().startsWith("ja"))||null;
   }catch(e){}
 }
-if("speechSynthesis" in window)speechSynthesis.getVoices();
+if("speechSynthesis" in window){
+  pickJaVoice();
+  if(speechSynthesis.addEventListener)speechSynthesis.addEventListener("voiceschanged",pickJaVoice);
+  else speechSynthesis.onvoiceschanged=pickJaVoice;
+}
+function makeUtterance(text,volume){
+  const u=new SpeechSynthesisUtterance(text);
+  u.lang="ja-JP";u.rate=1.05;u.pitch=0.85;u.volume=volume;
+  if(jaVoice)u.voice=jaVoice;
+  liveUtterances.add(u);
+  const done=()=>liveUtterances.delete(u);
+  u.onend=done;u.onerror=done;
+  return u;
+}
+function unlockVoice(){
+  if(voiceUnlocked||!voiceOn||!("speechSynthesis" in window))return;
+  try{
+    pickJaVoice();
+    if(speechSynthesis.paused)speechSynthesis.resume();
+    const u=makeUtterance("あ",0); // 無音でアンロック
+    u.onend=()=>{voiceUnlocked=true;liveUtterances.delete(u)};
+    speechSynthesis.speak(u);
+    // onendが来ない環境でも、少し待てば解禁扱いにする
+    setTimeout(()=>{voiceUnlocked=true},600);
+  }catch(e){}
+}
+function noteVoiceFailed(){
+  if(voiceFailed)return;
+  voiceFailed=true;
+  const el=document.getElementById('voiceNote');
+  if(el)el.textContent="🔇 このブラウザではボイスが鳴らないようです（セリフは文字で出ます）";
+}
+function speakCpu(text){
+  // 鳴らない環境でもセリフが目立つよう、表示をポップさせる
+  const c=document.getElementById('comment');
+  if(c){c.classList.remove('pop');void c.offsetWidth;c.classList.add('pop')}
+  if(!voiceOn)return;
+  if(!("speechSynthesis" in window)){noteVoiceFailed();return}
+  try{
+    pickJaVoice();
+    if(speechSynthesis.paused)speechSynthesis.resume();
+    const doSpeak=()=>{
+      const u=makeUtterance(text,1);
+      let started=false;
+      u.onstart=()=>{started=true;voiceUnlocked=true};
+      const prevEnd=u.onend;
+      u.onend=e=>{started=true;if(prevEnd)prevEnd(e)};
+      u.onerror=e=>{liveUtterances.delete(u);if(!started&&e&&e.error!=="interrupted"&&e.error!=="canceled")noteVoiceFailed()};
+      speechSynthesis.speak(u);
+      // 一定時間たっても始まらなければ、鳴らない環境とみなす
+      setTimeout(()=>{if(!started&&!speechSynthesis.speaking&&!speechSynthesis.pending)noteVoiceFailed()},1500);
+    };
+    if(speechSynthesis.speaking||speechSynthesis.pending){
+      speechSynthesis.cancel();
+      setTimeout(doSpeak,150); // cancel直後のspeakが消える問題への対策
+    }else{
+      doSpeak();
+    }
+  }catch(e){noteVoiceFailed()}
+}
 function beep(f,d=.08,type="sine",g=.12){try{audio=audio||new (window.AudioContext||window.webkitAudioContext)();const o=audio.createOscillator(),v=audio.createGain();o.type=type;o.frequency.value=f;v.gain.setValueAtTime(g,audio.currentTime);v.gain.exponentialRampToValueAtTime(.001,audio.currentTime+d);o.connect(v).connect(audio.destination);o.start();o.stop(audio.currentTime+d)}catch(e){}}
 function ensureAudio(){try{audio=audio||new (window.AudioContext||window.webkitAudioContext)();if(audio.state==="suspended")audio.resume();return audio}catch(e){return null}}
 // ---- BGM（合成音ループ：落ち着いた対局の雰囲気）----
@@ -609,18 +678,18 @@ document.getElementById('cheat').onclick=()=>{
 document.getElementById('restart').onclick=()=>{gameStarted=true;init()};
 const voiceBtn=document.getElementById('voiceBtn');
 function syncVoiceBtn(){voiceBtn.textContent=voiceOn?"🔊 ボイスON":"🔇 ボイスOFF"}
-voiceBtn.onclick=()=>{voiceOn=!voiceOn;localStorage.setItem('othello_voice',voiceOn?"on":"off");syncVoiceBtn();if(voiceOn)speakCpu("ボイス、オン");else if("speechSynthesis" in window)speechSynthesis.cancel()};
+voiceBtn.onclick=()=>{voiceOn=!voiceOn;localStorage.setItem('othello_voice',voiceOn?"on":"off");syncVoiceBtn();if(voiceOn){voiceUnlocked=false;unlockVoice();setTimeout(()=>speakCpu("ボイス、オン"),250)}else if("speechSynthesis" in window)speechSynthesis.cancel()};
 syncVoiceBtn();
 const bgmBtn=document.getElementById('bgmBtn');
 function syncBgmBtn(){bgmBtn.textContent=bgmOn?"🎵 BGM ON":"🔇 BGM OFF"}
 bgmBtn.onclick=()=>{bgmOn=!bgmOn;localStorage.setItem('othello_bgm',bgmOn?"on":"off");syncBgmBtn();if(bgmOn)startBgm();else stopBgm()};
 syncBgmBtn();
 // 自動再生制限対策：最初のタップ／クリックでBGM開始（スタート画面でも鳴る）
-document.addEventListener('pointerdown',()=>{if(bgmOn)startBgm()},{once:true});
+document.addEventListener('pointerdown',()=>{if(bgmOn)startBgm();unlockVoice()},{once:true});
 document.getElementById('again').onclick=()=>{gameStarted=true;init()};
 document.getElementById('howto').onclick=()=>document.getElementById('howtoBox').classList.remove('hidden');
 document.getElementById('rankBtn').onclick=()=>{document.getElementById('rankBox').classList.remove('hidden');loadRank(document.getElementById('rankList2'))};
-document.getElementById('start').onclick=()=>{document.getElementById('title').classList.add('hidden');beep(660,.1);if(bgmOn)startBgm();gameStarted=true;if(turn===cpuColor&&!over)setTimeout(cpuTurn,700)};
+document.getElementById('start').onclick=()=>{document.getElementById('title').classList.add('hidden');beep(660,.1);unlockVoice();if(bgmOn)startBgm();gameStarted=true;if(turn===cpuColor&&!over)setTimeout(cpuTurn,700)};
 document.getElementById('submit').onclick=async()=>{
   const name=(document.getElementById('name').value.trim()||"名無し").slice(0,12);
   const btn=document.getElementById('submit');btn.disabled=true;btn.textContent="登録中…";
