@@ -53,6 +53,9 @@ td,th{padding:6px;border-bottom:1px solid #eee;text-align:left}
 }
 #start{width:100%;font-size:22px;padding:16px;border-radius:16px;background:linear-gradient(180deg,#4ade80,#16a34a);color:#052e16;box-shadow:0 8px 0 #14532d,0 14px 26px rgba(0,0,0,.45);animation:pulse .8s infinite alternate}
 #start:active{transform:translateY(5px);box-shadow:0 3px 0 #14532d}
+.titleRules{margin:22px auto 0;max-width:360px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.16);border-radius:14px;padding:12px 16px;text-align:left;font-size:13px;line-height:1.7;color:rgba(255,255,255,.92)}
+.titleRules b{color:#facc15}
+.titleRules ul{margin:2px 0 0;padding-left:18px}
 </style>
 </head>
 <body>
@@ -80,6 +83,14 @@ td,th{padding:6px;border-bottom:1px solid #eee;text-align:left}
   <div class="titleWrap">
     <div class="gameTitle"><span class="materialize">ズルしても</span><br>勝てない<br><span class="accent">オセロ</span></div>
     <button id="start">▶ スタート！</button>
+    <div class="titleRules">
+      <b>🤫 ズルのルール</b>
+      <ul>
+        <li>自分の5手目から、相手の番を飛ばして連続で打てます</li>
+        <li>最初3回。6枚以上ひっくり返すか角を取ると+1回（最大5回）</li>
+        <li>連続ズルは禁止。ズルした次のターンも使えません</li>
+      </ul>
+    </div>
   </div>
 </div>
 
@@ -101,6 +112,7 @@ td,th{padding:6px;border-bottom:1px solid #eee;text-align:left}
 <div class="overlay hidden" id="endBox">
   <div class="card">
     <h2 id="endTitle"></h2>
+    <p id="endVoice" style="text-align:center;font-weight:700;color:#b45309"></p>
     <p id="endText" style="text-align:center"></p>
     <div id="entry">
       <input id="name" maxlength="12" placeholder="なまえ">
@@ -554,6 +566,7 @@ function cpuPlay(best){
   },450);
 }
 function checkEnd(force){
+  if(over)return true;
   const b=count(1),w=count(2);
   const mine=count(playerColor),theirs=count(cpuColor);
   if(!force&&b+w<64&&moves(board,1).length&&moves(board,2).length)return false;
@@ -561,6 +574,10 @@ function checkEnd(force){
   over=true;turn=0;render();updateMsg("終了！");
   const win=mine>theirs,draw=mine===theirs;
   document.getElementById('endTitle').textContent=win?"🎉 あなたの勝ち！":draw?"引き分け":"CPUの勝ち…";
+  const endLine=win?"ズルしたら勝てるに決まってるやん":draw?"え、引き分け？ ズルしたのに？":"え、ズルしたのに負けるの？？";
+  document.getElementById('endVoice').textContent="CPU「"+endLine+"」";
+  document.getElementById('comment').textContent="CPU「"+endLine+"」";
+  setTimeout(()=>speakCpu(endLine),700); // ボイスOFF設定はspeakCpu側で尊重
   document.getElementById('endText').textContent="あなた "+mine+" 対 CPU "+theirs+"（⚫"+b+"-⚪"+w+"、ズル"+cheatUsed+"回使用）";
   document.getElementById('entry').style.display=win?"block":"none";
   if(win){
