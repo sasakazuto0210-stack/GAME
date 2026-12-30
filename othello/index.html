@@ -46,6 +46,7 @@ button{border:0;border-radius:12px;padding:12px 18px;font-size:16px;font-weight:
 .row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin:6px 0}
 .ghost{background:rgba(255,255,255,.15);color:#fff}
 .primary{background:#22c55e;color:#052e16}
+.shareX{display:block;width:100%;margin-top:12px;padding:12px 18px;border-radius:12px;background:#000;color:#fff;font-size:16px;font-weight:800;text-align:center;text-decoration:none}
 .overlay{position:fixed;inset:0;background:rgba(0,0,0,.65);display:flex;align-items:center;justify-content:center;padding:16px;z-index:10}
 .card{background:#fff;color:#111;border-radius:16px;padding:20px;max-width:420px;width:100%;max-height:88vh;overflow:auto}
 .card h2{margin-top:0;text-align:center}
@@ -133,6 +134,7 @@ td,th{padding:6px;border-bottom:1px solid #eee;text-align:left}
       <button class="primary" id="submit" style="width:100%">ランキングに登録</button>
     </div>
     <div id="rankList"></div>
+    <a class="shareX" id="shareX" href="#" target="_blank" rel="noopener noreferrer">𝕏 で結果をシェア</a>
     <button class="ghost" id="again" style="width:100%;margin-top:10px;background:#e5e7eb;color:#111">もう一回</button>
   </div>
 </div>
@@ -600,6 +602,9 @@ function checkEnd(force){
   document.getElementById('comment').textContent="CPU「"+endLine+"」";
   setTimeout(()=>speakCpu(endLine),700); // ボイスOFF設定はspeakCpu側で尊重
   document.getElementById('endText').textContent="あなた "+mine+" 対 CPU "+theirs+"（⚫"+b+"-⚪"+w+"、ズル"+cheatUsed+"回使用）";
+  const shareResult=win?"勝った！":draw?"引き分けた":"負けた…";
+  const shareText="「ズルしても勝てないオセロ」で"+shareResult+"\nあなた "+mine+"石 対 CPU "+theirs+"石（ズル"+cheatUsed+"回使用）\n"+(win?"ズルしたら勝てるに決まってるやん":draw?"え、引き分け？ ズルしたのに？":"え、ズルしたのに負けるの？？")+"\n#ズルしても勝てないオセロ\nhttps://katenaiothello.vercel.app/othello/";
+  document.getElementById('shareX').href="https://twitter.com/intent/tweet?text="+encodeURIComponent(shareText);
   document.getElementById('entry').style.display=win?"block":"none";
   if(win){
     sndWin();
