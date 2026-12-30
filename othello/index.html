@@ -38,11 +38,32 @@ button{border:0;border-radius:12px;padding:12px 18px;font-size:16px;font-weight:
 input{width:100%;padding:12px;font-size:16px;border:2px solid #ddd;border-radius:10px;margin:8px 0}
 table{width:100%;border-collapse:collapse}
 td,th{padding:6px;border-bottom:1px solid #eee;text-align:left}
+
+#title{background:radial-gradient(circle at 50% 18%,#1d6b43 0%,#123524 45%,#071a10 100%);z-index:20;overflow:auto;align-items:flex-start}
+.titleWrap{width:min(94vw,440px);margin:auto;text-align:center;padding:18px 0 28px;position:relative}
+.logoStones{display:flex;justify-content:center;gap:10px;margin-bottom:6px}
+.logoStone{width:58px;height:58px;border-radius:50%;box-shadow:inset -6px -8px 14px rgba(0,0,0,.35),0 6px 14px rgba(0,0,0,.45);animation:bob 2.2s ease-in-out infinite}
+.logoStone.b{background:radial-gradient(circle at 35% 30%,#666,#0a0a0a 65%)}
+.logoStone.w{background:radial-gradient(circle at 35% 30%,#fff,#b6c2d2 72%);animation-delay:.35s;position:relative}
+.logoStone.w::after{content:"🤫";position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:26px}
+@keyframes bob{0%,100%{transform:translateY(0) rotate(-3deg)}50%{transform:translateY(-8px) rotate(3deg)}}
+.gameTitle{font-size:40px;line-height:1.15;margin:4px 0;font-weight:900;letter-spacing:.02em;text-shadow:0 4px 0 rgba(0,0,0,.35),0 8px 22px rgba(0,0,0,.5)}
+.gameTitle .accent{color:#facc15}
+.tagline{color:#d1fae5;font-weight:700;margin:6px 0 16px}
+.feats{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin:14px 0}
+.feat{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.18);border-radius:14px;padding:12px 6px;font-size:12px;line-height:1.5}
+.feat .ic{font-size:26px;display:block;margin-bottom:4px}
+.feat b{font-size:13px;color:#fde68a}
+.howCheat{background:rgba(0,0,0,.28);border:1px dashed rgba(250,204,21,.55);border-radius:14px;padding:12px 14px;text-align:left;font-size:14px;line-height:1.7;margin:12px 0}
+.titleRank{background:#fff;color:#111;border-radius:16px;padding:14px 16px;text-align:left;margin:14px 0}
+.titleRank h3{margin:0 0 6px;text-align:center}
+#start{width:100%;font-size:22px;padding:16px;border-radius:16px;background:linear-gradient(180deg,#4ade80,#16a34a);color:#052e16;box-shadow:0 8px 0 #14532d,0 14px 26px rgba(0,0,0,.45);animation:pulse .8s infinite alternate}
+#start:active{transform:translateY(5px);box-shadow:0 3px 0 #14532d}
 </style>
 </head>
 <body>
 <h1>🤫 ズルができるオセロ</h1>
-<div class="sub">相手の手番を飛ばして、連続で打てる！</div>
+<div class="sub">CPUは最強クラス。相手の手番を飛ばして、連続で打てる！</div>
 <div class="bar">
   <div class="score" id="scoreB">⚫ あなた 2</div>
   <div class="score" id="scoreW">⚪ CPU 2</div>
@@ -59,12 +80,22 @@ td,th{padding:6px;border-bottom:1px solid #eee;text-align:left}
 <div class="sub" id="best"></div>
 
 <div class="overlay" id="title">
-  <div class="card">
-    <h2>🤫 ズルができるオセロ</h2>
-    <p>普通のオセロ…に見せかけて、「ズル」ボタンで相手の手番を飛ばせます。</p>
-    <p>ズルは最初3回まで。6枚以上ひっくり返すか、角を取ると1回回復します（最大5回）。</p>
-    <p>勝ったら石の数でランキングに登録できます。</p>
-    <button class="primary" id="start" style="width:100%">スタート！</button>
+  <div class="titleWrap">
+    <div class="logoStones"><div class="logoStone b"></div><div class="logoStone w"></div></div>
+    <div class="gameTitle">ズルができる<br><span class="accent">オセロ</span></div>
+    <div class="tagline">CPUは最強クラス。ズルしても勝てるかな？</div>
+    <div class="feats">
+      <div class="feat"><span class="ic">🧠</span><b>最強CPU</b><br>終盤は完全読み切り</div>
+      <div class="feat"><span class="ic">🤫</span><b>ズル3回</b><br>相手の手番を飛ばせる</div>
+      <div class="feat"><span class="ic">🏆</span><b>ランキング</b><br>勝ったら石数で登録</div>
+    </div>
+    <div class="howCheat">
+      🤫 <b>ズルのしかた</b><br>
+      「ズルする」を押してから置くと、CPUの番が飛んで連続で打てます。<br>
+      6枚以上ひっくり返すか角を取ると1回回復（最大5回）。
+    </div>
+    <div class="titleRank"><h3>🏆 ランキング</h3><div id="titleRankList">読み込み中…</div></div>
+    <button id="start">▶ スタート！</button>
   </div>
 </div>
 
@@ -120,6 +151,7 @@ function init(){
   document.getElementById('comment').textContent="";
   document.getElementById('endBox').classList.add('hidden');
   render();updateMsg();
+  loadRank(document.getElementById('titleRankList'));
   const b=localStorage.getItem('othello_best');
   document.getElementById('best').textContent=b?("自己ベスト: "+b+"石"):"";
 }
@@ -193,6 +225,166 @@ function nextTurn(skipCpu){
   turn=2;render();updateMsg();
   setTimeout(cpuTurn,650);
 }
+
+// ENGINE_START
+// ---- 最強CPUエンジン（ビットボード + αβ法 + 反復深化 + 終盤完全読み） ----
+const ALL64=(1n<<64n)-1n;
+const NOT_A=0xfefefefefefefefen, NOT_H=0x7f7f7f7f7f7f7f7fn;
+const SQW=[120,-20,20,5,5,20,-20,120,-20,-40,-5,-5,-5,-5,-40,-20,20,-5,15,3,3,15,-5,20,5,-5,3,3,3,3,-5,5,5,-5,3,3,3,3,-5,5,20,-5,15,3,3,15,-5,20,-20,-40,-5,-5,-5,-5,-40,-20,120,-20,20,5,5,20,-20,120];
+const CORNERS=[0,7,56,63];
+const CORNER_ADJ={0:[1,8,9],7:[6,14,15],56:[48,49,57],63:[54,55,62]};
+function shiftBB(b,d){
+  if(d===1)return ((b&NOT_H)<<1n)&ALL64;
+  if(d===-1)return (b&NOT_A)>>1n;
+  if(d===8)return (b<<8n)&ALL64;
+  if(d===-8)return b>>8n;
+  if(d===9)return ((b&NOT_H)<<9n)&ALL64;
+  if(d===-9)return (b&NOT_A)>>9n;
+  if(d===7)return ((b&NOT_A)<<7n)&ALL64;
+  if(d===-7)return (b&NOT_H)>>7n;
+  return 0n;
+}
+const DIRSBB=[1,-1,8,-8,9,-9,7,-7];
+function movesBB(p,o){
+  const empty=~(p|o)&ALL64;let moves=0n;
+  for(const d of DIRSBB){
+    let t=shiftBB(p,d)&o;
+    for(let i=0;i<5;i++)t|=shiftBB(t,d)&o;
+    moves|=shiftBB(t,d)&empty;
+  }
+  return moves;
+}
+function flipsBB(p,o,move){
+  let flips=0n;
+  for(const d of DIRSBB){
+    let t=0n,x=shiftBB(move,d);
+    while(x&o){t|=x;x=shiftBB(x,d)}
+    if(x&p)flips|=t;
+  }
+  return flips;
+}
+function popcnt(b){let n=0;while(b){b&=b-1n;n++}return n}
+function dilate(b){
+  let r=0n;for(const d of DIRSBB)r|=shiftBB(b,d);return r&ALL64;
+}
+function stableCount(p){
+  let n=0;
+  const edges=[[0,1,2,3,4,5,6,7],[7,15,23,31,39,47,55,63],[63,62,61,60,59,58,57,56],[56,48,40,32,24,16,8,0]];
+  for(const e of edges){
+    for(const sq of e){if(p>>BigInt(sq)&1n)n++;else break}
+  }
+  return n; // 角は2辺で重複カウントされるが評価としては問題ない
+}
+function evaluateBB(p,o){
+  const empty=~(p|o)&ALL64;
+  const empties=popcnt(empty);
+  const pm=movesBB(p,o), om=movesBB(o,p);
+  const pMob=popcnt(pm), oMob=popcnt(om);
+  const discDiff=popcnt(p)-popcnt(o);
+  if(pMob===0&&oMob===0)return discDiff*1000;
+  let score=0;
+  for(let i=0;i<64;i++){
+    const bit=1n<<BigInt(i);
+    if(p&bit)score+=SQW[i];else if(o&bit)score-=SQW[i];
+  }
+  // 角まわりの動的評価
+  for(const c of CORNERS){
+    const bit=1n<<BigInt(c);
+    for(const a of CORNER_ADJ[c]){
+      const abit=1n<<BigInt(a);
+      if(!(p&bit)&&!(o&bit)){ // 角が空: 隣は危険
+        if(p&abit)score-=35;else if(o&abit)score+=35;
+      }else if(p&bit){ if(p&abit)score+=30; }
+      else if(o&bit){ if(o&abit)score-=30; }
+    }
+  }
+  score+=(pMob-oMob)*14;
+  if(oMob===0)score+=60; if(pMob===0)score-=60;
+  // 潜在的着手可能数（相手石に隣接する空き）
+  const pPot=popcnt(dilate(o)&empty), oPot=popcnt(dilate(p)&empty);
+  score+=(pPot-oPot)*4;
+  // フロンティア石（空きに隣接する石）は少ない方がよい
+  const adjEmpty=dilate(empty);
+  score-=(popcnt(p&adjEmpty)-popcnt(o&adjEmpty))*7;
+  score+=(stableCount(p)-stableCount(o))*22;
+  const discW=empties>24?1:empties>16?3:empties>10?6:12;
+  score+=discDiff*discW;
+  if(empties<=12)score+=(empties%2===1?6:-6); // パリティ
+  return score;
+}
+let searchDeadline=0,nodeCount=0,tt=null;
+function negamax(p,o,depth,alpha,beta){
+  if((++nodeCount&1023)===0&&Date.now()>searchDeadline)throw "timeout";
+  const moves=movesBB(p,o);
+  if(depth===0)return evaluateBB(p,o);
+  if(moves===0n){
+    if(movesBB(o,p)===0n)return (popcnt(p)-popcnt(o))*1000;
+    return -negamax(o,p,depth-1,-beta,-alpha);
+  }
+  let key=null;
+  if(tt){
+    key=p.toString(36)+","+o.toString(36);
+    const hit=tt.get(key);
+    if(hit&&hit.depth>=depth){
+      if(hit.flag===0)return hit.value;
+      if(hit.flag===1)alpha=Math.max(alpha,hit.value);else beta=Math.min(beta,hit.value);
+      if(alpha>=beta)return hit.value;
+    }
+  }
+  const alphaOrig=alpha;
+  // 着手順序付け: 角・高評価マス優先
+  const list=[];
+  let m=moves;
+  while(m){const bit=m&-m;m&=m-1n;const sq=bit.toString(2).length-1;list.push({bit,sq,ord:SQW[sq]})}
+  list.sort((a,b)=>b.ord-a.ord);
+  let best=-Infinity;
+  for(const mv of list){
+    const f=flipsBB(p,o,mv.bit);
+    const score=-negamax(o&~f,p|mv.bit|f,depth-1,-beta,-alpha);
+    if(score>best)best=score;
+    if(best>alpha)alpha=best;
+    if(alpha>=beta)break;
+  }
+  if(tt){
+    const flag=best<=alphaOrig?2:best>=beta?1:0;
+    tt.set(key,{depth,value:best,flag});
+  }
+  return best;
+}
+function bestMoveBB(p,o){
+  const moves=movesBB(p,o);
+  const empties=64-popcnt(p|o);
+  const list=[];
+  let m=moves;
+  while(m){const bit=m&-m;m&=m-1n;const sq=bit.toString(2).length-1;list.push({bit,sq,ord:SQW[sq]})}
+  if(list.length===1)return list[0].sq;
+  list.sort((a,b)=>b.ord-a.ord);
+  const exact=empties<=18;
+  const maxDepth=exact?empties:(empties>24?9:11);
+  const timeLimit=exact?2800:(empties>24?1000:1400);
+  searchDeadline=Date.now()+timeLimit;
+  tt=exact?new Map():null;
+  let bestSq=list[0].sq;
+  // 反復深化: 時間切れでも前回の結果を使える
+  for(let depth=exact?Math.min(empties,14):6;depth<=maxDepth;depth+=2){
+    try{
+      let alpha=-Infinity;const beta=Infinity;let curBest=bestSq,curScore=-Infinity;
+      const ordered=list.slice().sort((a,b)=>(b.sq===bestSq?1:0)-(a.sq===bestSq?1:0)||b.ord-a.ord);
+      for(const mv of ordered){
+        const f=flipsBB(p,o,mv.bit);
+        const score=-negamax(o&~f,p|mv.bit|f,depth-1,-beta,-alpha);
+        if(score>curScore){curScore=score;curBest=mv.sq}
+        if(score>alpha)alpha=score;
+      }
+      bestSq=curBest;
+      if(depth>=maxDepth||Date.now()>searchDeadline)break;
+      if(exact&&depth+2>maxDepth)depth=maxDepth-2;
+    }catch(e){break}
+  }
+  tt=null;
+  return bestSq;
+}
+// ENGINE_END
 function cpuTurn(){
   if(over)return;
   const ms=moves(board,2);
@@ -202,21 +394,21 @@ function cpuTurn(){
     if(!moves(board,1).length){checkEnd(true);return}
     render();updateMsg("CPUパス。あなたの番です");return;
   }
-  let best=null,bestScore=-1e9;
-  for(const m of ms){
-    const nb=board.map(row=>row.slice());
-    nb[m.r][m.c]=2;for(const[x,y]of m.f)nb[x][y]=2;
-    let s=W[m.r][m.c]+m.f.length*2;
-    s+=moves(nb,2).length*4-moves(nb,1).length*6;
-    // 角の隣は角が空いている間は避ける
-    if((m.r<=1||m.r>=6)&&(m.c<=1||m.c>=6)&&!((m.r===0||m.r===7)&&(m.c===0||m.c===7))){
-      const cr=m.r<=1?0:7,cc=m.c<=1?0:7;
-      if(!board[cr][cc])s-=60;
+  busy=true;render();updateMsg("CPU思考中…");
+  const thinkStart=Date.now();
+  setTimeout(()=>{
+    let p=0n,o=0n;
+    for(let r=0;r<8;r++)for(let c=0;c<8;c++){
+      if(board[r][c]===2)p|=1n<<BigInt(r*8+c);
+      else if(board[r][c]===1)o|=1n<<BigInt(r*8+c);
     }
-    s+=Math.random()*6;
-    if(s>bestScore){bestScore=s;best=m}
-  }
-  busy=true;
+    const sq=bestMoveBB(p,o);
+    const best=ms.find(m=>m.r*8+m.c===sq)||ms[0];
+    const wait=Math.max(0,500-(Date.now()-thinkStart));
+    setTimeout(()=>cpuPlay(best),wait);
+  },60);
+}
+function cpuPlay(best){
   const set=applyMove(best,2);sndPlace();render(set);
   setTimeout(()=>{
     busy=false;
