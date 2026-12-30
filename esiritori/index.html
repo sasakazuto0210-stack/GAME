@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>絵しりとり連鎖ゲーム</title>
+<meta name="description" content="前の人の絵を当てて、しりとりで絵を繋げよう。長い連鎖を目指す絵しりとり。初心者部屋と上級者部屋、ギャラリー付き。">
+<meta property="og:title" content="絵しりとり連鎖ゲーム">
+<meta property="og:description" content="前の人の絵を当てて、しりとりで絵を繋げよう。どこまで長く連鎖できる？">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://katenaiothello.vercel.app/esiritori/">
+<style>
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+:root{--ink:#33302a;--paper:#fffdf4;--accent:#ff7a59;--accent2:#2a9d8f;--gold:#f4b400}
+body{font-family:"Hiragino Maru Gothic ProN","Hiragino Sans","Noto Sans JP",sans-serif;color:var(--ink);
+  background:linear-gradient(160deg,#fff3d6,#ffe3ec 55%,#dff3ff);min-height:100dvh;
+  display:flex;flex-direction:column;align-items:center;padding:14px 12px 40px}
+h1{font-size:clamp(26px,7vw,40px);text-align:center;line-height:1.25;margin:8px 0 2px}
+h1 .c1{color:var(--accent)} h1 .c2{color:var(--accent2)}
+.sub{text-align:center;font-size:14px;opacity:.8;margin-bottom:14px}
+.card{background:var(--paper);border:3px solid var(--ink);border-radius:18px;box-shadow:5px 6px 0 rgba(51,48,42,.85);
+  padding:16px;width:100%;max-width:560px;margin-bottom:16px}
+.hidden{display:none!important}
+button{font-family:inherit;cursor:pointer;border:3px solid var(--ink);border-radius:14px;background:#fff;
+  font-weight:700;color:var(--ink);box-shadow:3px 4px 0 rgba(51,48,42,.85);transition:transform .06s}
+button:active{transform:translate(2px,3px);box-shadow:1px 1px 0 rgba(51,48,42,.85)}
+button:disabled{opacity:.45;cursor:default}
+.btn-main{background:var(--accent);color:#fff;font-size:19px;padding:14px 20px;width:100%}
+.btn-sub{background:#fff;font-size:16px;padding:12px 16px;width:100%}
+.room-btn{width:100%;text-align:left;padding:16px;margin-bottom:12px;font-size:18px;line-height:1.5}
+.room-btn small{display:block;font-size:13px;font-weight:400;opacity:.85}
+.room-b{background:#e7f7f2}.room-e{background:#ffe9e4}
+input[type=text]{font-family:inherit;font-size:18px;padding:12px;border:3px solid var(--ink);border-radius:12px;width:100%;background:#fff}
+label{font-size:13px;font-weight:700;display:block;margin:10px 0 4px}
+.chain-badge{display:inline-block;background:var(--gold);border:3px solid var(--ink);border-radius:999px;
+  padding:4px 14px;font-weight:800;font-size:16px;box-shadow:2px 3px 0 rgba(51,48,42,.85)}
+.room-name{font-weight:800;font-size:18px}
+.head-row{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+canvas.board{width:100%;aspect-ratio:1;background:#fff;border:3px solid var(--ink);border-radius:14px;display:block}
+#drawCanvas{touch-action:none;cursor:crosshair}
+.hint{font-size:15px;margin:10px 0;text-align:center}
+.hint b{font-size:20px;color:var(--accent)}
+.msg{min-height:26px;text-align:center;font-weight:700;font-size:16px;margin:8px 0}
+.msg.ok{color:var(--accent2)} .msg.ng{color:#d62828}
+.tools{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:10px 0}
+.swatch{width:36px;height:36px;border-radius:50%;padding:0;box-shadow:2px 2px 0 rgba(51,48,42,.85)}
+.swatch.sel{outline:4px solid var(--gold);outline-offset:1px}
+.tool-btn{padding:8px 12px;font-size:14px}
+.tool-btn.sel{background:var(--gold)}
+.cand{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
+.cand button{padding:8px 14px;font-size:16px;background:#fff7dd}
+.history{display:flex;gap:10px;overflow-x:auto;padding:6px 2px}
+.hist-item{flex:0 0 auto;text-align:center;width:104px}
+.hist-item canvas{width:104px;height:104px;background:#fff;border:2px solid var(--ink);border-radius:10px}
+.hist-item .w{font-size:13px;font-weight:700;margin-top:2px;word-break:break-all}
+.hist-item .a{font-size:11px;opacity:.7}
+.arrow{align-self:center;font-size:20px;flex:0 0 auto}
+.gal-item{margin-bottom:18px}
+.gal-title{font-weight:800;font-size:17px;margin-bottom:6px}
+.big-word{font-size:26px;font-weight:800;text-align:center;margin:6px 0}
+.small{font-size:12px;opacity:.75;text-align:center}
+ul.rules{margin:6px 0 6px 20px;line-height:1.9;font-size:15px}
+.row2{display:flex;gap:10px}.row2>*{flex:1}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(80px);background:var(--ink);color:#fff;
+  padding:12px 20px;border-radius:999px;font-weight:700;transition:transform .25s;z-index:50;max-width:92vw;text-align:center}
+#toast.show{transform:translateX(-50%) translateY(0)}
+.confetti{position:fixed;inset:0;pointer-events:none;z-index:40;overflow:hidden}
+.confetti i{position:absolute;top:-16px;width:10px;height:16px;border-radius:3px;animation:fall linear forwards}
+@keyframes fall{to{transform:translateY(110dvh) rotate(720deg)}}
+</style>
+</head>
+<body>
+<h1><span class="c1">絵</span>しりとり<span class="c2">連鎖</span>ゲーム</h1>
+<div class="sub">前の人の絵を当てて、しりとりで繋げよう。どこまで長く連鎖できる？</div>
+
+<!-- タイトル / 部屋選択 -->
+<div id="screenTitle" class="card">
+  <button class="room-btn room-b" onclick="enterRoom('b')">🌱 初心者部屋
+    <small>ヒントあり（最初の文字＋文字数）／当て直し3回まで／カラーペン自由</small></button>
+  <button class="room-btn room-e" onclick="enterRoom('e')">🔥 上級者部屋
+    <small>ヒントなし／当て直し2回まで／黒ペン1色のみ</small></button>
+  <div class="row2">
+    <button class="btn-sub" onclick="showGallery()">🏆 ギャラリー</button>
+    <button class="btn-sub" onclick="toggleHow()">📖 遊び方</button>
+  </div>
+  <div id="howBox" class="hidden">
+    <ul class="rules">
+      <li>部屋に入ると、前の人が描いた絵が出ます。</li>
+      <li>何の絵か当てたら、しりとりの次の文字から始まる言葉を決めて、絵を描いて投稿！連鎖が1つ伸びます。</li>
+      <li>絵を描く制限時間はありません。じっくり描いてOK。</li>
+      <li>当て直しの回数を使い切ると連鎖は途切れて、新しい連鎖が始まります。</li>
+      <li>「ん」で終わる言葉は描けません。</li>
+      <li>2部屋それぞれの最長連鎖はギャラリーで見られます。</li>
+    </ul>
+  </div>
+  <label for="authorName">あなたの名前（任意・絵と一緒に表示されます）</label>
+  <input type="text" id="authorName" maxlength="12" placeholder="なまえ">
+</div>
+
+<!-- ゲーム -->
+<div id="screenGame" class="card hidden">
+  <div class="head-row">
+    <span class="room-name" id="roomName"></span>
+    <span class="chain-badge" id="chainBadge"></span>
+  </div>
+
+  <!-- 当てるフェーズ -->
+  <div id="phaseGuess" class="hidden">
+    <div class="hint">前の人の絵です。何の絵でしょう？</div>
+    <canvas id="guessCanvas" class="board" width="600" height="600"></canvas>
+    <div class="hint" id="guessHint"></div>
+    <input type="text" id="guessInput" placeholder="ひらがなで入力（例：りんご）" autocomplete="off">
+    <div class="msg" id="guessMsg"></div>
+    <button class="btn-main" id="guessBtn" onclick="submitGuess()">答える</button>
+  </div>
+
+  <!-- 描くフェーズ -->
+  <div id="phaseDraw" class="hidden">
+    <div class="hint" id="drawGuide"></div>
+    <div class="cand" id="candBox"></div>
+    <input type="text" id="wordInput" placeholder="描く言葉（ひらがな）" autocomplete="off">
+    <div style="height:10px"></div>
+    <canvas id="drawCanvas" class="board" width="600" height="600"></canvas>
+    <div class="tools" id="colorTools"></div>
+    <div class="tools">
+      <button class="tool-btn" data-w="4" onclick="setWidth(4,this)">細</button>
+      <button class="tool-btn sel" data-w="8" onclick="setWidth(8,this)">中</button>
+      <button class="tool-btn" data-w="16" onclick="setWidth(16,this)">太</button>
+      <button class="tool-btn" id="eraserBtn" onclick="toggleEraser()">消しゴム</button>
+      <button class="tool-btn" onclick="undoStroke()">↩ 戻す</button>
+      <button class="tool-btn" onclick="clearStrokes()">全消し</button>
+    </div>
+    <div class="msg" id="drawMsg"></div>
+    <button class="btn-main" id="postBtn" onclick="postDrawing()">この絵で連鎖を繋げる！</button>
+  </div>
+
+  <!-- 結果フェーズ -->
+  <div id="phaseResult" class="hidden">
+    <div class="big-word" id="resultTitle"></div>
+    <div class="hint" id="resultText"></div>
+    <button class="btn-main" onclick="reloadRoom()">次の絵に挑戦する</button>
+    <div style="height:10px"></div>
+    <button class="btn-sub" onclick="showGallery()">🏆 ギャラリーを見る</button>
+  </div>
+
+  <div style="height:14px"></div>
+  <div class="gal-title">いまの連鎖</div>
+  <div class="history" id="historyBox"></div>
+  <div style="height:10px"></div>
+  <button class="btn-sub" onclick="backTitle()">← 部屋を出る</button>
+</div>
+
+<!-- ギャラリー -->
+<div id="screenGallery" class="card hidden">
+  <div class="gal-title" style="font-size:20px">🏆 ギャラリー（最長連鎖）</div>
+  <div id="galleryBox"><div class="small">読み込み中…</div></div>
+  <button class="btn-sub" onclick="backTitle()">← 戻る</button>
+</div>
+
+<div id="toast"></div>
+
+<script>
+"use strict";
+const SB_URL="https://jpqmmdaxuubgdpoxpmuv.supabase.co";
+const SB_KEY="sb_publishable_ECunc7kAgeuLU0qnGwjETg_7QxhNjLL";
+const ROOMS={
+  b:{game:"esiritori_b",name:"🌱 初心者部屋",attempts:3,hint:true,colors:["#33302a","#e63946","#f4841f","#f4b400","#2a9d5f","#1d7ed6","#7b2fbe","#ef6aa5"],
+     seeds:["りんご","ねこ","さかな","くるま","はな","いぬ","とり","かさ","でんしゃ","すいか"]},
+  e:{game:"esiritori_e",name:"🔥 上級者部屋",attempts:2,hint:false,colors:["#33302a"],
+     seeds:["じんじゃ","かんらんしゃ","すいぞくかん","とうだい","きりん","へりこぷたー","らくだ","つりばし","かまくら","ほうきぼし"]}
+};
+const $=id=>document.getElementById(id);
+let room=null, rows=[], chains=[], activeChain=null, attemptsLeft=0, requiredKana=null, isNewChain=false;
+let strokes=[], curStroke=null, penColor="#33302a", penWidth=8, eraser=false, busy=false;
+
+$("authorName").value=localStorage.getItem("esiritori_name")||"";
+$("authorName").addEventListener("change",e=>localStorage.setItem("esiritori_name",e.target.value.trim()));
+
+function toast(t){const el=$("toast");el.textContent=t;el.classList.add("show");setTimeout(()=>el.classList.remove("show"),2600);}
+function show(id){["screenTitle","screenGame","screenGallery"].forEach(s=>$(s).classList.toggle("hidden",s!==id));window.scrollTo(0,0);}
+function toggleHow(){$("howBox").classList.toggle("hidden");}
+function backTitle(){show("screenTitle");}
+
+/* ---------- 文字の正規化 ---------- */
+function norm(s){
+  return (s||"").trim().replace(/[\s　]/g,"")
+    .replace(/[ァ-ヶ]/g,c=>String.fromCharCode(c.charCodeAt(0)-0x60))
+    .replace(/ヰ/g,"い").replace(/ヱ/g,"え").replace(/ヲ/g,"を");
+}
+const SMALL={"ぁ":"あ","ぃ":"い","ぅ":"う","ぇ":"え","ぉ":"お","ゃ":"や","ゅ":"ゆ","ょ":"よ","っ":"つ","ゎ":"わ"};
+function firstKana(w){const c=norm(w)[0]||"";return SMALL[c]||c;}
+function lastKana(w){
+  let s=norm(w).replace(/ー+$/,"");
+  const c=s[s.length-1]||"";
+  return SMALL[c]||c;
+}
+function validWord(w){
+  const s=norm(w);
+  if(!s)return "言葉を入力してください";
+  if(!/^[ぁ-んー]+$/.test(s))return "ひらがな（またはカタカナ）で入力してください";
+  if(s.endsWith("ん"))return "「ん」で終わる言葉は描けません";
+  if(s.length>12)return "12文字までにしてください";
+  return null;
+}
+
+/* ---------- Supabase ---------- */
+async function sbFetch(game){
+  const url=SB_URL+"/rest/v1/scores?select=id,name,score,created_at&game=eq."+game+"&order=id.asc&limit=2000";
+  const r=await fetch(url,{headers:{apikey:SB_KEY,Authorization:"Bearer "+SB_KEY}});
+  if(!r.ok)throw new Error("fetch "+r.status);
+  const data=await r.json();
+  return data.map(row=>{try{return{id:row.id,...JSON.parse(row.name)};}catch(e){return null;}}).filter(x=>x&&x.c);
+}
+async function sbInsert(game,obj,score){
+  const r=await fetch(SB_URL+"/rest/v1/scores",{method:"POST",
+    headers:{apikey:SB_KEY,Authorization:"Bearer "+SB_KEY,"Content-Type":"application/json",Prefer:"return=minimal"},
+    body:JSON.stringify({game:game,name:JSON.stringify(obj),score:score,clears:0})});
+  if(!r.ok)throw new Error("insert "+r.status);
+}
+function groupChains(list){
+  const map=new Map();
+  for(const e of list){if(!map.has(e.c))map.set(e.c,[]);map.get(e.c).push(e);}
+  const arr=[...map.values()].map(entries=>{
+    entries.sort((a,b)=>a.id-b.id);
+    const drawings=entries.filter(e=>e.w);
+    const ended=entries.some(e=>e.end);
+    return{entries,drawings,ended,lastId:entries[entries.length-1].id};
+  });
+  arr.sort((a,b)=>a.lastId-b.lastId);
+  return arr;
+}
+
+/* ---------- 部屋 ---------- */
+async function enterRoom(key){
+  room=key;show("screenGame");
+  $("roomName").textContent=ROOMS[key].name;
+  await reloadRoom();
+}
+async function reloadRoom(){
+  setPhase(null);
+  $("chainBadge").textContent="読み込み中…";
+  try{
+    rows=await sbFetch(ROOMS[room].game);
+  }catch(e){toast("読み込みに失敗しました。通信を確認してください");return;}
+  chains=groupChains(rows);
+  const last=chains[chains.length-1];
+  if(last&&!last.ended&&last.drawings.length){
+    activeChain=last;isNewChain=false;
+    attemptsLeft=ROOMS[room].attempts;
+    startGuess();
+  }else{
+    activeChain=null;isNewChain=true;requiredKana=null;
+    startDraw(true);
+  }
+  renderHistory();
+}
+function setPhase(p){
+  ["phaseGuess","phaseDraw","phaseResult"].forEach(id=>$(id).classList.add("hidden"));
+  if(p)$(p).classList.remove("hidden");
+}
+function chainLen(){return activeChain?activeChain.drawings.length:0;}
+function updateBadge(){
+  $("chainBadge").textContent=isNewChain?"新しい連鎖のはじまり":"🔗 連鎖 "+chainLen()+" 個";
+}
+
+/* ---------- 当てる ---------- */
+function startGuess(){
+  updateBadge();setPhase("phaseGuess");
+  const last=activeChain.drawings[activeChain.drawings.length-1];
+  drawStrokes($("guessCanvas"),last.s||[]);
+  $("guessInput").value="";$("guessMsg").textContent="";$("guessMsg").className="msg";
+  const w=norm(last.w);
+  $("guessHint").innerHTML=ROOMS[room].hint
+    ?"ヒント：「<b>"+firstKana(w)+"</b>」から始まる <b>"+w.length+"</b> 文字（あと"+attemptsLeft+"回）"
+    :"ヒントなし（あと"+attemptsLeft+"回）";
+  setTimeout(()=>$("guessInput").focus(),50);
+}
+$("guessInput").addEventListener("keydown",e=>{if(e.key==="Enter")submitGuess();});
+async function submitGuess(){
+  if(busy)return;
+  const guess=norm($("guessInput").value);
+  const last=activeChain.drawings[activeChain.drawings.length-1];
+  const answer=norm(last.w);
+  if(!guess){$("guessMsg").textContent="答えを入力してください";return;}
+  if(guess===answer){
+    requiredKana=lastKana(answer);
+    $("guessMsg").textContent="正解！";$("guessMsg").className="msg ok";
+    confetti();
+    setTimeout(()=>startDraw(false),700);
+    return;
+  }
+  attemptsLeft--;
+  if(attemptsLeft>0){
+    $("guessMsg").textContent="ちがうみたい… あと"+attemptsLeft+"回";
+    $("guessMsg").className="msg ng";
+    startGuessKeep();
+  }else{
+    busy=true;
+    try{
+      await sbInsert(ROOMS[room].game,{v:1,c:activeChain.entries[0].c,end:1},chainLen());
+    }catch(e){/* 終了マーカーが書けなくても表示は進める */}
+    busy=false;
+    setPhase("phaseResult");
+    $("resultTitle").textContent="連鎖が途切れた…";
+    $("resultText").innerHTML="正解は「<b>"+escapeHtml(answer)+"</b>」でした。<br>この連鎖は <b>"+chainLen()+"個</b> で終了。新しい連鎖を始めよう！";
+    updateBadge();
+  }
+}
+function startGuessKeep(){
+  const last=activeChain.drawings[activeChain.drawings.length-1];
+  const w=norm(last.w);
+  $("guessHint").innerHTML=ROOMS[room].hint
+    ?"ヒント：「<b>"+firstKana(w)+"</b>」から始まる <b>"+w.length+"</b> 文字（あと"+attemptsLeft+"回）"
+    :"ヒントなし（あと"+attemptsLeft+"回）";
+  $("guessInput").select();
+}
+
+/* ---------- 描く ---------- */
+function startDraw(newChain){
+  updateBadge();setPhase("phaseDraw");
+  strokes=[];eraser=false;$("eraserBtn").classList.remove("sel");
+  penColor=ROOMS[room].colors[0];
+  buildColorTools();redrawDraw();
+  $("wordInput").value="";$("drawMsg").textContent="";$("drawMsg").className="msg";
+  if(newChain){
+    $("drawGuide").innerHTML="新しい連鎖の最初の絵です。<br>好きな言葉を選んで描いてね（制限時間なし）";
+    const seeds=[...ROOMS[room].seeds].sort(()=>Math.random()-.5).slice(0,3);
+    $("candBox").innerHTML=seeds.map(w=>'<button onclick="pickWord(\''+w+'\')">'+w+'</button>').join("");
+  }else{
+    $("drawGuide").innerHTML="正解！次は「<b>"+requiredKana+"</b>」から始まる言葉を描いてね（制限時間なし）";
+    $("candBox").innerHTML="";
+  }
+}
+function pickWord(w){$("wordInput").value=w;}
+function buildColorTools(){
+  $("colorTools").innerHTML=ROOMS[room].colors.map(c=>
+    '<button class="swatch'+(c===penColor&&!eraser?" sel":"")+'" style="background:'+c+'" onclick="setColor(\''+c+'\')" aria-label="色"></button>').join("");
+}
+function setColor(c){penColor=c;eraser=false;$("eraserBtn").classList.remove("sel");buildColorTools();}
+function setWidth(w,btn){penWidth=w;document.querySelectorAll("[data-w]").forEach(b=>b.classList.toggle("sel",b===btn));}
+function toggleEraser(){eraser=!eraser;$("eraserBtn").classList.toggle("sel",eraser);buildColorTools();}
+function undoStroke(){strokes.pop();redrawDraw();}
+function clearStrokes(){strokes=[];redrawDraw();}
+
+const dc=$("drawCanvas"),dctx=dc.getContext("2d");
+function canvasPos(e){
+  const r=dc.getBoundingClientRect();
+  return[Math.round((e.clientX-r.left)/r.width*600),Math.round((e.clientY-r.top)/r.height*600)];
+}
+dc.addEventListener("pointerdown",e=>{
+  e.preventDefault();dc.setPointerCapture(e.pointerId);
+  curStroke={c:eraser?"#ffffff":penColor,w:eraser?penWidth*3:penWidth,p:[canvasPos(e)]};
+  strokes.push(curStroke);redrawDraw();
+});
+dc.addEventListener("pointermove",e=>{
+  if(!curStroke)return;
+  const p=canvasPos(e),last=curStroke.p[curStroke.p.length-1];
+  if(Math.hypot(p[0]-last[0],p[1]-last[1])>=4){curStroke.p.push(p);redrawDraw();}
+});
+["pointerup","pointercancel"].forEach(ev=>dc.addEventListener(ev,()=>{curStroke=null;}));
+function redrawDraw(){drawStrokes(dc,strokes);}
+function drawStrokes(canvas,list){
+  const ctx=canvas.getContext("2d");
+  const scale=canvas.width/600;
+  ctx.fillStyle="#fff";ctx.fillRect(0,0,canvas.width,canvas.height);
+  ctx.lineCap="round";ctx.lineJoin="round";
+  for(const s of list){
+    ctx.strokeStyle=s.c;ctx.lineWidth=s.w*scale;ctx.beginPath();
+    s.p.forEach((p,i)=>{const x=p[0]*scale,y=p[1]*scale;i?ctx.lineTo(x,y):ctx.moveTo(x,y);});
+    if(s.p.length===1)ctx.lineTo(s.p[0][0]*scale+0.1,s.p[0][1]*scale+0.1);
+    ctx.stroke();
+  }
+}
+function compactStrokes(){
+  return strokes.filter(s=>s.p.length).map(s=>{
+    let pts=s.p;
+    if(pts.length>220){const step=Math.ceil(pts.length/220);pts=pts.filter((_,i)=>i%step===0||i===pts.length-1);}
+    return{c:s.c,w:s.w,p:pts};
+  });
+}
+async function postDrawing(){
+  if(busy)return;
+  const word=norm($("wordInput").value);
+  const err=validWord(word);
+  const msg=$("drawMsg");
+  if(err){msg.textContent=err;msg.className="msg ng";return;}
+  if(!isNewChain&&firstKana(word)!==requiredKana){
+    msg.textContent="「"+requiredKana+"」から始まる言葉にしてください";msg.className="msg ng";return;
+  }
+  const compact=compactStrokes();
+  if(!compact.length){msg.textContent="絵を描いてください";msg.className="msg ng";return;}
+  busy=true;$("postBtn").disabled=true;msg.textContent="投稿中…";msg.className="msg";
+  try{
+    // 同時投稿チェック: 最新状態が変わっていたら再読み込み
+    const fresh=await sbFetch(ROOMS[room].game);
+    const freshChains=groupChains(fresh);
+    const freshLast=freshChains[freshChains.length-1];
+    const curLastId=rows.length?rows[rows.length-1].id:0;
+    const freshLastId=fresh.length?fresh[fresh.length-1].id:0;
+    if(freshLastId!==curLastId){
+      rows=fresh;chains=freshChains;
+      toast("他の人が先に投稿しました。最新の絵でやり直してください");
+      busy=false;$("postBtn").disabled=false;
+      await reloadRoom();return;
+    }
+    const chainId=isNewChain?("c"+Date.now().toString(36)+Math.random().toString(36).slice(2,7)):activeChain.entries[0].c;
+    const pos=chainLen()+1;
+    const author=($("authorName").value||"").trim().slice(0,12);
+    await sbInsert(ROOMS[room].game,{v:1,c:chainId,w:word,a:author,s:compact},pos);
+    confetti();
+    setPhase("phaseResult");
+    $("resultTitle").textContent="連鎖が繋がった！🎉";
+    $("resultText").innerHTML="「<b>"+escapeHtml(word)+"</b>」の絵を投稿しました。<br>いまの連鎖は <b>"+pos+"個</b>。次の人が当ててくれるかな？";
+    $("chainBadge").textContent="🔗 連鎖 "+pos+" 個";
+    // 履歴を更新
+    rows=await sbFetch(ROOMS[room].game);chains=groupChains(rows);
+    activeChain=chains[chains.length-1];isNewChain=false;renderHistory();
+  }catch(e){
+    msg.textContent="投稿に失敗しました。通信を確認してもう一度どうぞ";msg.className="msg ng";
+  }
+  busy=false;$("postBtn").disabled=false;
+}
+
+/* ---------- 履歴・ギャラリー ---------- */
+function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+function historyHtml(chain,showWords){
+  if(!chain||!chain.drawings.length)return '<div class="small">まだ絵がありません</div>';
+  return chain.drawings.map((d,i)=>
+    (i?'<div class="arrow">→</div>':"")+
+    '<div class="hist-item"><canvas width="208" height="208" data-hist="'+i+'"></canvas>'+
+    (showWords?'<div class="w">'+escapeHtml(d.w)+'</div>':'<div class="w">？？？</div>')+
+    (d.a?'<div class="a">'+escapeHtml(d.a)+'</div>':"")+"</div>"
+  ).join("");
+}
+function paintHistory(container,chain){
+  container.querySelectorAll("canvas[data-hist]").forEach(cv=>{
+    const d=chain.drawings[Number(cv.dataset.hist)];
+    if(d)drawStrokes(cv,d.s||[]);
+  });
+}
+function renderHistory(){
+  const box=$("historyBox");
+  // 進行中は最後の絵の言葉を伏せる
+  const chain=activeChain;
+  if(!chain||!chain.drawings.length){box.innerHTML='<div class="small">まだ絵がありません。最初の1枚を描こう！</div>';return;}
+  const ended=chain.ended;
+  box.innerHTML=chain.drawings.map((d,i)=>{
+    const last=i===chain.drawings.length-1;
+    const show=ended||!last||$("phaseResult")&&!$("phaseResult").classList.contains("hidden");
+    return (i?'<div class="arrow">→</div>':"")+
+      '<div class="hist-item"><canvas width="208" height="208" data-hist="'+i+'"></canvas>'+
+      '<div class="w">'+(show?escapeHtml(d.w):"？？？")+'</div>'+
+      (d.a?'<div class="a">'+escapeHtml(d.a)+'</div>':"")+"</div>";
+  }).join("");
+  paintHistory(box,chain);
+  box.scrollLeft=box.scrollWidth;
+}
+async function showGallery(){
+  show("screenGallery");
+  const box=$("galleryBox");box.innerHTML='<div class="small">読み込み中…</div>';
+  try{
+    let html="";
+    for(const key of["b","e"]){
+      const list=await sbFetch(ROOMS[key].game);
+      const cs=groupChains(list).filter(c=>c.drawings.length);
+      cs.sort((a,b)=>b.drawings.length-a.drawings.length||b.lastId-a.lastId);
+      const best=cs[0];
+      html+='<div class="gal-item"><div class="gal-title">'+ROOMS[key].name+' 最長連鎖'+
+        (best?'：<span class="chain-badge">🔗 '+best.drawings.length+'個</span>'+(best.ended?"":"（進行中）"):"")+"</div>";
+      if(best){
+        html+='<div class="history" data-gal="'+key+'">'+historyHtml(best,true)+"</div>";
+      }else{
+        html+='<div class="small">まだ連鎖がありません。最初の連鎖を作ろう！</div>';
+      }
+      html+="</div>";
+      box.innerHTML=html;
+      if(best)paintHistory(box.querySelector('[data-gal="'+key+'"]'),best);
+    }
+  }catch(e){
+    box.innerHTML='<div class="small">読み込みに失敗しました</div>';
+  }
+}
+function confetti(){
+  const wrap=document.createElement("div");wrap.className="confetti";
+  const colors=["#ff7a59","#2a9d8f","#f4b400","#ef6aa5","#1d7ed6"];
+  for(let i=0;i<50;i++){
+    const el=document.createElement("i");
+    el.style.left=Math.random()*100+"vw";
+    el.style.background=colors[i%colors.length];
+    el.style.animationDuration=(1.2+Math.random())+"s";
+    el.style.animationDelay=(Math.random()*.3)+"s";
+    wrap.appendChild(el);
+  }
+  document.body.appendChild(wrap);
+  setTimeout(()=>wrap.remove(),2800);
+}
+</script>
+</body>
+</html>
