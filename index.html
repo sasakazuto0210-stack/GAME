@@ -154,6 +154,13 @@ h1{
   box-shadow:0 6px 14px -8px rgba(190,110,40,.6);
 }
 .counter b{font-family:"M PLUS Rounded 1c",sans-serif;font-size:21px;font-weight:800;color:var(--ink);letter-spacing:.02em}
+.sound-hint{
+  margin-top:10px;display:inline-block;font-size:12px;font-weight:800;letter-spacing:.06em;color:#8a5a12;
+  background:rgba(255,248,225,.95);border:2px dashed #ffb74d;border-radius:999px;padding:6px 16px;
+  animation:hintPulse 1.2s ease-in-out infinite;
+}
+.sound-hint[hidden]{display:none}
+@keyframes hintPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.06)}}
 
 /* ---------- section label ---------- */
 .label{
@@ -297,6 +304,7 @@ footer .note{margin-top:8px;font-size:12.5px;color:var(--ink-faint);line-height:
   <p class="sub">AIで作ったブラウザゲームを置いてます。<br>タップするだけ、すぐ遊べます。</p>
   <div class="badges"><span>完全無料</span><span>登録不要</span><span>スマホOK</span></div>
   <div><span class="counter" id="visitorCounter">👀 訪問者 <b>…</b> 人</span></div>
+  <div><span class="sound-hint" id="soundHint" hidden>♪ 画面をタップすると音が鳴るよ</span></div>
 </header>
 
 <p class="label">News</p>
@@ -481,8 +489,8 @@ footer .note{margin-top:8px;font-size:12.5px;color:var(--ink-faint);line-height:
       ctx=new AC();
       const comp=ctx.createDynamicsCompressor();
       comp.connect(ctx.destination);
-      bgmGain=ctx.createGain();bgmGain.gain.value=.5;bgmGain.connect(comp);
-      sfxGain=ctx.createGain();sfxGain.gain.value=.9;sfxGain.connect(comp);
+      bgmGain=ctx.createGain();bgmGain.gain.value=.65;bgmGain.connect(comp);
+      sfxGain=ctx.createGain();sfxGain.gain.value=.95;sfxGain.connect(comp);
       noiseBuf=ctx.createBuffer(1,ctx.sampleRate*.5,ctx.sampleRate);
       const d=noiseBuf.getChannelData(0);
       for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
@@ -518,12 +526,12 @@ footer .note{margin-top:8px;font-size:12.5px;color:var(--ink-faint);line-height:
                   698.46,880.00,698.46,587.33,523.25,587.33,659.25,783.99];
     function scheduleStep(s,t){
       const bar=Math.floor(s/8)%4,beat=s%8;
-      if(beat%2===0)tone(roots[bar]*(beat===4?1.5:1),t,.24,'triangle',.16,bgmGain);
-      tone(chords[bar][beat%3]*2,t,.16,'square',.028,bgmGain);
+      if(beat%2===0)tone(roots[bar]*(beat===4?1.5:1),t,.24,'triangle',.19,bgmGain);
+      tone(chords[bar][beat%3]*2,t,.16,'square',.038,bgmGain);
       const m=melody[s%32];
-      if(m)tone(m,t,.2,'triangle',.11,bgmGain);
-      if(beat===0||beat===4)tone(150,t,.14,'sine',.16,bgmGain,55);
-      if(beat%2===1)noise(t,.035,.022,'highpass',6500,null,bgmGain);
+      if(m)tone(m,t,.2,'triangle',.15,bgmGain);
+      if(beat===0||beat===4)tone(150,t,.14,'sine',.19,bgmGain,55);
+      if(beat%2===1)noise(t,.035,.03,'highpass',6500,null,bgmGain);
     }
     function scheduler(){
       while(nextTime<ctx.currentTime+.28){
@@ -532,29 +540,59 @@ footer .note{margin-top:8px;font-size:12.5px;color:var(--ink-faint);line-height:
       }
     }
     let started=false;
+    function beginBgm(){
+      if(started||!ctx||ctx.state!=='running')return;
+      started=true;
+      const t=ctx.currentTime;
+      bgmGain.gain.cancelScheduledValues(t);
+      bgmGain.gain.setValueAtTime(.0001,t);
+      bgmGain.gain.exponentialRampToValueAtTime(.65,t+.25);
+      sfxGain.gain.cancelScheduledValues(t);
+      sfxGain.gain.setValueAtTime(.95,t);
+      step=0;nextTime=t+.06;
+      scheduler();timer=setInterval(scheduler,90);
+    }
     return {
-      isOn:function(){return on},
-      // BGMは最初からずっとオン。自動再生制限で止まっている場合は
-      // 最初のタップ/クリックで resume されて鳴り始める（ボタンは出さない）
+      isOn:function(){return on&&!!ctx&&ctx.state==='running'},
+      // BGMは最初からずっとオン（ボタンは出さない）。ただしブラウザの自動再生制限で
+      // 音が止められている間は鳴らせないので、画面のどこかをタップした瞬間に
+      // resume して鳴り始める。リンク等のタップは邪魔しない。
       start:function(onRunning){
         if(!ensure())return false;
         on=true;
-        if(!started){
-          started=true;
-          bgmGain.gain.cancelScheduledValues(ctx.currentTime);
-          bgmGain.gain.linearRampToValueAtTime(.5,ctx.currentTime+.2);
-          sfxGain.gain.cancelScheduledValues(ctx.currentTime);
-          sfxGain.gain.linearRampToValueAtTime(.9,ctx.currentTime+.05);
-          step=0;nextTime=ctx.currentTime+.06;
-          scheduler();timer=setInterval(scheduler,90);
-        }
-        const p=ctx.resume();
+        // iOS系WebView向けの無音バッファ再生（アンロック）
+        try{
+          const buf=ctx.createBuffer(1,1,ctx.sampleRate);
+          const src=ctx.createBufferSource();src.buffer=buf;src.connect(ctx.destination);src.start(0);
+        }catch(e){}
+        let done=false;
         const check=function(){
-          if(ctx.state==='running'&&onRunning)onRunning();
+          if(done||!ctx||ctx.state!=='running')return;
+          done=true;
+          beginBgm();
+          if(onRunning)onRunning();
         };
+        if(ctx.addEventListener)ctx.addEventListener('statechange',check);
+        const p=ctx.resume();
         if(p&&p.then)p.then(check).catch(function(){});
         check();
+        // resume の解決が遅れる環境向けに少しだけ見張る
+        let tries=0;
+        const poll=setInterval(function(){
+          check();
+          if(done||++tries>30||!ctx)clearInterval(poll);
+        },100);
         return ctx.state==='running';
+      },
+      // 自動再生制限で止まったままの AudioContext を捨てる。
+      // 次のタップの中で作り直した方が確実に鳴る環境があるため。
+      teardownIfSuspended:function(){
+        if(!ctx||ctx.state==='running')return false;
+        if(timer){clearInterval(timer);timer=null;}
+        const old=ctx;ctx=null;bgmGain=null;sfxGain=null;noiseBuf=null;
+        started=false;on=false;
+        try{const p=old.close();if(p&&p.catch)p.catch(function(){});}catch(e){}
+        return true;
       },
       hyuun:function(dur){ // 落ちる時の「ひゅーん」
         if(!on||!ctx||ctx.state!=='running')return;
@@ -569,51 +607,71 @@ footer .note{margin-top:8px;font-size:12.5px;color:var(--ink-faint);line-height:
         lfoGain.gain.exponentialRampToValueAtTime(4,t+dur);
         lfo.connect(lfoGain);lfoGain.connect(o.frequency);
         g.gain.setValueAtTime(0,t);
-        g.gain.linearRampToValueAtTime(.14,t+.05);
-        g.gain.setValueAtTime(.14,t+Math.max(.05,dur-.1));
+        g.gain.linearRampToValueAtTime(.22,t+.05);
+        g.gain.setValueAtTime(.22,t+Math.max(.05,dur-.1));
         g.gain.exponentialRampToValueAtTime(.0001,t+dur);
         o.connect(g);g.connect(sfxGain);
         o.start(t);o.stop(t+dur+.05);lfo.start(t);lfo.stop(t+dur+.05);
-        noise(t,dur,.045,'bandpass',2600,650);
+        noise(t,dur,.07,'bandpass',2600,650);
       },
       pyon:function(){ // はねる時の「ぴょん」
         if(!on||!ctx||ctx.state!=='running')return;
         const t=ctx.currentTime;
-        tone(430,t,.22,'sine',.2,sfxGain,920);
-        tone(860,t+.02,.16,'triangle',.07,sfxGain,1380);
+        tone(430,t,.22,'sine',.3,sfxGain,920);
+        tone(860,t+.02,.16,'triangle',.1,sfxGain,1380);
       },
       thud:function(){
         if(!on||!ctx||ctx.state!=='running')return;
         const t=ctx.currentTime;
-        tone(165,t,.2,'sine',.26,sfxGain,58);
+        tone(165,t,.2,'sine',.32,sfxGain,58);
         noise(t,.16,.1,'lowpass',900,220);
       }
     };
   })();
 
   let fallStartedAt=0,landed=false,fallAnim=null;
-  let soundUnlocked=false;
-  function tryStartSound(){
-    if(soundUnlocked)return;
-    Sound.start(function(){
-      if(soundUnlocked)return;
-      soundUnlocked=true;
-      ['pointerdown','touchstart','click','keydown'].forEach(function(ev){
-        document.removeEventListener(ev,tryStartSound,true);
-      });
-      if(fallStartedAt&&!landed){
-        // 落下の途中で音が入ったら、残りの分だけ「ひゅーん」／はねる所なら「ぴょん」
-        const elapsed=performance.now()-fallStartedAt;
-        if(elapsed<540)Sound.hyuun(Math.max(.18,(560-elapsed)/1000+.08));
-        else if(elapsed<760)Sound.pyon();
-      }
-    });
+  let soundReady=false,blocksReady=false,dropped=false,gestureSeen=false;
+  const hint=document.getElementById('soundHint');
+  function showHint(){if(hint&&!soundReady)hint.hidden=false;}
+  function hideHint(){if(hint)hint.hidden=true;}
+  function maybeDrop(){
+    if(dropped||reduced)return;
+    if(blocksReady&&soundReady){dropped=true;hideHint();dropTopIcon();}
   }
-  // 最初からオンを試み、自動再生制限がある環境では最初の操作で鳴り始める
+  function onSoundReady(){
+    if(soundReady)return;
+    soundReady=true;
+    hideHint();
+    maybeDrop();
+  }
+  function tryStartSound(){
+    // 鳴り始めた後も、OSに止められた時の復帰用に毎タップ resume を試みる
+    Sound.start(onSoundReady);
+  }
+  function onGesture(){
+    if(!gestureSeen){
+      gestureSeen=true;
+      // タップしても鳴らない場合は、止まったAudioContextを捨てて次のタップで作り直す
+      setTimeout(function(){
+        if(!soundReady&&Sound.teardownIfSuspended())showHint();
+      },1600);
+    }
+    tryStartSound();
+  }
+  // 最初からオンを試み、自動再生制限がある環境では最初のタップで鳴り始める。
+  // capture+passive で聞くだけなので、ゲームリンク等のタップは邪魔しない。
   tryStartSound();
-  ['pointerdown','touchstart','click','keydown'].forEach(function(ev){
-    document.addEventListener(ev,tryStartSound,true);
+  ['pointerdown','touchstart','touchend','pointerup','mousedown','click','keydown'].forEach(function(ev){
+    document.addEventListener(ev,onGesture,{capture:true,passive:true});
   });
+  document.addEventListener('visibilitychange',function(){
+    if(!document.hidden&&soundReady)tryStartSound();
+  });
+  // 自動再生が止められていたら、止まったAudioContextを捨てて案内を出す。
+  // 落下演出は音が有効になるまで待つので、ひゅーん/ぴょんが過ぎてしまわない。
+  setTimeout(function(){
+    if(!soundReady&&!gestureSeen){Sound.teardownIfSuspended();showHint();}
+  },450);
 
   /* ---------- 積み木 ---------- */
   // [left, bottom, 色, 記号, 形]
@@ -705,7 +763,11 @@ footer .note{margin-top:8px;font-size:12.5px;color:var(--ink-faint);line-height:
   // 1回限り: 積み木が積み上がる → 一番上のアイコンが落ちてきて散らばらせ、はねて下に残る
   const blocksDone=plan.length*200+500;
   plan.forEach((spec,i)=>setTimeout(()=>makeBlock(spec),i*200));
-  setTimeout(dropTopIcon,blocksDone);
+  setTimeout(function(){
+    blocksReady=true;
+    if(!soundReady)showHint();
+    maybeDrop();
+  },blocksDone);
 })();
 </script>
 </body>
