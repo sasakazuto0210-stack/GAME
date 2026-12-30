@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>ズルができるオセロ</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font-family:-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif;background:linear-gradient(180deg,#123524,#0b2418);color:#fff;min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:12px}
+h1{font-size:26px;margin:8px 0 2px;text-align:center}
+.sub{opacity:.85;font-size:13px;margin-bottom:10px;text-align:center}
+#board{display:grid;grid-template-columns:repeat(8,1fr);gap:3px;background:#14532d;padding:8px;border-radius:12px;width:min(94vw,440px);aspect-ratio:1;box-shadow:0 8px 24px rgba(0,0,0,.4)}
+.cell{background:#1e7a46;border-radius:6px;display:flex;align-items:center;justify-content:center;cursor:pointer;position:relative}
+.cell.hint::after{content:"";width:26%;height:26%;border-radius:50%;background:rgba(255,255,255,.45)}
+.cell.last{outline:3px solid #facc15;outline-offset:-3px}
+.stone{width:84%;height:84%;border-radius:50%;transition:transform .35s;box-shadow:inset -3px -4px 8px rgba(0,0,0,.35),0 2px 4px rgba(0,0,0,.4)}
+.black{background:radial-gradient(circle at 35% 30%,#555,#111 65%)}
+.white{background:radial-gradient(circle at 35% 30%,#fff,#cbd5e1 70%)}
+.flip{animation:flip .4s}
+@keyframes flip{0%{transform:scaleX(1)}50%{transform:scaleX(0)}100%{transform:scaleX(1)}}
+.bar{width:min(94vw,440px);display:flex;justify-content:space-between;align-items:center;margin:10px 0;gap:8px}
+.score{background:rgba(255,255,255,.12);border-radius:10px;padding:8px 12px;font-weight:700;flex:1;text-align:center}
+.score.active{outline:2px solid #facc15}
+#msg{min-height:24px;font-weight:700;text-align:center;margin:4px 0}
+#comment{min-height:22px;color:#fde68a;text-align:center;font-size:14px}
+button{border:0;border-radius:12px;padding:12px 18px;font-size:16px;font-weight:800;cursor:pointer}
+#cheat{background:#f59e0b;color:#111;width:min(94vw,440px);margin:8px 0}
+#cheat:disabled{opacity:.4}
+#cheat.armed{background:#ef4444;color:#fff;animation:pulse .7s infinite alternate}
+@keyframes pulse{from{transform:scale(1)}to{transform:scale(1.03)}}
+.row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin:6px 0}
+.ghost{background:rgba(255,255,255,.15);color:#fff}
+.primary{background:#22c55e;color:#052e16}
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.65);display:flex;align-items:center;justify-content:center;padding:16px;z-index:10}
+.card{background:#fff;color:#111;border-radius:16px;padding:20px;max-width:420px;width:100%;max-height:88vh;overflow:auto}
+.card h2{margin-top:0;text-align:center}
+.hidden{display:none!important}
+input{width:100%;padding:12px;font-size:16px;border:2px solid #ddd;border-radius:10px;margin:8px 0}
+table{width:100%;border-collapse:collapse}
+td,th{padding:6px;border-bottom:1px solid #eee;text-align:left}
+</style>
+</head>
+<body>
+<h1>🤫 ズルができるオセロ</h1>
+<div class="sub">相手の手番を飛ばして、連続で打てる！</div>
+<div class="bar">
+  <div class="score" id="scoreB">⚫ あなた 2</div>
+  <div class="score" id="scoreW">⚪ CPU 2</div>
+</div>
+<div id="board"></div>
+<div id="msg">あなたの番です</div>
+<div id="comment"></div>
+<button id="cheat">🤫 ズルする（残り3回）</button>
+<div class="row">
+  <button class="ghost" id="restart">最初から</button>
+  <button class="ghost" id="howto">あそびかた</button>
+  <button class="ghost" id="rankBtn">ランキング</button>
+</div>
+<div class="sub" id="best"></div>
+
+<div class="overlay" id="title">
+  <div class="card">
+    <h2>🤫 ズルができるオセロ</h2>
+    <p>普通のオセロ…に見せかけて、「ズル」ボタンで相手の手番を飛ばせます。</p>
+    <p>ズルは最初3回まで。6枚以上ひっくり返すか、角を取ると1回回復します（最大5回）。</p>
+    <p>勝ったら石の数でランキングに登録できます。</p>
+    <button class="primary" id="start" style="width:100%">スタート！</button>
+  </div>
+</div>
+
+<div class="overlay hidden" id="howtoBox">
+  <div class="card">
+    <h2>あそびかた</h2>
+    <p>・白い丸が出ている場所に置けます。</p>
+    <p>・「ズルする」を押してから置くと、CPUの番が飛んで、もう1回打てます。</p>
+    <p>・ズルは最初3回。6枚以上ひっくり返すか角を取ると+1回（最大5回）。</p>
+    <p>・置ける場所がないときは自動でパスになります。</p>
+    <p>・最後に石が多い方の勝ち。勝つとランキング登録できます。</p>
+    <button class="primary" onclick="document.getElementById('howtoBox').classList.add('hidden')" style="width:100%">閉じる</button>
+  </div>
+</div>
+
+<div class="overlay hidden" id="endBox">
+  <div class="card">
+    <h2 id="endTitle"></h2>
+    <p id="endText" style="text-align:center"></p>
+    <div id="entry">
+      <input id="name" maxlength="12" placeholder="なまえ">
+      <button class="primary" id="submit" style="width:100%">ランキングに登録</button>
+    </div>
+    <div id="rankList"></div>
+    <button class="ghost" id="again" style="width:100%;margin-top:10px;background:#e5e7eb;color:#111">もう一回</button>
+  </div>
+</div>
+
+<div class="overlay hidden" id="rankBox">
+  <div class="card">
+    <h2>🏆 ランキング</h2>
+    <div id="rankList2">読み込み中…</div>
+    <button class="primary" onclick="document.getElementById('rankBox').classList.add('hidden')" style="width:100%;margin-top:10px">閉じる</button>
+  </div>
+</div>
+
+<script>
+const SB="https://jpqmmdaxuubgdpoxpmuv.supabase.co";
+const KEY="sb_publishable_ECunc7kAgeuLU0qnGwjETg_7QxhNjLL";
+const DIRS=[[-1,-1],[-1,0],[-1,1],[0,-1],[0,1],[1,-1],[1,0],[1,1]];
+const W=[[120,-20,20,5,5,20,-20,120],[-20,-40,-5,-5,-5,-5,-40,-20],[20,-5,15,3,3,15,-5,20],[5,-5,3,3,3,3,-5,5],[5,-5,3,3,3,3,-5,5],[20,-5,15,3,3,15,-5,20],[-20,-40,-5,-5,-5,-5,-40,-20],[120,-20,20,5,5,20,-20,120]];
+const COMMENTS=["CPU「今の見てない…」","CPU「あれ？ 順番おかしくない？」","CPU「気のせいか…」","CPU「まあ、いいか」","CPU「なんか2回打ってない？」"];
+let board,turn,busy,cheats,armed,cheatUsed,lastMove,over;
+let audio=null;
+function beep(f,d=.08,type="sine",g=.12){try{audio=audio||new (window.AudioContext||window.webkitAudioContext)();const o=audio.createOscillator(),v=audio.createGain();o.type=type;o.frequency.value=f;v.gain.setValueAtTime(g,audio.currentTime);v.gain.exponentialRampToValueAtTime(.001,audio.currentTime+d);o.connect(v).connect(audio.destination);o.start();o.stop(audio.currentTime+d)}catch(e){}}
+function sndPlace(){beep(220,.07,"triangle",.18);setTimeout(()=>beep(440,.06,"sine",.1),40)}
+function sndCheat(){[660,880,1100].forEach((f,i)=>setTimeout(()=>beep(f,.09,"sine",.12),i*70))}
+function sndWin(){[523,659,784,1046].forEach((f,i)=>setTimeout(()=>beep(f,.18,"triangle",.14),i*130))}
+function init(){
+  board=Array.from({length:8},()=>Array(8).fill(0));
+  board[3][3]=2;board[3][4]=1;board[4][3]=1;board[4][4]=2;
+  turn=1;busy=false;cheats=3;armed=false;cheatUsed=0;lastMove=null;over=false;
+  document.getElementById('comment').textContent="";
+  document.getElementById('endBox').classList.add('hidden');
+  render();updateMsg();
+  const b=localStorage.getItem('othello_best');
+  document.getElementById('best').textContent=b?("自己ベスト: "+b+"石"):"";
+}
+function flips(b,r,c,p){
+  if(b[r][c])return[];
+  const out=[];
+  for(const[dr,dc]of DIRS){
+    const line=[];let x=r+dr,y=c+dc;
+    while(x>=0&&x<8&&y>=0&&y<8&&b[x][y]===3-p){line.push([x,y]);x+=dr;y+=dc}
+    if(line.length&&x>=0&&x<8&&y>=0&&y<8&&b[x][y]===p)out.push(...line);
+  }
+  return out;
+}
+function moves(b,p){const m=[];for(let r=0;r<8;r++)for(let c=0;c<8;c++){const f=flips(b,r,c,p);if(f.length)m.push({r,c,f})}return m}
+function count(p){return board.flat().filter(v=>v===p).length}
+function render(flipSet){
+  const el=document.getElementById('board');el.innerHTML="";
+  const legal=(turn===1&&!busy&&!over)?moves(board,1):[];
+  const legalSet=new Set(legal.map(m=>m.r+","+m.c));
+  for(let r=0;r<8;r++)for(let c=0;c<8;c++){
+    const d=document.createElement('div');d.className='cell';
+    if(legalSet.has(r+","+c))d.classList.add('hint');
+    if(lastMove&&lastMove[0]===r&&lastMove[1]===c)d.classList.add('last');
+    if(board[r][c]){
+      const s=document.createElement('div');
+      s.className='stone '+(board[r][c]===1?'black':'white');
+      if(flipSet&&flipSet.has(r+","+c))s.classList.add('flip');
+      d.appendChild(s);
+    }
+    d.onclick=()=>playerMove(r,c);
+    el.appendChild(d);
+  }
+  document.getElementById('scoreB').textContent="⚫ あなた "+count(1);
+  document.getElementById('scoreW').textContent="⚪ CPU "+count(2);
+  document.getElementById('scoreB').classList.toggle('active',turn===1&&!over);
+  document.getElementById('scoreW').classList.toggle('active',turn===2&&!over);
+  const btn=document.getElementById('cheat');
+  btn.disabled=!(turn===1&&!busy&&!over&&(cheats>0||armed));
+  btn.classList.toggle('armed',armed);
+  btn.textContent=armed?"🤫 ズル発動中！置いてもう1回打てる":"🤫 ズルする（残り"+cheats+"回）";
+}
+function updateMsg(t){
+  document.getElementById('msg').textContent=t||(over?"終了":turn===1?"あなたの番です":"CPUの番です…");
+}
+function applyMove(m,p){
+  board[m.r][m.c]=p;
+  const set=new Set([m.r+","+m.c]);
+  for(const[x,y]of m.f){board[x][y]=p;set.add(x+","+y)}
+  lastMove=[m.r,m.c];
+  return set;
+}
+function playerMove(r,c){
+  if(busy||over||turn!==1)return;
+  const f=flips(board,r,c,1);
+  if(!f.length){beep(140,.08,"square",.06);return}
+  busy=true;
+  const set=applyMove({r,c,f},1);sndPlace();
+  const corner=(r===0||r===7)&&(c===0||c===7);
+  if((f.length>=6||corner)&&cheats<5){cheats++;document.getElementById('comment').textContent="ズルが1回回復した！"}
+  const wasArmed=armed;armed=false;
+  render(set);
+  setTimeout(()=>{busy=false;nextTurn(wasArmed)},420);
+}
+function nextTurn(skipCpu){
+  if(checkEnd())return;
+  if(skipCpu){
+    document.getElementById('comment').textContent=COMMENTS[Math.floor(Math.random()*COMMENTS.length)];
+    if(moves(board,1).length){turn=1;render();updateMsg("ズル成功！もう1回あなたの番");return}
+    updateMsg("置ける場所がないのでCPUの番です");
+  }
+  turn=2;render();updateMsg();
+  setTimeout(cpuTurn,650);
+}
+function cpuTurn(){
+  if(over)return;
+  const ms=moves(board,2);
+  if(!ms.length){
+    document.getElementById('comment').textContent="CPUは置けないのでパス！";
+    turn=1;
+    if(!moves(board,1).length){checkEnd(true);return}
+    render();updateMsg("CPUパス。あなたの番です");return;
+  }
+  let best=null,bestScore=-1e9;
+  for(const m of ms){
+    const nb=board.map(row=>row.slice());
+    nb[m.r][m.c]=2;for(const[x,y]of m.f)nb[x][y]=2;
+    let s=W[m.r][m.c]+m.f.length*2;
+    s+=moves(nb,2).length*4-moves(nb,1).length*6;
+    // 角の隣は角が空いている間は避ける
+    if((m.r<=1||m.r>=6)&&(m.c<=1||m.c>=6)&&!((m.r===0||m.r===7)&&(m.c===0||m.c===7))){
+      const cr=m.r<=1?0:7,cc=m.c<=1?0:7;
+      if(!board[cr][cc])s-=60;
+    }
+    s+=Math.random()*6;
+    if(s>bestScore){bestScore=s;best=m}
+  }
+  busy=true;
+  const set=applyMove(best,2);sndPlace();render(set);
+  setTimeout(()=>{
+    busy=false;
+    if(checkEnd())return;
+    turn=1;
+    if(!moves(board,1).length){
+      document.getElementById('comment').textContent="あなたは置けないのでパス…";
+      render();updateMsg("パス。CPUの番です");
+      turn=2;setTimeout(cpuTurn,800);return;
+    }
+    render();updateMsg();
+  },450);
+}
+function checkEnd(force){
+  const b=count(1),w=count(2);
+  if(!force&&b+w<64&&moves(board,1).length&&moves(board,2).length)return false;
+  if(!force&&b+w<64&&!( !moves(board,1).length&&!moves(board,2).length))return false;
+  over=true;turn=0;render();updateMsg("終了！");
+  const win=b>w,draw=b===w;
+  document.getElementById('endTitle').textContent=win?"🎉 あなたの勝ち！":draw?"引き分け":"CPUの勝ち…";
+  document.getElementById('endText').textContent="⚫ "+b+" 対 ⚪ "+w+"（ズル"+cheatUsed+"回使用）";
+  document.getElementById('entry').style.display=win?"block":"none";
+  if(win){
+    sndWin();
+    const prev=+localStorage.getItem('othello_best')||0;
+    if(b>prev)localStorage.setItem('othello_best',b);
+  }
+  loadRank(document.getElementById('rankList'));
+  setTimeout(()=>document.getElementById('endBox').classList.remove('hidden'),600);
+  return true;
+}
+async function loadRank(el){
+  el.innerHTML="ランキング読み込み中…";
+  try{
+    const res=await fetch(SB+"/rest/v1/scores?game=eq.othello&select=name,score,clears&order=score.desc&limit=10",{headers:{apikey:KEY,Authorization:"Bearer "+KEY}});
+    const data=await res.json();
+    if(!Array.isArray(data)||!data.length){el.innerHTML="<p>まだ記録がありません。1位になろう！</p>";return}
+    el.innerHTML="<table><tr><th>#</th><th>なまえ</th><th>石</th><th>ズル</th></tr>"+
+      data.map((d,i)=>"<tr><td>"+(i+1)+"</td><td>"+escapeHtml(d.name)+"</td><td>"+d.score+"</td><td>"+(d.clears??"-")+"回</td></tr>").join("")+"</table>";
+  }catch(e){el.innerHTML="<p>ランキングを読み込めませんでした</p>"}
+}
+function escapeHtml(s){return String(s).replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]))}
+document.getElementById('cheat').onclick=()=>{
+  if(busy||over||turn!==1)return;
+  if(armed){armed=false;cheats++;cheatUsed--;render();return}
+  if(cheats<=0)return;
+  cheats--;cheatUsed++;armed=true;sndCheat();
+  document.getElementById('comment').textContent="しーっ…相手に気づかれないように置こう";
+  render();
+};
+document.getElementById('restart').onclick=init;
+document.getElementById('again').onclick=init;
+document.getElementById('howto').onclick=()=>document.getElementById('howtoBox').classList.remove('hidden');
+document.getElementById('rankBtn').onclick=()=>{document.getElementById('rankBox').classList.remove('hidden');loadRank(document.getElementById('rankList2'))};
+document.getElementById('start').onclick=()=>{document.getElementById('title').classList.add('hidden');beep(660,.1)};
+document.getElementById('submit').onclick=async()=>{
+  const name=(document.getElementById('name').value.trim()||"名無し").slice(0,12);
+  const btn=document.getElementById('submit');btn.disabled=true;btn.textContent="登録中…";
+  try{
+    const res=await fetch(SB+"/rest/v1/scores",{method:"POST",headers:{apikey:KEY,Authorization:"Bearer "+KEY,"Content-Type":"application/json",Prefer:"return=minimal"},body:JSON.stringify({game:"othello",name,score:count(1),clears:cheatUsed})});
+    if(!res.ok)throw new Error(res.status);
+    btn.textContent="登録しました！";
+    loadRank(document.getElementById('rankList'));
+  }catch(e){btn.disabled=false;btn.textContent="失敗…もう一度押して"}
+};
+init();
+</script>
+</body>
+</html>
