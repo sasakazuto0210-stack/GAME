@@ -243,6 +243,7 @@ canvas.board{border:8px solid #fffdf4;outline:1px solid #d8c48c;outline-offset:-
     <input type="text" id="wordInput" placeholder="お題をひらがなで入力（例：りんご）" autocomplete="off">
     <div style="height:10px"></div>
     <canvas id="drawCanvas" class="board" width="600" height="600"></canvas>
+    <div class="hint" style="font-size:12px">二本指で拡大・移動できます（拡大中も描けます）</div>
     <div class="tools" id="colorTools"></div>
     <div class="tools">
       <button class="tool-btn" data-w="4" onclick="setWidth(4,this)">細</button>
@@ -252,6 +253,7 @@ canvas.board{border:8px solid #fffdf4;outline:1px solid #d8c48c;outline-offset:-
       <button class="tool-btn" id="eraserBtn" onclick="toggleEraser()">消しゴム</button>
       <button class="tool-btn" onclick="undoStroke()">↩ 戻す</button>
       <button class="tool-btn" onclick="clearStrokes()">全消し</button>
+      <button class="tool-btn" id="zoomResetBtn" onclick="resetZoom()">🔍 等倍</button>
     </div>
     <div class="msg" id="drawMsg"></div>
     <button class="btn-main" id="postBtn" onclick="postDrawing()">この絵で連鎖を繋げる！</button>
@@ -629,7 +631,7 @@ function startDraw(newChain){
   updateBadge();setPhase("phaseDraw");
   strokes=[];eraser=false;bucket=false;$("eraserBtn").classList.remove("sel");$("bucketBtn").classList.remove("sel");
   penColor=ROOMS[room].colors[0];
-  buildColorTools();redrawDraw();
+  buildColorTools();resetZoom();
   $("wordInput").value="";$("drawMsg").textContent="";$("drawMsg").className="msg";
   if(newChain){
     $("drawGuide").innerHTML="新しい連鎖の最初の絵です。<br>好きな言葉を選んで描いてね（制限時間なし）";
@@ -653,29 +655,90 @@ function undoStroke(){strokes.pop();redrawDraw();}
 function clearStrokes(){strokes=[];redrawDraw();}
 
 const dc=$("drawCanvas"),dctx=dc.getContext("2d");
-function canvasPos(e){
+/* ズーム表示: 画面(600) = 世界座標*scale + offset */
+let view={scale:1,ox:0,oy:0};
+const activePtrs=new Map();
+let pinch=null,gestureStroke=null;
+function clampView(){
+  view.scale=Math.max(1,Math.min(5,view.scale));
+  const min=600-600*view.scale;
+  view.ox=Math.max(min,Math.min(0,view.ox));
+  view.oy=Math.max(min,Math.min(0,view.oy));
+}
+function resetZoom(){view={scale:1,ox:0,oy:0};pinch=null;updateZoomBtn();redrawDraw();}
+function updateZoomBtn(){const b=$("zoomResetBtn");if(b)b.textContent=view.scale>1.01?"🔍 等倍（"+Math.round(view.scale*100)+"%）":"🔍 等倍";}
+function clientToCanvas(e){
   const r=dc.getBoundingClientRect();
-  return[Math.round((e.clientX-r.left)/r.width*600),Math.round((e.clientY-r.top)/r.height*600)];
+  return[(e.clientX-r.left)/r.width*600,(e.clientY-r.top)/r.height*600];
+}
+function canvasPos(e){
+  const c=clientToCanvas(e);
+  return[Math.round(Math.max(0,Math.min(600,(c[0]-view.ox)/view.scale))),
+         Math.round(Math.max(0,Math.min(600,(c[1]-view.oy)/view.scale)))];
 }
 dc.addEventListener("pointerdown",e=>{
   e.preventDefault();dc.setPointerCapture(e.pointerId);
-  if(bucket){strokes.push({t:"f",c:penColor,p:[canvasPos(e)]});redrawDraw();return;}
+  activePtrs.set(e.pointerId,clientToCanvas(e));
+  if(activePtrs.size===2){
+    // 二本目が来たら描画をキャンセルしてピンチ開始
+    if(gestureStroke){const i=strokes.indexOf(gestureStroke);if(i>=0)strokes.splice(i,1);gestureStroke=null;}
+    curStroke=null;
+    const pts=[...activePtrs.values()];
+    pinch={dist:Math.hypot(pts[0][0]-pts[1][0],pts[0][1]-pts[1][1]),
+           center:[(pts[0][0]+pts[1][0])/2,(pts[0][1]+pts[1][1])/2],
+           scale:view.scale,ox:view.ox,oy:view.oy};
+    redrawDraw();return;
+  }
+  if(activePtrs.size>2)return;
+  if(bucket){gestureStroke={t:"f",c:penColor,p:[canvasPos(e)]};strokes.push(gestureStroke);redrawDraw();return;}
   curStroke={c:eraser?"#ffffff":penColor,w:eraser?penWidth*3:penWidth,p:[canvasPos(e)]};
+  gestureStroke=curStroke;
   strokes.push(curStroke);drawSegment(curStroke,curStroke.p[0],curStroke.p[0]);
 });
 function drawSegment(st,a,b){
+  dctx.save();
+  dctx.setTransform(view.scale,0,0,view.scale,view.ox,view.oy);
   dctx.strokeStyle=st.c;dctx.lineWidth=st.w;dctx.lineCap="round";dctx.lineJoin="round";
   dctx.beginPath();dctx.moveTo(a[0],a[1]);dctx.lineTo(b[0]+0.1,b[1]+0.1);dctx.stroke();
+  dctx.restore();
 }
 dc.addEventListener("pointermove",e=>{
-  if(!curStroke)return;
+  if(activePtrs.has(e.pointerId))activePtrs.set(e.pointerId,clientToCanvas(e));
+  if(pinch&&activePtrs.size>=2){
+    e.preventDefault();
+    const pts=[...activePtrs.values()].slice(0,2);
+    const dist=Math.hypot(pts[0][0]-pts[1][0],pts[0][1]-pts[1][1]);
+    const center=[(pts[0][0]+pts[1][0])/2,(pts[0][1]+pts[1][1])/2];
+    // ピンチ開始時の中心の下にあった世界座標を、いまの中心に合わせる（拡大＋パン）
+    const wx=(pinch.center[0]-pinch.ox)/pinch.scale;
+    const wy=(pinch.center[1]-pinch.oy)/pinch.scale;
+    view.scale=pinch.dist>0?pinch.scale*dist/pinch.dist:pinch.scale;
+    clampView();
+    view.ox=center[0]-wx*view.scale;
+    view.oy=center[1]-wy*view.scale;
+    clampView();updateZoomBtn();redrawDraw();
+    return;
+  }
+  if(!curStroke||activePtrs.size!==1)return;
   const p=canvasPos(e),last=curStroke.p[curStroke.p.length-1];
-  if(Math.hypot(p[0]-last[0],p[1]-last[1])>=4){curStroke.p.push(p);drawSegment(curStroke,last,p);}
+  if(Math.hypot(p[0]-last[0],p[1]-last[1])>=Math.max(1,4/view.scale)){curStroke.p.push(p);drawSegment(curStroke,last,p);}
 });
-["pointerup","pointercancel"].forEach(ev=>dc.addEventListener(ev,()=>{curStroke=null;}));
-function redrawDraw(){drawStrokes(dc,strokes);}
+["pointerup","pointercancel"].forEach(ev=>dc.addEventListener(ev,e=>{
+  activePtrs.delete(e.pointerId);
+  if(activePtrs.size<2)pinch=null;
+  if(activePtrs.size===0){curStroke=null;gestureStroke=null;}
+}));
+function redrawDraw(){
+  renderStrokes(strokes);
+  dctx.save();
+  dctx.setTransform(1,0,0,1,0,0);
+  dctx.fillStyle="#fff";dctx.fillRect(0,0,600,600);
+  dctx.imageSmoothingEnabled=true;
+  dctx.drawImage(_off,view.ox,view.oy,600*view.scale,600*view.scale);
+  dctx.restore();
+}
 const _off=document.createElement("canvas");_off.width=600;_off.height=600;
-function drawStrokes(canvas,list){
+function renderStrokes(list){
   const ctx=_off.getContext("2d");
   ctx.fillStyle="#fff";ctx.fillRect(0,0,600,600);
   ctx.lineCap="round";ctx.lineJoin="round";
@@ -686,6 +749,9 @@ function drawStrokes(canvas,list){
     if(s.p.length===1)ctx.lineTo(s.p[0][0]+0.1,s.p[0][1]+0.1);
     ctx.stroke();
   }
+}
+function drawStrokes(canvas,list){
+  renderStrokes(list);
   const c2=canvas.getContext("2d");
   c2.clearRect(0,0,canvas.width,canvas.height);
   c2.drawImage(_off,0,0,canvas.width,canvas.height);
