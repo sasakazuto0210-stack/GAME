@@ -4,22 +4,24 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>気持ちいいオセロ</title>
-<meta name="description" content="ひっくり返した石が「置いた判定」になって連鎖的にまたひっくり返る、気持ちいいオセロ。10コースを順にクリアしよう！">
+<meta name="description" content="ひっくり返した石が「置いた判定」になって連鎖的にまたひっくり返る、気持ちいいオセロ。10コース＋バカコース6つをクリアしよう！幅1マス・縦50列の盤面もあるよ。">
 <meta property="og:type" content="website">
 <meta property="og:title" content="気持ちいいオセロ">
-<meta property="og:description" content="ひっくり返した石が連鎖して、またひっくり返る！10コース制覇の気持ちいいオセロ。">
+<meta property="og:description" content="ひっくり返した石が連鎖して、またひっくり返る！10コース＋バカコース6つ制覇の気持ちいいオセロ。">
 <meta property="og:url" content="https://macsgame.vercel.app/kimochii/">
 <meta name="twitter:card" content="summary">
 <meta name="twitter:title" content="気持ちいいオセロ">
-<meta name="twitter:description" content="ひっくり返した石が連鎖して、またひっくり返る！10コース制覇の気持ちいいオセロ。">
+<meta name="twitter:description" content="ひっくり返した石が連鎖して、またひっくり返る！10コース＋バカコース6つ制覇の気持ちいいオセロ。">
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 body{margin:0;font-family:-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif;background:linear-gradient(180deg,#134e4a,#04211f);color:#fff;min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:12px}
 h1{font-size:26px;margin:8px 0 2px;text-align:center}
 .sub{opacity:.88;font-size:13px;margin-bottom:10px;text-align:center}
-#board{display:grid;grid-template-columns:repeat(8,1fr);gap:3px;background:#0f766e;padding:8px;border-radius:12px;width:min(94vw,440px);aspect-ratio:1;box-shadow:0 8px 24px rgba(0,0,0,.4)}
+#boardWrap{width:min(94vw,560px);max-height:66vh;overflow:auto;border-radius:12px;scrollbar-width:thin}
+#board{display:grid;gap:3px;background:#0f766e;padding:8px;border-radius:12px;width:max-content;margin:0 auto;box-shadow:0 8px 24px rgba(0,0,0,.4)}
 #board.shake{animation:shake .45s ease-in-out}
 @keyframes shake{0%,100%{transform:translate(0,0)}25%{transform:translate(-4px,2px)}50%{transform:translate(4px,-2px)}75%{transform:translate(-2px,-1px)}}
+.cell.void{background:transparent;cursor:default;box-shadow:none}
 .cell{background:#14b8a6;border-radius:6px;display:flex;align-items:center;justify-content:center;cursor:pointer;position:relative}
 .cell.hint::after{content:"";width:26%;height:26%;border-radius:50%;background:rgba(255,255,255,.5);animation:hintPulse .9s infinite alternate}
 @keyframes hintPulse{from{transform:scale(.8);opacity:.55}to{transform:scale(1.15);opacity:1}}
@@ -59,6 +61,7 @@ td,th{padding:6px;border-bottom:1px solid #eee;text-align:left}
 @keyframes materialize{0%{opacity:0;filter:blur(14px);transform:scale(1.06)}40%{opacity:.45;filter:blur(7px)}100%{opacity:1;filter:blur(0);transform:scale(1)}}
 .titleSub{color:#ccfbf1;font-weight:800;font-size:15px;margin:0 0 16px;line-height:1.6}
 #courseGrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 0 6px}
+.courseHead{grid-column:1/-1;font-size:19px;font-weight:900;color:#fde047;margin:12px 0 0;text-shadow:0 2px 0 rgba(0,0,0,.35)}
 .courseBtn{background:rgba(255,255,255,.13);color:#fff;border:2px solid rgba(255,255,255,.28);border-radius:14px;padding:12px 8px;text-align:center;line-height:1.45}
 .courseBtn .cnum{font-size:12px;color:#99f6e4;font-weight:800;letter-spacing:.08em}
 .courseBtn .cname{font-size:17px;font-weight:900}
@@ -92,7 +95,7 @@ td,th{padding:6px;border-bottom:1px solid #eee;text-align:left}
   <div class="score" id="scoreMoves">残り 0手</div>
 </div>
 <div id="progressWrap"><div id="progress"></div></div>
-<div id="board"></div>
+<div id="boardWrap"><div id="board"></div></div>
 <div id="msg">白い丸の場所に置けます</div>
 <div id="comment"></div>
 <div class="row">
@@ -108,7 +111,7 @@ td,th{padding:6px;border-bottom:1px solid #eee;text-align:left}
 <div class="overlay" id="title">
   <div class="titleWrap">
     <div class="gameTitle"><span class="materialize">気持ちいい</span><br><span class="accent">オセロ</span></div>
-    <p class="titleSub">ひっくり返した石が「置いた判定」になって<br>連鎖的にまたひっくり返る！<br>10コースを順にクリアしよう✨</p>
+    <p class="titleSub">ひっくり返した石が「置いた判定」になって<br>連鎖的にまたひっくり返る！<br>10コース＋🤪バカコース6つをクリアしよう✨<br>幅1マス・縦50列の盤面もあるよ</p>
     <div id="courseGrid"></div>
     <div class="statsLine" id="titleStats">みんなの記録を集計中…</div>
     <div class="titleRules">
@@ -119,6 +122,7 @@ td,th{padding:6px;border-bottom:1px solid #eee;text-align:left}
         <li>連鎖が続くほど音が高くなって気持ちいい！</li>
         <li>決められた手数以内に、目標の枚数をひっくり返せばクリア。次のコースが開きます</li>
         <li>少ない手数でクリアすると★が増えます</li>
+        <li>🤪バカコースは最初から遊べます。盤面がでかいコースはスクロールします</li>
       </ul>
     </div>
     <div class="titleRules rankingRules">
@@ -182,6 +186,31 @@ const SB="https://jpqmmdaxuubgdpoxpmuv.supabase.co";
 const KEY="sb_publishable_ECunc7kAgeuLU0qnGwjETg_7QxhNjLL";
 const DIRS=[[-1,-1],[-1,0],[-1,1],[0,-1],[0,1],[1,-1],[1,0],[1,1]];
 // goal: 目標ひっくり返し枚数 / limit: 手数上限 / par: ★3つの手数
+// X=盤面の外（置けない・はさめない）
+function crossRows(n){
+  const mid=(n-1)/2,rows=[];
+  for(let r=0;r<n;r++){let row="";
+    for(let c=0;c<n;c++){
+      if(r===mid&&c===mid)row+=".";
+      else if(r===mid||c===mid)row+=(r===0||r===n-1||c===0||c===n-1)?"B":"W";
+      else row+="X";
+    }
+    rows.push(row);
+  }
+  return rows;
+}
+function floodRows(n){
+  const mid=Math.floor(n/2)-1,rows=[];
+  for(let r=0;r<n;r++){let row="";
+    for(let c=0;c<n;c++){
+      if(r===0||r===n-1||c===0||c===n-1)row+="B";
+      else if(r===mid&&c===mid)row+=".";
+      else row+="W";
+    }
+    rows.push(row);
+  }
+  return rows;
+}
 const COURSES=[
  {name:"はじまりの十字",goal:16,limit:3,par:1,rows:["...BB...","...WW...","...WW...","BBWWWWBB","BBWWWWBB","...WW...","...WW...","...BB..."]},
  {name:"市松模様",goal:15,limit:5,par:3,rows:["B.B.B.B.",".WBWBWBW","BWBWBWB.",".WBWBWBW","BWBWBWB.",".WBWBWBW","BWBWBWB.",".B.B.B.B"]},
@@ -192,7 +221,14 @@ const COURSES=[
  {name:"斜めストライプ",goal:30,limit:5,par:3,rows:["BWWWW...","WBWWWW..","WWBWWWW.","WWWBWWWW",".WWWBWWW","..WWWBWW","...WWWBW","....WWWB"]},
  {name:"額縁",goal:30,limit:5,par:3,rows:[".WBBBBW.","WWWWWWWW","W.WWWW.W","WB.WW.BW","WB.WW.BW","W.WWWW.W","WWWWWWWW",".WBBBBW."]},
  {name:"要塞",goal:36,limit:5,par:3,rows:[".WWWWWW.","WW.BB.WW","WBBWWBBW","WWWBBWWW","WWB..BWW","WWWBBWWW","WWWWWWWW","BWW..WWB"]},
- {name:"白の海",goal:44,limit:6,par:4,rows:[".WWWWBBW","WWWWWBWW","WWWWWWW.","W.WWWWWW","WWWWWW.W",".WWWWWWW","WWBWWWWW","WBBWWWW."]}
+ {name:"白の海",goal:44,limit:6,par:4,rows:[".WWWWBBW","WWWWWBWW","WWWWWWW.","W.WWWWWW","WWWWWW.W",".WWWWWWW","WWBWWWWW","WBBWWWW."]},
+ // 🤪 バカコース（最初から遊べる）
+ {name:"幅1マス・縦50列",goal:48,limit:1,par:1,baka:true,rows:["."].concat(Array(48).fill("W"),["B"])},
+ {name:"高さ1マス・横50列",goal:48,limit:1,par:1,baka:true,rows:["."+"W".repeat(48)+"B"]},
+ {name:"黒壁サンドイッチ 3×24",goal:22,limit:1,par:1,baka:true,rows:["B.B"].concat(Array(22).fill("BWB"),["BBB"])},
+ {name:"十字路 21×21",goal:36,limit:1,par:1,baka:true,rows:crossRows(21)},
+ {name:"16×16 白の洪水",goal:190,limit:2,par:1,baka:true,rows:floodRows(16)},
+ {name:"幅1マス・縦100列",goal:98,limit:1,par:1,baka:true,rows:["."].concat(Array(98).fill("W"),["B"])}
 ];
 let board,courseIdx=0,cfg=null,movesUsed=0,totalFlipped=0,chainBonus=0,maxChain=0;
 let busy=false,over=false,lastMove=null,lastFinal=null,history=[];
@@ -219,9 +255,9 @@ function ensureAudio(){try{audio=audio||new (window.AudioContext||window.webkitA
 function beep(f,d=.08,type="sine",g=.12){const ctx=ensureAudio();if(!ctx)return;try{const o=ctx.createOscillator(),v=ctx.createGain();o.type=type;o.frequency.value=f;v.gain.setValueAtTime(g,ctx.currentTime);v.gain.exponentialRampToValueAtTime(.001,ctx.currentTime+d);o.connect(v).connect(ctx.destination);o.start();o.stop(ctx.currentTime+d)}catch(e){}}
 function sndPlace(){beep(3200,.06,"triangle",.18)}
 function sndWave(wave,count){
-  const base=3800+wave*500;
+  const base=Math.min(7000,3800+wave*500);
   const k=Math.min(count,8);
-  for(let i=0;i<k;i++)later(()=>beep(base+i*220,.05,"triangle",.13),i*35);
+  for(let i=0;i<k;i++)later(()=>beep(Math.min(9000,base+i*220),.05,"triangle",.13),i*35);
   if(navigator.vibrate)navigator.vibrate(20+wave*15);
 }
 function sndClear(){[523,659,784,1046,1318].forEach((f,i)=>later(()=>beep(f,.2,"triangle",.15),i*120));if(navigator.vibrate)navigator.vibrate([60,40,60,40,160])}
@@ -275,11 +311,17 @@ function renderCourseGrid(){
   const grid=document.getElementById('courseGrid');grid.innerHTML="";
   const un=unlocked(),stars=starsMap();
   COURSES.forEach((c,i)=>{
+    if(c.baka&&!COURSES[i-1].baka){
+      const h=document.createElement('div');
+      h.className='courseHead';
+      h.textContent='🤪 バカコース（最初から遊べる）';
+      grid.appendChild(h);
+    }
     const b=document.createElement('button');
-    const locked=i+1>un;
+    const locked=!c.baka&&i+1>un;
     const st=stars[i+1]||0;
     b.className='courseBtn'+(locked?' locked':'')+(st>0?' cleared':'');
-    b.innerHTML='<div class="cnum">コース '+(i+1)+'</div><div class="cname">'+(locked?'🔒 ？？？':escapeHtml(c.name))+'</div>'
+    b.innerHTML='<div class="cnum">'+(c.baka?'🤪 バカコース '+(i-9):'コース '+(i+1))+'</div><div class="cname">'+(locked?'🔒 ？？？':escapeHtml(c.name))+'</div>'
       +'<div class="cgoal">'+(locked?'前のコースをクリアで解放':c.limit+'手以内に '+c.goal+'枚ひっくり返せ')+'</div>'
       +'<div class="cstars">'+(st>0?'★'.repeat(st)+'☆'.repeat(3-st):'')+'</div>';
     if(!locked)b.onclick=()=>{ensureAudio();startBgm();startCourse(i)};
@@ -288,22 +330,22 @@ function renderCourseGrid(){
 }
 // ---- 盤面 ----
 function parseBoard(rows){
-  const m={'.':0,'B':1,'W':2};
+  const m={'.':0,'B':1,'W':2,'X':-1};
   return rows.map(row=>row.split("").map(ch=>m[ch]));
 }
 function flipsFrom(b,r,c){
-  const out=[];
+  const R=b.length,C=b[0].length,out=[];
   for(const[dr,dc]of DIRS){
     const line=[];let x=r+dr,y=c+dc;
-    while(x>=0&&x<8&&y>=0&&y<8&&b[x][y]===2){line.push([x,y]);x+=dr;y+=dc}
-    if(line.length&&x>=0&&x<8&&y>=0&&y<8&&b[x][y]===1)out.push(...line);
+    while(x>=0&&x<R&&y>=0&&y<C&&b[x][y]===2){line.push([x,y]);x+=dr;y+=dc}
+    if(line.length&&x>=0&&x<R&&y>=0&&y<C&&b[x][y]===1)out.push(...line);
   }
   return out;
 }
 function legalMoves(b){
   const m=[];
-  for(let r=0;r<8;r++)for(let c=0;c<8;c++)
-    if(!b[r][c]&&flipsFrom(b,r,c).length)m.push([r,c]);
+  for(let r=0;r<b.length;r++)for(let c=0;c<b[0].length;c++)
+    if(b[r][c]===0&&flipsFrom(b,r,c).length)m.push([r,c]);
   return m;
 }
 // 連鎖を計算して、段ごとのひっくり返しリストを返す（盤面は書き換えない）
@@ -336,19 +378,31 @@ function startCourse(i){
   document.getElementById('endBox').classList.add('hidden');
   document.getElementById('howtoBox').classList.add('hidden');
   document.getElementById('rankBox').classList.add('hidden');
-  document.getElementById('subLine').textContent="コース"+(i+1)+"「"+cfg.name+"」："+cfg.limit+"手以内に "+cfg.goal+"枚ひっくり返せ！（★3つは"+cfg.par+"手以内）";
+  document.getElementById('subLine').textContent=(cfg.baka?"🤪 バカコース"+(i-9):"コース"+(i+1))+"「"+cfg.name+"」："+cfg.limit+"手以内に "+cfg.goal+"枚ひっくり返せ！（★3つは"+cfg.par+"手以内）";
   const best=localStorage.getItem('kimochii_best_'+(i+1));
   document.getElementById('best').textContent=best?("自己ベスト（コース"+(i+1)+"）: "+Number(best).toLocaleString()+"点"):"";
   setComment("");
+  const wrap=document.getElementById('boardWrap');
+  wrap.scrollLeft=0;wrap.scrollTop=0;
   render();
+  const firstLegal=legalMoves(board)[0];
+  if(firstLegal)render(null,null,firstLegal);
   updateMsg(cfg.limit+"手以内に "+cfg.goal+"枚ひっくり返そう！");
 }
-function render(flipSet,placedCell){
+function render(flipSet,placedCell,focusCell){
   const el=document.getElementById('board');el.innerHTML="";
+  const R=board.length,C=board[0].length;
+  const availW=Math.min(window.innerWidth*.94,440);
+  const availH=window.innerHeight*.62;
+  let cell=Math.min(availW/C,availH/R);
+  cell=Math.max(20,Math.min(56,Math.floor(cell)));
+  el.style.gridTemplateColumns="repeat("+C+","+cell+"px)";
+  el.style.gridTemplateRows="repeat("+R+","+cell+"px)";
+  el.style.gap=(Math.max(R,C)>12?1:3)+"px";
   const legal=(!busy&&!over)?legalMoves(board):[];
   const legalSet=new Set(legal.map(m=>m[0]+","+m[1]));
-  for(let r=0;r<8;r++)for(let c=0;c<8;c++){
-    const d=document.createElement('div');d.className='cell';
+  for(let r=0;r<R;r++)for(let c=0;c<C;c++){
+    const d=document.createElement('div');d.className='cell'+(board[r][c]===-1?' void':'');
     if(legalSet.has(r+","+c))d.classList.add('hint');
     if(lastMove&&lastMove[0]===r&&lastMove[1]===c)d.classList.add('last');
     if(board[r][c]){
@@ -366,6 +420,15 @@ function render(flipSet,placedCell){
   document.getElementById('scoreMoves').textContent="残り "+Math.max(0,cfg.limit-movesUsed)+"手";
   document.getElementById('progress').style.width=Math.min(100,totalFlipped/cfg.goal*100)+"%";
   document.getElementById('undoBtn').disabled=busy||over||!history.length;
+  const focus=focusCell||placedCell;
+  if(focus){
+    const wrap=document.getElementById('boardWrap');
+    const target=el.children[focus[0]*C+focus[1]];
+    if(target&&(el.scrollWidth>wrap.clientWidth||el.scrollHeight>wrap.clientHeight)){
+      wrap.scrollTo({left:target.offsetLeft-wrap.clientWidth/2+cell/2,
+        top:target.offsetTop-wrap.clientHeight/2+cell/2,behavior:"smooth"});
+    }
+  }
 }
 function updateMsg(t){document.getElementById('msg').textContent=t}
 function setComment(t){document.getElementById('comment').textContent=t}
@@ -397,7 +460,7 @@ function confetti(){
 }
 function playerMove(r,c){
   if(busy||over)return;
-  if(board[r][c]||!flipsFrom(board,r,c).length){beep(140,.08,"square",.06);return}
+  if(board[r][c]!==0||!flipsFrom(board,r,c).length){beep(140,.08,"square",.06);return}
   busy=true;
   history.push({board:board.map(row=>row.slice()),movesUsed,totalFlipped,chainBonus,maxChain,lastMove});
   const waves=computeChain(board,r,c);
@@ -406,9 +469,16 @@ function playerMove(r,c){
   sndPlace();
   render(null,[r,c]);
   updateMsg("連鎖中…");
-  let waveIdx=0,flippedThis=0;
+  // 大量のひっくり返しは小分けにして、波が進む気持ちよさを出す
+  const steps=[];
+  waves.forEach((wave,wi)=>{
+    const chunk=wave.length>12?6:wave.length;
+    for(let i=0;i<wave.length;i+=chunk)
+      steps.push({cells:wave.slice(i,i+chunk),wave:wi,first:i===0});
+  });
+  let stepIdx=0,flippedThis=0;
   const step=()=>{
-    if(waveIdx>=waves.length){
+    if(stepIdx>=steps.length){
       busy=false;
       const chain=waves.length;
       if(chain>maxChain)maxChain=chain;
@@ -420,15 +490,16 @@ function playerMove(r,c){
       setComment(chain>=3?chain+"連鎖！気持ちいい〜✨":"");
       return;
     }
-    const wave=waves[waveIdx];
+    const st=steps[stepIdx],wave=st.cells;
     for(const[fx,fy]of wave)board[fx][fy]=1;
     flippedThis+=wave.length;totalFlipped+=wave.length;
-    sndWave(waveIdx,wave.length);
-    if(waveIdx>=1)fxLabel((waveIdx+1)+"連鎖！");
-    render(new Set(wave.map(p=>p[0]+","+p[1])));
+    sndWave(st.wave+Math.floor(stepIdx/3),wave.length);
+    if(st.first&&st.wave>=1)fxLabel((st.wave+1)+"連鎖！");
+    else if(flippedThis>0&&flippedThis%50<wave.length&&flippedThis>=50)fxLabel(flippedThis+"枚！");
+    render(new Set(wave.map(p=>p[0]+","+p[1])),null,wave[wave.length-1]);
     setComment("ひっくり返し "+totalFlipped+"枚 / 目標 "+cfg.goal+"枚");
-    waveIdx++;
-    later(step,300);
+    stepIdx++;
+    later(step,waves[st.wave].length>12?110:300);
   };
   later(step,260);
 }
@@ -446,7 +517,7 @@ function finish(clear){
     const prev=+localStorage.getItem('kimochii_best_'+(courseIdx+1))||0;
     if(score>prev)localStorage.setItem('kimochii_best_'+(courseIdx+1),String(score));
     sndClear();confetti();
-    fxLabel("🎉 クリア！");
+    fxLabel(totalFlipped>=40?"🎉 "+totalFlipped+"枚クリア！":"🎉 クリア！");
   }else{
     sndFail();
     fxLabel("あと "+(cfg.goal-totalFlipped)+"枚…");
@@ -456,10 +527,11 @@ function finish(clear){
   document.getElementById('starsBox').textContent=clear?("★".repeat(stars)+"☆".repeat(3-stars)):"";
   const titleBox=document.getElementById('titleBox');
   let titleName="";
-  if(clear&&courseIdx===9){
+  if(clear&&(courseIdx===9||courseIdx===COURSES.length-1)){
     const totalStars=Object.values(starsMap()).reduce((a,b)=>a+b,0);
-    titleName=totalStars>=30?"👑 完全制覇・連鎖の神":"👑 連鎖マスター";
-    titleBox.textContent="称号「"+titleName+"」獲得！（★合計 "+totalStars+"/30）";
+    titleName=totalStars>=COURSES.length*3?"👑 完全制覇・連鎖の神"
+      :courseIdx===COURSES.length-1?"🤪 バカ制覇":"👑 連鎖マスター";
+    titleBox.textContent="称号「"+titleName+"」獲得！（★合計 "+totalStars+"/"+(COURSES.length*3)+"）";
     titleBox.style.display="block";
   }else titleBox.style.display="none";
   document.getElementById('endText').innerHTML=
@@ -474,7 +546,7 @@ function finish(clear){
   document.getElementById('shareX').href="https://twitter.com/intent/tweet?text="+encodeURIComponent(shareText);
   document.getElementById('entry').style.display=clear?"block":"none";
   const nextBtn=document.getElementById('nextBtn');
-  nextBtn.style.display=(clear&&courseIdx<9)?"block":"none";
+  nextBtn.style.display=(clear&&courseIdx<COURSES.length-1)?"block":"none";
   const submitBtn=document.getElementById('submit');
   submitBtn.disabled=false;submitBtn.textContent="ランキングに登録";
   lastFinal=clear?{course:courseIdx+1,score:score}:null;
@@ -517,7 +589,7 @@ async function recordStats(clear){
 }
 async function loadRank(el,selCourse){
   let sel=selCourse||courseIdx+1;
-  if(sel<1||sel>10)sel=1;
+  if(sel<1||sel>COURSES.length)sel=1;
   const tabs='<div class="rankTabs">'+COURSES.map((c,i)=>
     '<button type="button" class="rankTab'+(i+1===sel?' sel':'')+'" data-course="'+(i+1)+'">'+(i+1)+'</button>').join("")+'</div>'
     +'<p style="text-align:center;font-weight:800;margin:0 0 8px">コース'+sel+'「'+escapeHtml(COURSES[sel-1].name)+'」</p>';
@@ -576,7 +648,7 @@ document.getElementById('undoBtn').onclick=()=>{
 };
 document.getElementById('restart').onclick=()=>{ensureAudio();startCourse(courseIdx)};
 document.getElementById('again').onclick=()=>{ensureAudio();startCourse(courseIdx)};
-document.getElementById('nextBtn').onclick=()=>{ensureAudio();if(courseIdx<9)startCourse(courseIdx+1)};
+document.getElementById('nextBtn').onclick=()=>{ensureAudio();if(courseIdx<COURSES.length-1)startCourse(courseIdx+1)};
 function backToTitle(){
   gameSession++;busy=false;over=false;
   document.getElementById('endBox').classList.add('hidden');
