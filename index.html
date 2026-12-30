@@ -75,6 +75,7 @@ header>*{position:relative;z-index:1}
   border:2px solid rgba(255,255,255,.85);
   box-shadow:inset 0 -5px 0 rgba(0,0,0,.14),inset 0 3px 0 rgba(255,255,255,.45),0 4px 8px -3px rgba(90,50,10,.4);
   animation:blockDrop .55s cubic-bezier(.28,.84,.42,1) both;
+  transition:transform .95s cubic-bezier(.18,.82,.28,1.12);
 }
 .block.round{border-radius:50%}
 .block.wide{width:70px}
@@ -98,8 +99,33 @@ header>*{position:relative;z-index:1}
   86%{transform:translateY(-7px) scaleY(1.05)}
   100%{transform:translateY(0) scaleY(1);opacity:1}
 }
-.blocks.celebrate .block{animation:blockWiggle .5s ease-in-out}
-@keyframes blockWiggle{0%,100%{transform:rotate(0)}25%{transform:rotate(-4deg) translateY(-3px)}75%{transform:rotate(4deg) translateY(-3px)}}
+.block.croissant{animation:croissantDrop .78s cubic-bezier(.55,.06,.68,.4) both}
+@keyframes croissantDrop{
+  0%{transform:translateY(-290px) rotate(-20deg);opacity:0}
+  12%{opacity:1}
+  68%{transform:translateY(0) rotate(4deg) scaleY(.84);opacity:1}
+  82%{transform:translateY(-16px) rotate(-2deg) scaleY(1.04)}
+  92%{transform:translateY(0) rotate(1deg) scaleY(.94)}
+  100%{transform:translateY(0) rotate(0deg) scaleY(1);opacity:1}
+}
+.blocks.impact{animation:stageShake .45s ease-in-out}
+@keyframes stageShake{
+  0%,100%{transform:translate(0,0)}
+  20%{transform:translate(-5px,2px)}
+  45%{transform:translate(5px,-2px)}
+  70%{transform:translate(-3px,1px)}
+}
+.blocks::before{
+  content:"💥";position:absolute;left:50%;bottom:44px;z-index:3;
+  font-size:44px;line-height:1;opacity:0;pointer-events:none;
+  transform:translate(-50%,0) scale(.3);
+}
+.blocks.impact::before{animation:impactBurst .7s ease-out both}
+@keyframes impactBurst{
+  0%{opacity:0;transform:translate(-50%,0) scale(.3) rotate(-14deg)}
+  35%{opacity:1;transform:translate(-50%,-8px) scale(1.25) rotate(8deg)}
+  100%{opacity:0;transform:translate(-50%,-22px) scale(1.7) rotate(16deg)}
+}
 .mark{
   width:98px;height:98px;margin:0 auto 18px;border-radius:50%;
   outline:5px solid #fff;box-shadow:0 0 0 8px #ffd54f,0 14px 26px -12px rgba(190,110,40,.6);
@@ -451,7 +477,7 @@ footer .note{margin-top:8px;font-size:12.5px;color:var(--ink-faint);line-height:
 </script>
 
 <script>
-// 積み木が落ちてきて、だんだん高く積み上がる演出
+// 積み木が積み上がり、最後にクロワッサンが落ちてきて散らばらせる演出（1回限り）
 (function(){
   const stage=document.getElementById('blockTower');
   if(!stage)return;
@@ -461,8 +487,13 @@ footer .note{margin-top:8px;font-size:12.5px;color:var(--ink-faint);line-height:
     [8,8,'#ef5350','★',''],[46,8,'#42a5f5','●','round'],[84,8,'#66bb6a','▲',''],
     [122,8,'#ffa726','♥',''],[160,8,'#ab47bc','■',''],[198,8,'#26c6da','◆','round'],[236,8,'#ec407a','✿',''],
     [27,44,'#5c6bc0','☁','wide'],[101,44,'#ff7043','●',''],[139,44,'#26a69a','★','round'],[177,44,'#fdd835','▲',''],
-    [65,80,'#8e24aa','♥',''],[103,80,'#29b6f6','■','round'],[141,80,'#ef5350','◆',''],[179,80,'#66bb6a','✿',''],
-    [93,112,'#fb8c00','croissant','croissant']
+    [65,80,'#8e24aa','♥',''],[103,80,'#29b6f6','■','round'],[141,80,'#ef5350','◆',''],[179,80,'#66bb6a','✿','']
+  ];
+  // 散らばった後の置き場所 [left, bottom, 回転]（クロワッサンの左右に山になる）
+  const scatter=[
+    [2,8,-14],[204,8,11],[40,44,18],[242,44,-9],[6,80,7],[200,80,-17],
+    [44,8,9],[246,8,-13],[2,44,-6],[206,44,15],[42,80,-11],[244,80,6],
+    [8,116,16],[202,116,-8],[46,116,-15]
   ];
   function makeBlock(spec){
     const b=document.createElement('div');
@@ -482,16 +513,35 @@ footer .note{margin-top:8px;font-size:12.5px;color:var(--ink-faint);line-height:
     }
     stage.appendChild(b);
   }
-  if(reduced){plan.forEach(makeBlock);return;}
-  function build(){
-    stage.classList.remove('celebrate');
-    stage.innerHTML='';
-    plan.forEach((spec,i)=>setTimeout(()=>makeBlock(spec),i*300));
-    const done=plan.length*300+650;
-    setTimeout(()=>stage.classList.add('celebrate'),done);
-    setTimeout(build,done+2600);
+  function makeCroissant(){
+    makeBlock([93,8,'#fb8c00','croissant','croissant']);
+    return stage.lastChild;
   }
-  build();
+  function scatterBlocks(){
+    stage.querySelectorAll('.block:not(.croissant)').forEach((b,i)=>{
+      const spec=plan[i],to=scatter[i%scatter.length];
+      b.style.animation='none';
+      // 落下アニメーション解除を反映してから、散らばる移動を始める
+      void b.offsetWidth;
+      b.style.transform='translate('+(to[0]-spec[0])+'px,'+(spec[1]-to[1])+'px) rotate('+to[2]+'deg)';
+    });
+  }
+  if(reduced){
+    plan.forEach(makeBlock);
+    scatterBlocks();
+    const c=makeCroissant();
+    c.style.animation='none';
+    return;
+  }
+  // 1回限り: 積み木が積み上がる → クロワッサンが落ちてきて散らばらせる → そのまま静止
+  const blocksDone=plan.length*200+500;
+  plan.forEach((spec,i)=>setTimeout(()=>makeBlock(spec),i*200));
+  setTimeout(makeCroissant,blocksDone);
+  // クロワッサンが着地する瞬間（落下アニメーションの68%）に散らばらせる
+  setTimeout(()=>{
+    stage.classList.add('impact');
+    scatterBlocks();
+  },blocksDone+530);
 })();
 </script>
 </body>
