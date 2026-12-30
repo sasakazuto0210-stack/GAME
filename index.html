@@ -95,12 +95,13 @@ h1{
 /* ---------- game cards (横に流れる) ---------- */
 .games{
   overflow:hidden;margin:0 -20px;padding:6px 0 16px;
+  cursor:grab;touch-action:pan-y;user-select:none;-webkit-user-select:none;
   -webkit-mask-image:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent);
   mask-image:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent);
 }
-.track{display:flex;width:max-content;padding-left:20px;animation:flow 30s linear infinite}
-.games:hover .track,.games:active .track,.games:focus-within .track{animation-play-state:paused}
-@keyframes flow{to{transform:translateX(calc(-50% + 10px))}}
+.games.dragging{cursor:grabbing}
+.track{display:flex;width:max-content;padding-left:20px;will-change:transform}
+.card{-webkit-user-drag:none}
 .card{
   --accent:#888;--tint:#f4f4f4;
   flex:none;width:min(330px,84vw);margin-right:16px;
@@ -172,7 +173,6 @@ footer .note{margin-top:8px;font-size:12.5px;color:var(--ink-faint);line-height:
 @keyframes rise{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:translateY(0)}}
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{animation:none!important;transition:none!important}
-  .games{overflow-x:auto;-webkit-mask-image:none;mask-image:none}
 }
 @media (max-width:420px){
   body{padding:42px 16px 40px}
@@ -259,8 +259,81 @@ footer .note{margin-top:8px;font-size:12.5px;color:var(--ink-faint);line-height:
 </footer>
 </div>
 <script>
-// ---- ゲームカードを複製して横に流れるループにする ----
-(()=>{const t=document.getElementById('gameTrack');[...t.children].forEach(c=>{const d=c.cloneNode(true);d.setAttribute('aria-hidden','true');d.tabIndex=-1;t.appendChild(d)})})();
+// ---- ゲームカードを複製して横に流れるループにする（自動＋手動ドラッグ/スワイプ）----
+(()=>{
+  const track=document.getElementById('gameTrack');
+  const box=track.parentElement;
+  const originals=[...track.children];
+  originals.forEach(c=>{const d=c.cloneNode(true);d.setAttribute('aria-hidden','true');d.tabIndex=-1;track.appendChild(d)});
+  const reduceMotion=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let loop=0;          // 1周分の幅(px)
+  let pos=0;           // 現在のスクロール位置(px)
+  let hovering=false,focused=false,dragging=false;
+  let dragId=null,startX=0,startPos=0,moved=false,suppressClick=false;
+  let last=performance.now();
+  const measure=()=>{
+    loop=track.children[originals.length].offsetLeft-originals[0].offsetLeft;
+    if(loop>0)pos=((pos%loop)+loop)%loop;
+  };
+  const render=()=>{track.style.transform='translateX('+(-pos)+'px)'};
+  measure();render();
+  addEventListener('resize',()=>{measure();render()});
+  // 自動で流れる（30秒で1周）。ホバー/フォーカス/ドラッグ中とモーション軽減時は止まる
+  const tick=now=>{
+    const dt=Math.min(now-last,100);last=now;
+    if(!reduceMotion&&!hovering&&!focused&&!dragging&&!document.hidden&&loop>0){
+      pos=(pos+loop*dt/30000)%loop;
+      render();
+    }
+    requestAnimationFrame(tick);
+  };
+  requestAnimationFrame(tick);
+  box.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse')hovering=true});
+  box.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse')hovering=false});
+  box.addEventListener('focusin',()=>focused=true);
+  box.addEventListener('focusout',()=>focused=false);
+  // 手動ドラッグ/スワイプ
+  box.addEventListener('pointerdown',e=>{
+    if(dragging)return;
+    dragging=true;moved=false;dragId=e.pointerId;
+    startX=e.clientX;startPos=pos;
+    box.classList.add('dragging');
+  });
+  box.addEventListener('pointermove',e=>{
+    if(!dragging||e.pointerId!==dragId)return;
+    const dx=e.clientX-startX;
+    if(Math.abs(dx)>6){
+      if(!moved){moved=true;try{box.setPointerCapture(dragId)}catch(_){}}
+    }
+    if(moved&&loop>0){
+      pos=(((startPos-dx)%loop)+loop)%loop;
+      render();
+    }
+  });
+  const endDrag=e=>{
+    if(!dragging||e.pointerId!==dragId)return;
+    dragging=false;dragId=null;
+    box.classList.remove('dragging');
+    if(moved&&e.type==='pointerup'){
+      suppressClick=true;
+      setTimeout(()=>suppressClick=false,400);
+    }
+  };
+  box.addEventListener('pointerup',endDrag);
+  box.addEventListener('pointercancel',endDrag);
+  // ドラッグ直後のクリックでゲームが開かないようにする
+  box.addEventListener('click',e=>{
+    if(suppressClick){suppressClick=false;e.preventDefault();e.stopPropagation()}
+  },true);
+  // 横ホイール/トラックパッドでも動かせる
+  box.addEventListener('wheel',e=>{
+    if(Math.abs(e.deltaX)>Math.abs(e.deltaY)&&loop>0){
+      e.preventDefault();
+      pos=(((pos+e.deltaX)%loop)+loop)%loop;
+      render();
+    }
+  },{passive:false});
+})();
 </script>
 <script>
 // ---- 訪問カウンター（既存Supabase scores表に game='site_visits' で1日1ブラウザ1回だけ記録）----
