@@ -200,7 +200,7 @@ function startBgm(){
   // ふわっとフェードイン（効果音・ボイスより小さい音量）
   bgmGain.gain.cancelScheduledValues(ctx.currentTime);
   bgmGain.gain.setValueAtTime(bgmGain.gain.value,ctx.currentTime);
-  bgmGain.gain.linearRampToValueAtTime(.5,ctx.currentTime+1.2);
+  bgmGain.gain.linearRampToValueAtTime(.75,ctx.currentTime+1.2);
   bgmStep=0;
   bgmNextTime=ctx.currentTime+.1;
   bgmTick();
