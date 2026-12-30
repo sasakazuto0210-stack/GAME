@@ -1,0 +1,509 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>トランプ鬼連チャン</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font-family:"Hiragino Maru Gothic ProN","Hiragino Sans",sans-serif;background:radial-gradient(ellipse at 50% 30%,#1e7a4f,#0d4d30 70%);color:#fff;min-height:100dvh;overflow-x:hidden;user-select:none}
+#app{max-width:520px;margin:0 auto;padding:12px;min-height:100dvh;display:flex;flex-direction:column}
+header{display:flex;justify-content:space-between;align-items:center;font-weight:bold;font-size:15px}
+#score{font-size:20px}
+#best{opacity:.85;font-size:13px}
+#timerWrap{height:16px;background:rgba(0,0,0,.35);border-radius:8px;margin:10px 0 4px;overflow:hidden}
+#timerBar{height:100%;width:100%;background:linear-gradient(90deg,#ffd54d,#ff9800);border-radius:8px;transition:width .1s linear}
+#timerBar.danger{background:linear-gradient(90deg,#ff5252,#d32f2f);animation:pulse .5s infinite alternate}
+@keyframes pulse{from{filter:brightness(1)}to{filter:brightness(1.6)}}
+#status{display:flex;justify-content:space-between;min-height:28px;align-items:center}
+#combo{color:#ffe082;font-weight:bold;font-size:18px}
+#moves{opacity:.9}
+#sceneName{text-align:center;font-size:22px;font-weight:bold;margin:4px 0}
+#msg{text-align:center;min-height:24px;font-size:16px}
+#field{min-height:150px;display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;padding:10px}
+#hand{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;padding:10px 0;margin-top:auto}
+.card{width:64px;height:92px;background:#fff;border-radius:9px;color:#222;position:relative;box-shadow:0 3px 8px rgba(0,0,0,.4);cursor:pointer;flex:none;transition:transform .15s}
+.card:active{transform:scale(.95)}
+.card.red{color:#d32f2f}
+.card .corner{position:absolute;top:4px;left:6px;font-weight:bold;font-size:16px;line-height:1.05;text-align:center}
+.card .pip{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:34px}
+.card.selected{outline:4px solid #ffd54d;transform:translateY(-12px)}
+.card.back{background:repeating-linear-gradient(45deg,#b71c1c 0 8px,#8e1414 8px 16px);border:4px solid #fff;cursor:pointer}
+.card.small{width:52px;height:74px}.card.small .pip{font-size:26px}.card.small .corner{font-size:13px}
+.card.shake{animation:shake .35s}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.fly{position:fixed;z-index:60;pointer-events:none;margin:0;transition:transform .38s cubic-bezier(.3,.7,.4,1)}
+button{background:#ffd54d;color:#4e342e;border:none;border-radius:999px;padding:14px 36px;font-size:19px;font-weight:bold;cursor:pointer;box-shadow:0 4px 0 #c49000;font-family:inherit}
+button:active{transform:translateY(3px);box-shadow:0 1px 0 #c49000}
+#action{text-align:center;padding:8px;min-height:64px}
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.45);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);display:flex;align-items:center;justify-content:center;z-index:50;padding:16px}
+.panel{background:rgba(13,60,40,.92);border:2px solid rgba(255,255,255,.25);border-radius:20px;padding:26px 22px;max-width:440px;width:100%;text-align:center;box-shadow:0 12px 40px rgba(0,0,0,.5)}
+.panel h1{margin:0 0 6px;font-size:32px}
+.panel h2{margin:0 0 10px;font-size:28px}
+.panel p{line-height:1.7;margin:8px 0}
+.hidden{display:none!important}
+#ranking{text-align:left;margin:14px auto;max-width:320px}
+#ranking div{display:flex;justify-content:space-between;padding:5px 10px;border-bottom:1px solid rgba(255,255,255,.15)}
+input{font-size:18px;padding:10px;border-radius:10px;border:none;width:200px;text-align:center;font-family:inherit}
+.suits{font-size:30px;letter-spacing:8px}
+#toast{position:fixed;top:18%;left:50%;transform:translateX(-50%);font-size:30px;font-weight:bold;color:#ffe082;text-shadow:0 2px 8px #000;opacity:0;z-index:55;pointer-events:none;transition:opacity .2s}
+</style>
+</head>
+<body>
+<div id="app">
+  <header><div>スコア <span id="score">0</span></div><div id="best"></div></header>
+  <div id="timerWrap"><div id="timerBar"></div></div>
+  <div id="status"><div id="combo"></div><div id="moves"></div></div>
+  <div id="sceneName"></div>
+  <div id="msg"></div>
+  <div id="field"></div>
+  <div id="action"></div>
+  <div id="hand"></div>
+</div>
+<div id="toast"></div>
+
+<div class="overlay" id="titleOverlay">
+  <div class="panel">
+    <div class="suits">♠ ♥ ♦ ♣</div>
+    <h1>トランプ鬼連チャン</h1>
+    <p>いろんなトランプゲームの場面が次々に出てくる！<br>各ゲーム3手でクリア。連チャンするほど制限時間が短くなるぞ。</p>
+    <p id="titleBest"></p>
+    <button id="startBtn">スタート！</button>
+    <h2 style="font-size:20px;margin-top:22px">🏆 ランキング</h2>
+    <div id="ranking">読み込み中…</div>
+  </div>
+</div>
+
+<div class="overlay hidden" id="popupOverlay">
+  <div class="panel">
+    <p style="margin:0;opacity:.85">次のゲームは…</p>
+    <h2 id="popupName"></h2>
+    <p id="popupRule"></p>
+    <p id="popupTime" style="color:#ffe082;font-weight:bold"></p>
+    <button id="popupStart">スタート！</button>
+  </div>
+</div>
+
+<div class="overlay hidden" id="overOverlay">
+  <div class="panel">
+    <h2 id="overTitle">ゲームオーバー</h2>
+    <p id="overStats"></p>
+    <div id="nameForm">
+      <p>名前を入れてランキングに登録しよう</p>
+      <input id="nameInput" maxlength="10" placeholder="なまえ">
+      <p><button id="submitScore">登録する</button></p>
+    </div>
+    <div id="ranking2"></div>
+    <p><button id="retryBtn">もう一回！</button></p>
+  </div>
+</div>
+
+<script>
+"use strict";
+const SUPA_URL="https://jpqmmdaxuubgdpoxpmuv.supabase.co";
+const SUPA_KEY="sb_publishable_ECunc7kAgeuLU0qnGwjETg_7QxhNjLL";
+const GAME_ID="trump";
+const SUITS=["♠","♥","♦","♣"];
+const $=id=>document.getElementById(id);
+const rnd=n=>Math.floor(Math.random()*n);
+const pick=a=>a[rnd(a.length)];
+const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[i],a[j]]=[a[j],a[i]]}return a};
+const rankLabel=r=>({1:"A",11:"J",12:"Q",13:"K"}[r]||r);
+const isRed=s=>s==="♥"||s==="♦";
+const C=(suit,rank)=>({suit,rank});
+const randCard=()=>C(pick(SUITS),1+rnd(13));
+
+let score=0,clears=0,combo=0,movesLeft=3,timeLeft=0,timeLimit=0,timerId=null,playing=false,lastType="",busy=false,lastTickSec=-1;
+let best=+(localStorage.getItem("trumpBest")||0);
+
+/* ---------- sound ---------- */
+let AC=null;
+function beep(f,d=.09,type="sine",v=.15){try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();const o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.value=f;g.gain.setValueAtTime(v,AC.currentTime);g.gain.exponentialRampToValueAtTime(.001,AC.currentTime+d);o.connect(g).connect(AC.destination);o.start();o.stop(AC.currentTime+d)}catch(e){}}
+const sfx={
+  play:()=>{beep(700,.06,"triangle",.12);setTimeout(()=>beep(1000,.07,"triangle",.12),50)},
+  good:()=>{[880,1175,1568].forEach((f,i)=>setTimeout(()=>beep(f,.1,"triangle",.14),i*60))},
+  bad:()=>beep(160,.25,"sawtooth",.12),
+  clear:()=>{[523,659,784,1047].forEach((f,i)=>setTimeout(()=>beep(f,.16,"triangle",.16),i*90))},
+  tick:()=>beep(1200,.05,"square",.06),
+  flip:()=>beep(500,.05,"triangle",.1)
+};
+
+/* ---------- card DOM ---------- */
+function cardEl(card,opt={}){
+  const el=document.createElement("div");
+  el.className="card"+(opt.small?" small":"");
+  if(opt.faceDown){el.classList.add("back");}
+  else if(card.joker){el.innerHTML='<div class="pip">🃏</div><div class="corner">JOKER</div>';}
+  else{
+    if(isRed(card.suit))el.classList.add("red");
+    el.innerHTML=`<div class="corner">${rankLabel(card.rank)}<br>${card.suit}</div><div class="pip">${card.suit}</div>`;
+  }
+  if(opt.onClick)el.onclick=()=>opt.onClick(el);
+  return el;
+}
+function flyTo(el,targetEl,done){
+  if(!el||!targetEl){done&&done();return}
+  const r=el.getBoundingClientRect(),t=targetEl.getBoundingClientRect();
+  const clone=el.cloneNode(true);clone.classList.add("fly");clone.classList.remove("selected");
+  clone.style.left=r.left+"px";clone.style.top=r.top+"px";clone.style.width=r.width+"px";clone.style.height=r.height+"px";
+  document.body.appendChild(clone);
+  el.style.visibility="hidden";
+  requestAnimationFrame(()=>{clone.style.transform=`translate(${t.left+t.width/2-(r.left+r.width/2)}px,${t.top+t.height/2-(r.top+r.height/2)}px) rotate(${(Math.random()*16-8).toFixed(1)}deg) scale(.92)`});
+  setTimeout(()=>{clone.remove();done&&done()},400);
+}
+function toast(txt){const t=$("toast");t.textContent=txt;t.style.opacity=1;setTimeout(()=>t.style.opacity=0,800)}
+
+/* ---------- HUD / timer ---------- */
+function hud(){
+  $("score").textContent=score;
+  $("best").textContent=best?`自己ベスト ${best}`:"";
+  $("combo").textContent=combo>=2?`🔥 ${combo}コンボ`:"";
+  $("moves").textContent=playing?`クリア ${clears}回 ・ あと${movesLeft}手`:"";
+}
+function drawTimer(){
+  const pct=Math.max(0,timeLeft/timeLimit*100);
+  $("timerBar").style.width=pct+"%";
+  $("timerBar").classList.toggle("danger",timeLeft<=5&&playing);
+}
+function startTimer(){
+  stopTimer();lastTickSec=-1;
+  let prev=performance.now();
+  timerId=setInterval(()=>{
+    const now=performance.now();timeLeft-=(now-prev)/1000;prev=now;
+    const sec=Math.ceil(timeLeft);
+    if(sec!==lastTickSec){lastTickSec=sec;if(sec<=5&&sec>0)sfx.tick()}
+    drawTimer();
+    if(timeLeft<=0){timeLeft=0;drawTimer();gameOver("時間切れ！")}
+  },50);
+}
+function stopTimer(){if(timerId)clearInterval(timerId);timerId=null}
+function penalty(el){
+  sfx.bad();combo=0;timeLeft=Math.max(0,timeLeft-1.5);
+  if(el){el.classList.add("shake");setTimeout(()=>el.classList.remove("shake"),380)}
+  toast("-1.5秒！");hud();drawTimer();
+  if(timeLeft<=0)gameOver("時間切れ！");
+}
+function correctMove(el,targetEl,after){
+  if(busy)return;busy=true;
+  combo++;const gain=100+combo*10;score+=gain;sfx.play();
+  movesLeft--;hud();
+  flyTo(el,targetEl,()=>{
+    busy=false;
+    if(movesLeft<=0){sceneClear()}
+    else if(after)after();
+    hud();
+  });
+}
+function sceneClear(){
+  const bonus=Math.round(timeLeft)*20;score+=bonus;clears++;
+  sfx.clear();toast(`クリア！ +${bonus}`);hud();
+  playing=false;stopTimer();
+  setTimeout(nextScene,900);
+}
+function gameOver(reason){
+  if(!playing&&$("overOverlay").classList.contains("hidden")===false)return;
+  playing=false;stopTimer();sfx.bad();
+  if(score>best){best=score;localStorage.setItem("trumpBest",best)}
+  $("overTitle").textContent=reason;
+  $("overStats").innerHTML=`スコア <b>${score}</b> ・ ${clears}回クリア<br>自己ベスト ${best}`;
+  $("nameForm").style.display=score>0?"":"none";
+  $("ranking2").innerHTML="";
+  $("overOverlay").classList.remove("hidden");
+  hud();
+}
+/* ---------- scenes ---------- */
+function setBoard(name,msg){$("sceneName").textContent=name;$("msg").textContent=msg;$("field").innerHTML="";$("hand").innerHTML="";$("action").innerHTML=""}
+function fieldCard(card){const el=cardEl(card);$("field").appendChild(el);return el}
+function handCards(cards,onPick,small){
+  const hand=$("hand");hand.innerHTML="";
+  cards.forEach(c=>hand.appendChild(cardEl(c,{small,onClick:el=>{if(playing&&!busy)onPick(c,el)}})));
+}
+
+/* generic: play a card matching a rule, chain 3 times */
+function chainScene(cfg){
+  return {
+    name:cfg.name,rule:cfg.rule,
+    init(){
+      let field=cfg.start();
+      const render=()=>{
+        setBoard(cfg.name,cfg.msg(field));
+        const fEl=fieldCard(field);
+        if(cfg.extra)cfg.extra(field);
+        const good=cfg.good(field);
+        const cards=shuffle([good,...cfg.decoys(field,good)]);
+        handCards(cards,(c,el)=>{
+          if(cfg.isGood(field,c)){const nf=c;correctMove(el,fEl,()=>{field=nf;render()})}
+          else penalty(el);
+        });
+      };
+      render();
+    }
+  };
+}
+const wrapRank=r=>((r-1+13)%13)+1;
+
+const SCENES=[
+chainScene({
+  name:"スピード",rule:"場のカードと数字が1つ違いのカードを出そう！（AとKもつながるよ）",
+  start:()=>randCard(),
+  msg:f=>`場は ${rankLabel(f.rank)}。±1のカードを出して！`,
+  good:f=>C(pick(SUITS),wrapRank(f.rank+pick([1,-1]))),
+  decoys:(f,g)=>{const out=[];while(out.length<3){const c=randCard();if(Math.abs(wrapRank(c.rank-f.rank))!==1&&wrapRank(c.rank-f.rank)!==12&&c.rank!==f.rank)out.push(c)}return out},
+  isGood:(f,c)=>{const d=Math.abs(c.rank-f.rank);return d===1||d===12}
+}),
+chainScene({
+  name:"ページワン",rule:"場と同じマークか、同じ数字のカードを出そう！8はいつでも出せるよ。",
+  start:()=>{let c=randCard();return c},
+  msg:f=>`場は ${f.suit}${rankLabel(f.rank)}。同じマークか数字を出して！`,
+  good:f=>Math.random()<.5?C(f.suit,1+rnd(13)):C(pick(SUITS),f.rank),
+  decoys:(f,g)=>{const out=[];while(out.length<3){const c=randCard();if(c.suit!==f.suit&&c.rank!==f.rank&&c.rank!==8)out.push(c)}return out},
+  isGood:(f,c)=>c.suit===f.suit||c.rank===f.rank||c.rank===8
+}),
+chainScene({
+  name:"ドローフォー",rule:"場と同じマークか数字を出そう！2を出すと相手が2枚引く。ジョーカーはいつでもOK！",
+  start:()=>randCard(),
+  msg:f=>`場は ${f.suit}${rankLabel(f.rank)}。同じマークか数字を出して！`,
+  extra:()=>{const d=document.createElement("div");d.textContent="相手の手札 🂠🂠🂠";d.style.width="100%";d.style.textAlign="center";$("field").prepend(d)},
+  good:f=>Math.random()<.3?{joker:true}:(Math.random()<.5?C(f.suit,2):C(pick(SUITS),f.rank)),
+  decoys:(f,g)=>{const out=[];while(out.length<3){const c=randCard();if(c.suit!==f.suit&&c.rank!==f.rank)out.push(c)}return out},
+  isGood:(f,c)=>c.joker||c.suit===f.suit||c.rank===f.rank
+}),
+{
+  name:"大富豪",rule:"場より強いカードを出そう！強さは 3<4<…<K<A<2。ペアの場にはペアで！",
+  init(){
+    const str=r=>(r+10)%13; // 3->0 ... 2->12
+    let mode=pick(["single","pair"]);
+    const render=()=>{
+      const fieldRank=3+rnd(8); // 3..10
+      setBoard("大富豪",mode==="single"?`場は ${rankLabel(fieldRank)}。より強い1枚を出して！`:`場は ${rankLabel(fieldRank)} のペア。より強いペアを選んで「出す」！`);
+      const fWrap=document.createElement("div");fWrap.style.display="flex";fWrap.style.gap="6px";
+      fWrap.appendChild(cardEl(C("♠",fieldRank)));
+      if(mode==="pair")fWrap.appendChild(cardEl(C("♥",fieldRank)));
+      $("field").appendChild(fWrap);
+      const stronger=()=>{let r;do{r=1+rnd(13)}while(str(r)<=str(fieldRank));return r};
+      const weaker=()=>{let r;do{r=1+rnd(13)}while(str(r)>=str(fieldRank));return r};
+      if(mode==="single"){
+        const cards=shuffle([C(pick(SUITS),stronger()),C(pick(SUITS),stronger()),C(pick(SUITS),weaker()),C(pick(SUITS),weaker())]);
+        handCards(cards,(c,el)=>{
+          if(str(c.rank)>str(fieldRank))correctMove(el,fWrap,()=>{mode=pick(["single","pair"]);render()});
+          else penalty(el);
+        });
+      }else{
+        const sr=stronger(),wr=weaker();
+        const cards=shuffle([C("♠",sr),C("♥",sr),C("♦",wr),C("♣",wr),C(pick(SUITS),weaker()),C(pick(SUITS),stronger())]);
+        const selected=new Set();
+        const hand=$("hand");hand.innerHTML="";
+        cards.forEach((c,i)=>{
+          const el=cardEl(c,{small:true,onClick:()=>{
+            if(!playing||busy)return;
+            if(selected.has(i)){selected.delete(i);el.classList.remove("selected")}
+            else if(selected.size<2){selected.add(i);el.classList.add("selected");sfx.flip()}
+          }});
+          el.dataset.idx=i;hand.appendChild(el);
+        });
+        const btn=document.createElement("button");btn.textContent="出す！";
+        btn.onclick=()=>{
+          if(!playing||busy)return;
+          const sel=[...selected].map(i=>cards[i]);
+          if(sel.length!==2){toast("2枚選んでね");return}
+          if(sel[0].rank===sel[1].rank&&str(sel[0].rank)>str(fieldRank)){
+            const els=[...hand.children].filter(e=>selected.has(+e.dataset.idx));
+            correctMove(els[0],fWrap,()=>{mode=pick(["single","pair"]);render()});
+            if(els[1])flyTo(els[1],fWrap);
+          }else penalty(btn);
+        };
+        $("action").appendChild(btn);
+      }
+    };
+    render();
+  }
+},
+{
+  name:"ババ抜き",rule:"相手のカードを覚えて、ジョーカーを引かないように3枚引こう！",
+  init(){
+    setBoard("ババ抜き","相手のカードを覚えて！（3秒）");
+    const suits=shuffle(SUITS);
+    const cards=shuffle([{joker:true},C(suits[0],1+rnd(13)),C(suits[1],1+rnd(13)),C(suits[2],1+rnd(13)),C(suits[3],1+rnd(13))]);
+    const alive=cards.map(()=>true);
+    const renderHand=faceDown=>{
+      const hand=$("hand");hand.innerHTML="";
+      cards.forEach((c,i)=>{
+        if(!alive[i]){const sp=document.createElement("div");sp.style.width="64px";hand.appendChild(sp);return}
+        hand.appendChild(cardEl(c,{faceDown,onClick:el=>{
+          if(!faceDown||!playing||busy)return;
+          if(c.joker){el.replaceWith(cardEl(c));gameOver("ジョーカーを引いた！🃏");return}
+          alive[i]=false;
+          correctMove(el,$("field"),()=>{$("msg").textContent="セーフ！あと"+movesLeft+"枚引いて";renderHand(true)});
+        }}));
+      });
+    };
+    $("field").innerHTML='<div style="font-size:44px">😏</div><div style="width:100%;text-align:center">相手の手札</div>';
+    renderHand(false);
+    stopTimer();
+    setTimeout(()=>{if(!playing)return;$("msg").textContent="ジョーカー以外を3枚引いて！";renderHand(true);startTimer()},3000);
+  }
+},
+{
+  name:"神経衰弱",rule:"同じ数字のペアを3組そろえよう！",
+  init(){
+    setBoard("神経衰弱","同じ数字のペアを3組そろえて！");
+    const ranks=shuffle([1,2,3,4,5,6,7,8,9,10,11,12,13]).slice(0,3);
+    const deck=shuffle(ranks.flatMap(r=>[C("♠",r),C("♥",r)]));
+    const done=new Set();let open=[];
+    const render=()=>{
+      const hand=$("hand");hand.innerHTML="";
+      deck.forEach((c,i)=>{
+        const isOpen=open.includes(i)||done.has(i);
+        const el=cardEl(c,{faceDown:!isOpen,onClick:()=>{
+          if(!playing||busy||isOpen)return;
+          sfx.flip();open.push(i);render();
+          if(open.length===2){
+            const[a,b]=open;
+            if(deck[a].rank===deck[b].rank){
+              done.add(a);done.add(b);open=[];
+              combo++;score+=100+combo*10;movesLeft--;sfx.good();hud();
+              toast("ペア！");render();
+              if(movesLeft<=0)sceneClear();
+            }else{
+              busy=true;
+              setTimeout(()=>{open=[];busy=false;penalty(null);render()},650);
+            }
+          }
+        }});
+        if(done.has(i))el.style.opacity=.45;
+        hand.appendChild(el);
+      });
+    };
+    render();
+  }
+},
+{
+  name:"七並べ",rule:"7のとなりに続く数字を置いていこう！",
+  init(){
+    const suit=pick(SUITS);
+    let lo=7,hi=7;
+    const render=()=>{
+      setBoard("七並べ",`${suit}の列を広げて！置けるのは ${lo>1?rankLabel(lo-1):"-"} と ${hi<13?rankLabel(hi+1):"-"}`);
+      const row=document.createElement("div");row.style.display="flex";row.style.gap="4px";row.style.flexWrap="wrap";row.style.justifyContent="center";
+      for(let r=Math.max(1,lo-1);r<=Math.min(13,hi+1);r++){
+        if(r>=lo&&r<=hi)row.appendChild(cardEl(C(suit,r),{small:true}));
+        else{const sp=document.createElement("div");sp.className="card small";sp.style.background="rgba(255,255,255,.18)";sp.style.boxShadow="none";row.appendChild(sp)}
+      }
+      $("field").appendChild(row);
+      const goodRanks=[lo-1,hi+1].filter(r=>r>=1&&r<=13);
+      const good=C(suit,pick(goodRanks));
+      const decoys=[];while(decoys.length<3){const c=randCard();if(!(c.suit===suit&&goodRanks.includes(c.rank)))decoys.push(c)}
+      handCards(shuffle([good,...decoys]),(c,el)=>{
+        if(c.suit===suit&&goodRanks.includes(c.rank)){
+          if(c.rank<lo)lo=c.rank;else hi=c.rank;
+          correctMove(el,row,render);
+        }else penalty(el);
+      },true);
+    };
+    render();
+  }
+},
+{
+  name:"ポーカー",rule:"目標の役になるカードを選ぼう！",
+  init(){
+    const render=()=>{
+      const kind=pick(["pair","flush","straight"]);
+      let hand4,options,goal;
+      if(kind==="pair"){
+        const r=1+rnd(13);let others=shuffle([1,2,3,4,5,6,7,8,9,10,11,12,13].filter(x=>x!==r));
+        hand4=shuffle([C("♠",r),C("♥",others[0]),C("♦",others[1]),C("♣",others[2])]);
+        options=shuffle([C("♦",r),C("♠",others[3]),C("♥",others[4])]);
+        goal="ワンペア";
+        var isGood=c=>c.rank===r;
+      }else if(kind==="flush"){
+        const s=pick(SUITS);const ranks=shuffle([1,2,3,4,5,6,7,8,9,10,11,12,13]);
+        hand4=ranks.slice(0,4).map(r=>C(s,r));
+        const otherSuits=SUITS.filter(x=>x!==s);
+        options=shuffle([C(s,ranks[4]),C(otherSuits[0],ranks[5]),C(otherSuits[1],ranks[6])]);
+        goal="フラッシュ（全部同じマーク）";
+        var isGood=c=>c.suit===s;
+      }else{
+        const base=1+rnd(9); // base..base+3, need base+4 or base-1
+        const s=pick(SUITS);
+        hand4=shuffle([0,1,2,3].map(i=>C(pick(SUITS),base+i)));
+        const need=base+4<=13?base+4:base-1;
+        let decoyRanks=shuffle([1,2,3,4,5,6,7,8,9,10,11,12,13].filter(r=>r!==need&&r!==base-1&&!(r>=base&&r<=base+3)));
+        options=shuffle([C(s,need),C(pick(SUITS),decoyRanks[0]),C(pick(SUITS),decoyRanks[1])]);
+        goal="ストレート（数字が5つ並ぶ）";
+        var isGood=c=>c.rank===need||c.rank===base-1;
+      }
+      setBoard("ポーカー",`目標：${goal} になる1枚を選んで！`);
+      const row=document.createElement("div");row.style.display="flex";row.style.gap="6px";
+      hand4.forEach(c=>row.appendChild(cardEl(c,{small:true})));
+      $("field").appendChild(row);
+      handCards(options,(c,el)=>{
+        if(isGood(c))correctMove(el,row,render);
+        else penalty(el);
+      });
+    };
+    render();
+  }
+}
+];
+
+/* ---------- flow ---------- */
+function nextScene(){
+  let scene;do{scene=pick(SCENES)}while(scene.name===lastType&&SCENES.length>1);
+  lastType=scene.name;
+  timeLimit=Math.max(6,18-clears*0.9);
+  timeLeft=timeLimit;movesLeft=3;busy=false;
+  $("popupName").textContent=scene.name;
+  $("popupRule").textContent=scene.rule;
+  $("popupTime").textContent=`制限時間 ${Math.round(timeLimit)}秒 ・ 3手でクリア`;
+  $("popupOverlay").classList.remove("hidden");
+  setBoard(scene.name,"");drawTimer();hud();
+  $("popupStart").onclick=()=>{
+    $("popupOverlay").classList.add("hidden");
+    playing=true;hud();
+    scene.init();
+    if(scene.name!=="ババ抜き")startTimer();
+    drawTimer();
+  };
+}
+function startRun(){
+  score=0;clears=0;combo=0;lastType="";
+  $("titleOverlay").classList.add("hidden");
+  $("overOverlay").classList.add("hidden");
+  hud();nextScene();
+}
+$("startBtn").onclick=startRun;
+$("retryBtn").onclick=startRun;
+
+/* ---------- ranking (Supabase) ---------- */
+async function fetchRanking(el){
+  try{
+    const res=await fetch(`${SUPA_URL}/rest/v1/scores?game=eq.${GAME_ID}&order=score.desc&limit=10`,{
+      headers:{apikey:SUPA_KEY,Authorization:"Bearer "+SUPA_KEY}
+    });
+    if(!res.ok)throw new Error(res.status);
+    const rows=await res.json();
+    el.innerHTML=rows.length?rows.map((r,i)=>`<div><span>${i+1}. ${escapeHtml(r.name)}</span><span>${r.score}点（${r.clears??0}回）</span></div>`).join(""):"まだ記録がありません。1位になろう！";
+  }catch(e){el.textContent="ランキングを読み込めませんでした";}
+}
+function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+$("submitScore").onclick=async()=>{
+  const name=$("nameInput").value.trim()||"ななし";
+  $("submitScore").disabled=true;
+  try{
+    const res=await fetch(`${SUPA_URL}/rest/v1/scores`,{
+      method:"POST",
+      headers:{apikey:SUPA_KEY,Authorization:"Bearer "+SUPA_KEY,"Content-Type":"application/json",Prefer:"return=minimal"},
+      body:JSON.stringify({game:GAME_ID,name,score,clears})
+    });
+    if(!res.ok)throw new Error(res.status);
+    $("nameForm").style.display="none";
+    await fetchRanking($("ranking2"));
+  }catch(e){toast("登録に失敗しました")}
+  $("submitScore").disabled=false;
+};
+$("titleBest").textContent=best?`自己ベスト ${best}点`:"";
+hud();drawTimer();
+fetchRanking($("ranking"));
+</script>
+</body>
+</html>
