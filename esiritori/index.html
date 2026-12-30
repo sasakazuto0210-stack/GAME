@@ -215,7 +215,7 @@ canvas.board{border:8px solid #fffdf4;outline:1px solid #d8c48c;outline-offset:-
       <li>初心者部屋は当て直し3回まで。<b>上級者部屋は当て直しなし</b>で、1回外すと連鎖は途切れて新しい連鎖が始まります。</li>
       <li>「ん」で終わる言葉は描けません。</li>
       <li>お題（描く言葉）は<b>ひらがな</b>で書いてください。</li>
-      <li>名前の入力が必須です。自分が描いた絵は自分では当てられません（連続投稿もできません）。次の人の番を待ってね。</li>
+      <li>名前の入力が必須です。自分が描いた絵は自分では当てられません（連続投稿もできません）。X等から開いても、同じ名前・同じ端末なら自分の番にはなりません。次の人の番を待ってね。</li>
       <li><b>10連鎖達成</b>した連鎖はギャラリー入り（殿堂入り）！ギャラリーで見られます。</li>
     </ul>
   </div>
@@ -459,15 +459,46 @@ function requireName(){
   el.focus();el.scrollIntoView({behavior:"smooth",block:"center"});
   return false;
 }
-/* 直前に投稿したのが自分かどうか（端末ID＋名前で判定） */
+/* 直前に投稿したのが自分かどうか（端末ID＋名前＋端末の特徴で判定）
+   Xアプリ内ブラウザ等はlocalStorageが別で端末IDが変わるため、
+   名前の表記ゆれ吸収と、画面サイズ等の端末の特徴の一致でも判定する。
+   名前も端末も変えればすり抜けられる（完全には防げない）。 */
+function normName(s){
+  return String(s||"").normalize("NFKC").replace(/[\s　]/g,"").toLowerCase()
+    .replace(/[ァ-ヶ]/g,c=>String.fromCharCode(c.charCodeAt(0)-0x60));
+}
+let _fp=null;
+function deviceFingerprint(){
+  if(_fp)return _fp;
+  try{
+    const c=document.createElement("canvas");c.width=220;c.height=60;
+    const x=c.getContext("2d");
+    x.fillStyle="#f60";x.fillRect(10,10,60,30);
+    x.font="18px sans-serif";x.fillStyle="#069";x.fillText("絵しりとり🎨",20,35);
+    x.beginPath();x.arc(180,30,18,0,7);x.fillStyle="rgba(0,128,0,.6)";x.fill();
+    const sw=Math.min(screen.width,screen.height),sh=Math.max(screen.width,screen.height);
+    const parts=[sw+"x"+sh,window.devicePixelRatio||1,screen.colorDepth||"",
+      Intl.DateTimeFormat().resolvedOptions().timeZone||"",
+      navigator.language||"",navigator.platform||"",
+      navigator.hardwareConcurrency||"",navigator.maxTouchPoints||"",
+      navigator.deviceMemory||"",c.toDataURL()];
+    let h1=0x811c9dc5,h2=0x01000193;const s=parts.join("|");
+    for(let i=0;i<s.length;i++){h1^=s.charCodeAt(i);h1=Math.imul(h1,0x01000193);
+      h2=Math.imul(h2^s.charCodeAt(i),0x85ebca6b);}
+    _fp="f"+(h1>>>0).toString(36)+(h2>>>0).toString(36);
+  }catch(e){_fp="";}
+  return _fp;
+}
 function liveDrawings(chain){return chain?chain.drawings.filter(d=>!d.deleted):[];}
 function lastDrawing(){const l=liveDrawings(activeChain);return l[l.length-1]||null;}
 function isSelfLast(){
   const last=lastDrawing();
   if(!last)return false;
   if(last.d&&last.d===deviceId)return true;
-  const n=myName();
-  return !!(n&&last.a&&String(last.a).trim()===n);
+  const n=normName(myName());
+  if(n&&last.a&&normName(last.a)===n)return true;
+  const fp=deviceFingerprint();
+  return !!(fp&&last.f&&last.f===fp);
 }
 
 function toast(t){const el=$("toast");el.textContent=t;el.classList.add("show");setTimeout(()=>el.classList.remove("show"),2600);}
@@ -832,7 +863,7 @@ async function postDrawing(){
     const chainId=isNewChain?("c"+Date.now().toString(36)+Math.random().toString(36).slice(2,7)):activeChain.entries[0].c;
     const pos=chainLen()+1;
     const author=myName();
-    await sbInsert(ROOMS[room].game,{v:1,c:chainId,w:word,a:author,d:deviceId,s:compact},pos);
+    await sbInsert(ROOMS[room].game,{v:1,c:chainId,w:word,a:author,d:deviceId,f:deviceFingerprint(),s:compact},pos);
     setPhase("phaseResult");
     celebrateChain(pos,pos>=10?"🏆 "+pos+"連鎖達成！":pos===5?"🔥 5連鎖！<br>あと5で殿堂入り":"🔗 "+pos+"連鎖！");
     lastShare={room:room,chainId:chainId,word:word,pos:pos};
