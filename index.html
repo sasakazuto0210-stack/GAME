@@ -11,66 +11,184 @@
 <meta property="og:url" content="https://katenaiothello.vercel.app/">
 <meta name="twitter:card" content="summary">
 <style>
+:root{
+  --ink:#2e2013; --ink-soft:#6f5a41; --ink-faint:#a68b6a;
+  --paper:#faf5ec; --card:#fffdf8; --line:#ead9bd;
+  --gold:#c07f2e; --gold-soft:#f3e3c3;
+  --shadow:0 1px 2px rgba(90,58,20,.05),0 10px 30px -12px rgba(90,58,20,.22);
+  --shadow-hover:0 2px 4px rgba(90,58,20,.06),0 22px 44px -16px rgba(90,58,20,.34);
+}
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
-body{font-family:"Hiragino Maru Gothic ProN","Hiragino Sans","Noto Sans JP",sans-serif;
- background:linear-gradient(160deg,#fff6e5 0%,#ffe9c9 45%,#ffd9a8 100%);
- color:#4a2f14;min-height:100vh;padding:28px 16px 40px}
-.wrap{max-width:560px;margin:0 auto}
-header{text-align:center;margin-bottom:26px}
-.croissant{font-size:76px;line-height:1;display:inline-block;animation:bob 2.4s ease-in-out infinite;
- filter:drop-shadow(0 6px 8px rgba(160,90,20,.35))}
-@keyframes bob{0%,100%{transform:translateY(0) rotate(-3deg)}50%{transform:translateY(-8px) rotate(3deg)}}
-h1{font-size:30px;font-weight:900;letter-spacing:.02em;margin:10px 0 6px;color:#6b3d10}
-.sub{font-size:14px;color:#8a5a24;line-height:1.6}
-.badges{margin-top:12px;display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
-.badges span{background:#fff;border:2px solid #f0b35e;color:#a35c08;font-size:12px;font-weight:700;
- padding:4px 12px;border-radius:999px}
-.games{display:flex;flex-direction:column;gap:16px}
-.card{display:block;text-decoration:none;color:#fff;border-radius:20px;padding:20px 20px 18px;
- box-shadow:0 8px 20px rgba(90,50,10,.25);transition:transform .12s ease,box-shadow .12s ease;
- position:relative;overflow:hidden}
-.card:active{transform:scale(.98)}
-@media(hover:hover){.card:hover{transform:translateY(-3px);box-shadow:0 12px 26px rgba(90,50,10,.32)}}
-.card .emoji{font-size:40px;line-height:1}
-.card h2{font-size:21px;font-weight:900;margin:8px 0 6px;text-shadow:0 2px 4px rgba(0,0,0,.25)}
-.card p{font-size:13.5px;line-height:1.65;opacity:.95}
-.card .play{display:inline-block;margin-top:12px;background:rgba(255,255,255,.95);color:#333;
- font-weight:900;font-size:14px;padding:8px 20px;border-radius:999px}
-.othello{background:linear-gradient(140deg,#0b5d3b,#083d27 70%)}
-.zuru{background:linear-gradient(140deg,#b91c1c,#6d0d0d 70%)}
-.puzzle{background:linear-gradient(140deg,#ff2e88,#7b2ff7 55%,#00b3ff)}
-.esiritori{background:linear-gradient(140deg,#ff9a3d,#ff6b9d)}
-footer{text-align:center;margin-top:30px;font-size:12.5px;color:#9a6a30;line-height:1.8}
-.counter{margin-top:14px;display:inline-block;background:#6b3d10;color:#ffe9c9;font-size:13px;
- font-weight:700;padding:6px 16px;border-radius:999px;box-shadow:0 3px 8px rgba(107,61,16,.3)}
-.counter b{font-size:16px;color:#fff}
-.news{background:rgba(255,255,255,.75);border:2px solid #f0b35e;border-radius:20px;
- padding:16px 18px 12px;margin-bottom:20px;box-shadow:0 6px 16px rgba(90,50,10,.15)}
-.news h2{font-size:16px;font-weight:900;color:#6b3d10;margin-bottom:10px}
+html{scroll-behavior:smooth}
+body{
+  font-family:"Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif;
+  color:var(--ink);min-height:100vh;padding:56px 20px 48px;
+  background:
+    radial-gradient(900px 480px at 50% -160px,rgba(255,214,150,.55),transparent 70%),
+    radial-gradient(700px 420px at 110% 30%,rgba(255,190,170,.28),transparent 70%),
+    radial-gradient(700px 460px at -10% 75%,rgba(190,220,190,.25),transparent 70%),
+    var(--paper);
+  -webkit-font-smoothing:antialiased;
+}
+.wrap{max-width:600px;margin:0 auto}
+
+/* ---------- header ---------- */
+header{text-align:center;margin-bottom:38px;animation:rise .7s cubic-bezier(.2,.7,.2,1) both}
+.mark{
+  width:92px;height:92px;margin:0 auto 20px;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;font-size:52px;line-height:1;
+  background:radial-gradient(circle at 32% 28%,#fffdf6,#fbeed3 72%);
+  border:1px solid var(--line);
+  box-shadow:inset 0 1px 0 #fff,var(--shadow);
+}
+.mark span{display:inline-block;animation:bob 3.2s ease-in-out infinite;filter:drop-shadow(0 5px 7px rgba(160,90,20,.30))}
+@keyframes bob{0%,100%{transform:translateY(0) rotate(-3deg)}50%{transform:translateY(-6px) rotate(3deg)}}
+.eyebrow{font-size:11px;font-weight:700;letter-spacing:.42em;text-indent:.42em;color:var(--gold);text-transform:uppercase}
+h1{
+  font-family:"Hiragino Mincho ProN","Yu Mincho","Noto Serif JP",serif;
+  font-size:clamp(28px,7.4vw,36px);font-weight:700;letter-spacing:.06em;line-height:1.35;margin:12px 0 12px;
+}
+.rule{display:flex;align-items:center;gap:12px;justify-content:center;margin:0 auto 16px;max-width:280px}
+.rule::before,.rule::after{content:"";height:1px;flex:1;background:linear-gradient(90deg,transparent,var(--gold-soft))}
+.rule::after{background:linear-gradient(90deg,var(--gold-soft),transparent)}
+.rule i{width:6px;height:6px;border-radius:50%;background:var(--gold);opacity:.75}
+.sub{font-size:14px;color:var(--ink-soft);line-height:1.9;letter-spacing:.03em}
+.badges{margin-top:18px;display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.badges span{
+  font-size:11.5px;font-weight:700;letter-spacing:.08em;color:var(--gold);
+  border:1px solid var(--gold-soft);background:rgba(255,253,248,.75);
+  padding:5px 14px;border-radius:999px;
+}
+.counter{
+  margin-top:18px;display:inline-flex;align-items:baseline;gap:6px;
+  font-size:12.5px;letter-spacing:.06em;color:var(--ink-soft);
+}
+.counter b{font-family:Georgia,"Times New Roman",serif;font-size:21px;font-weight:700;color:var(--ink);letter-spacing:.02em}
+
+/* ---------- section label ---------- */
+.label{
+  display:flex;align-items:center;gap:12px;margin:34px 2px 16px;
+  font-size:11px;font-weight:700;letter-spacing:.34em;color:var(--ink-faint);text-transform:uppercase;
+}
+.label::after{content:"";height:1px;flex:1;background:var(--line)}
+
+/* ---------- news ---------- */
+.news{
+  background:rgba(255,253,248,.82);border:1px solid var(--line);border-radius:22px;
+  padding:8px 22px;box-shadow:var(--shadow);backdrop-filter:blur(6px);
+  animation:rise .7s .08s cubic-bezier(.2,.7,.2,1) both;
+}
 .news ul{list-style:none}
-.news li{font-size:13px;line-height:1.6;color:#5a3a16;padding:7px 0;border-top:1px dashed #e8c48a;
- display:flex;gap:10px}
-.news li:first-child{border-top:none;padding-top:2px}
-.news .date{flex:none;font-weight:700;color:#a35c08;font-size:12px;padding-top:2px}
-.news a{color:#b91c1c;font-weight:700;text-decoration:none}
-.xlink{display:inline-block;margin-top:10px;background:#000;color:#fff;text-decoration:none;
- font-weight:900;font-size:13.5px;padding:9px 20px;border-radius:999px;
- box-shadow:0 4px 10px rgba(0,0,0,.3);transition:transform .12s ease}
+.news li{
+  display:flex;gap:16px;align-items:baseline;
+  font-size:13.5px;line-height:1.75;color:#4c3a24;padding:13px 0;
+  border-top:1px solid #f2e6cf;
+}
+.news li:first-child{border-top:none}
+.news .date{
+  flex:none;font-family:Georgia,"Times New Roman",serif;font-size:12.5px;font-weight:700;
+  color:var(--gold);letter-spacing:.06em;min-width:38px;
+}
+.news a{color:inherit;font-weight:700;text-decoration:none;border-bottom:1px solid var(--gold-soft);transition:border-color .15s,color .15s}
+.news a:hover{color:var(--gold);border-color:var(--gold)}
+
+/* ---------- game cards ---------- */
+.games{display:flex;flex-direction:column;gap:16px}
+.card{
+  --accent:#888;--tint:#f4f4f4;
+  display:flex;gap:18px;align-items:center;text-decoration:none;color:var(--ink);
+  background:var(--card);border:1px solid var(--line);border-radius:24px;
+  padding:22px;box-shadow:var(--shadow);position:relative;overflow:hidden;
+  transition:transform .22s cubic-bezier(.2,.7,.2,1),box-shadow .22s ease,border-color .22s ease;
+  animation:rise .7s cubic-bezier(.2,.7,.2,1) both;
+}
+.card::before{
+  content:"";position:absolute;inset:0 auto 0 0;width:4px;background:var(--accent);
+  opacity:.9;
+}
+.card::after{
+  content:"";position:absolute;inset:0;pointer-events:none;
+  background:linear-gradient(115deg,transparent 30%,rgba(255,255,255,.55) 48%,transparent 62%);
+  transform:translateX(-120%);transition:transform .8s ease;
+}
+.card:active{transform:scale(.985)}
+@media(hover:hover){
+  .card:hover{transform:translateY(-4px);box-shadow:var(--shadow-hover);border-color:#e2c892}
+  .card:hover::after{transform:translateX(120%)}
+  .card:hover .arrow{transform:translateX(4px);background:var(--accent);color:#fff}
+  .card:hover .tile{transform:rotate(-4deg) scale(1.05)}
+}
+.games .card:nth-child(1){animation-delay:.14s}
+.games .card:nth-child(2){animation-delay:.22s}
+.games .card:nth-child(3){animation-delay:.30s}
+.games .card:nth-child(4){animation-delay:.38s}
+.tile{
+  flex:none;width:76px;height:76px;border-radius:20px;
+  display:flex;align-items:center;justify-content:center;
+  font-size:31px;line-height:1;letter-spacing:-.12em;text-indent:-.06em;
+  background:var(--tint);border:1px solid rgba(0,0,0,.04);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.8);
+  transition:transform .25s cubic-bezier(.2,.7,.2,1);
+}
+.body{flex:1;min-width:0}
+.genre{font-size:10.5px;font-weight:700;letter-spacing:.26em;color:var(--accent);text-transform:uppercase}
+.card h2{font-size:18.5px;font-weight:800;letter-spacing:.02em;line-height:1.45;margin:5px 0 6px}
+.card p{font-size:13px;line-height:1.75;color:var(--ink-soft)}
+.arrow{
+  flex:none;width:38px;height:38px;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;
+  border:1px solid var(--line);color:var(--ink-faint);font-size:16px;
+  transition:transform .22s ease,background .22s ease,color .22s ease;
+}
+.othello{--accent:#0b6b43;--tint:linear-gradient(145deg,#e3f2e7,#c9e6d3)}
+.zuru{--accent:#b4232a;--tint:linear-gradient(145deg,#fbe7e4,#f6cfc9)}
+.puzzle{--accent:#c62b8f;--tint:linear-gradient(145deg,#fde4f3,#e6dcfb)}
+.esiritori{--accent:#e06a1e;--tint:linear-gradient(145deg,#fdeeda,#fbdcc4)}
+
+/* ---------- footer ---------- */
+footer{text-align:center;margin-top:44px;animation:rise .7s .46s cubic-bezier(.2,.7,.2,1) both}
+footer .who{font-family:"Hiragino Mincho ProN","Yu Mincho","Noto Serif JP",serif;font-size:15px;letter-spacing:.08em}
+footer .note{margin-top:8px;font-size:12.5px;color:var(--ink-faint);line-height:1.9;letter-spacing:.04em}
+.xlink{
+  display:inline-flex;align-items:center;gap:9px;margin-top:20px;
+  background:#171310;color:#fff;text-decoration:none;
+  font-size:13.5px;font-weight:700;letter-spacing:.04em;
+  padding:12px 26px;border-radius:999px;
+  box-shadow:0 10px 24px -10px rgba(23,19,16,.55);
+  transition:transform .18s ease,box-shadow .18s ease;
+}
 .xlink:active{transform:scale(.97)}
+@media(hover:hover){.xlink:hover{transform:translateY(-2px);box-shadow:0 16px 30px -12px rgba(23,19,16,.6)}}
+.copy{margin-top:30px;font-size:10.5px;letter-spacing:.3em;text-indent:.3em;color:#c4ab84;text-transform:uppercase}
+
+@keyframes rise{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:translateY(0)}}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important}
+}
+@media (max-width:420px){
+  body{padding:42px 16px 40px}
+  .card{gap:14px;padding:18px}
+  .tile{width:62px;height:62px;border-radius:17px;font-size:25px}
+  .card h2{font-size:17px}
+  .arrow{display:none}
+  .news{padding:6px 18px}
+}
 </style>
 </head>
 <body>
 <div class="wrap">
 <header>
-  <div class="croissant">🥐</div>
-  <h1>まっくすのゲーム置き場</h1>
+  <div class="mark"><span>🥐</span></div>
+  <p class="eyebrow">Max's Game Collection</p>
+  <h1>まっくすの<br>ゲーム置き場</h1>
+  <div class="rule"><i></i></div>
   <p class="sub">AIで作ったブラウザゲームを置いてます。<br>タップするだけ、すぐ遊べます。</p>
   <div class="badges"><span>完全無料</span><span>登録不要</span><span>スマホOK</span></div>
   <div><span class="counter" id="visitorCounter">👀 訪問者 <b>…</b> 人</span></div>
 </header>
 
+<p class="label">News</p>
 <section class="news">
-  <h2>📢 新着・更新のお知らせ</h2>
   <ul>
     <li><span class="date">12/30</span><span>ゲーム置き場がオープン！4つのゲームをまとめました🥐</span></li>
     <li><span class="date">12/30</span><span>新作<a href="./zuru-cpu/">「ズルされても勝つオセロ」</a>公開！CPUがズルしてきます😈</span></li>
@@ -79,40 +197,54 @@ footer{text-align:center;margin-top:30px;font-size:12.5px;color:#9a6a30;line-hei
   </ul>
 </section>
 
+<p class="label">Games</p>
 <main class="games">
   <a class="card othello" href="./othello/">
-    <div class="emoji">🤫⚫⚪</div>
-    <h2>ズルしても勝てないオセロ</h2>
-    <p>相手の番を飛ばすズルが3回使えるのに、最強CPUとランキング上位には勝てない。勝った時の石数が多いほど上位！</p>
-    <span class="play">▶ 遊ぶ</span>
+    <div class="tile">🤫⚫</div>
+    <div class="body">
+      <p class="genre">Othello</p>
+      <h2>ズルしても勝てないオセロ</h2>
+      <p>相手の番を飛ばすズルが3回使えるのに、最強CPUとランキング上位には勝てない。勝った時の石数が多いほど上位！</p>
+    </div>
+    <span class="arrow">→</span>
   </a>
 
   <a class="card zuru" href="./zuru-cpu/">
-    <div class="emoji">😈⚪⚫</div>
-    <h2>ズルされても勝つオセロ</h2>
-    <p>今度はCPUがズルしてくる！初級・中級・上級、そして隠れモード「詐欺師」。ズルされても、頑張れば勝てる。</p>
-    <span class="play">▶ 遊ぶ</span>
+    <div class="tile">😈⚪</div>
+    <div class="body">
+      <p class="genre">Othello</p>
+      <h2>ズルされても勝つオセロ</h2>
+      <p>今度はCPUがズルしてくる！初級・中級・上級、そして隠れモード「詐欺師」。ズルされても、頑張れば勝てる。</p>
+    </div>
+    <span class="arrow">→</span>
   </a>
 
   <a class="card puzzle" href="./puzzle/">
-    <div class="emoji">🌈💥🎰</div>
-    <h2>ドパガキ爆裂パズル！！令和８年度版最新版</h2>
-    <p>60秒で脳汁ドバドバ！10種類のミニパズルを即答して、過剰演出とボイスで盛り上がるスコアアタック。</p>
-    <span class="play">▶ 遊ぶ</span>
+    <div class="tile">🌈💥</div>
+    <div class="body">
+      <p class="genre">Puzzle</p>
+      <h2>ドパガキ爆裂パズル！！令和８年度版最新版</h2>
+      <p>60秒で脳汁ドバドバ！10種類のミニパズルを即答して、過剰演出とボイスで盛り上がるスコアアタック。</p>
+    </div>
+    <span class="arrow">→</span>
   </a>
 
   <a class="card esiritori" href="./esiritori/">
-    <div class="emoji">🎨✏️🔗</div>
-    <h2>10連チャン！絵しりとりゲーム</h2>
-    <p>前の人の絵を当てて、しりとりで絵を繋げよう。初心者部屋と上級者部屋、10連鎖でギャラリー入り！</p>
-    <span class="play">▶ 遊ぶ</span>
+    <div class="tile">🎨✏️</div>
+    <div class="body">
+      <p class="genre">Drawing</p>
+      <h2>10連チャン！絵しりとりゲーム</h2>
+      <p>前の人の絵を当てて、しりとりで絵を繋げよう。初心者部屋と上級者部屋、10連鎖でギャラリー入り！</p>
+    </div>
+    <span class="arrow">→</span>
   </a>
 </main>
 
 <footer>
-  作った人：まっくす 🥐<br>
-  感想・記録自慢、大歓迎です！<br>
+  <p class="who">作った人：まっくす 🥐</p>
+  <p class="note">感想・記録自慢、大歓迎です！</p>
   <a class="xlink" href="https://x.com/O2j8W" target="_blank" rel="noopener">𝕏 @O2j8W をフォロー</a>
+  <p class="copy">Baked with AI</p>
 </footer>
 </div>
 <script>
