@@ -1158,8 +1158,11 @@ async function recordStats(win,draw,mine){
   loadStats();
 }
 async function loadRank(el,selDiff){
-  const sel=selDiff||DIFF_CODE[diffKey]||1;
-  const tabs='<div class="rankTabs">'+[1,2,3,4].map(d=>
+  // 詐欺師タブは詐欺師に挑戦した人だけ表示する（集計と同じ条件）
+  const diffs=scammerChallenged()?[1,2,3,4]:[1,2,3];
+  let sel=selDiff||DIFF_CODE[diffKey]||1;
+  if(!diffs.includes(sel))sel=3;
+  const tabs='<div class="rankTabs">'+diffs.map(d=>
     '<button type="button" class="rankTab'+(d===4?' scammer':'')+(d===sel?' sel':'')+'" data-diff="'+d+'">'+CODE_DIFF[d]+'</button>').join("")+'</div>';
   el.innerHTML=tabs+"<p>ランキング読み込み中…</p>";
   el.querySelectorAll('.rankTab').forEach(b=>b.onclick=()=>loadRank(el,+b.dataset.diff));
