@@ -142,6 +142,7 @@ td,th{padding:6px;border-bottom:1px solid #eee;text-align:left}
         <li>勝っても負けても、最後の自分の石数を登録できます</li>
         <li>勝敗も一緒に表示されます</li>
         <li>石数が多いほど上位。同点なら勝った人が上です</li>
+        <li>同じ人は名前を変えても、一番良い記録だけ表示されます</li>
       </ul>
     </div>
   </div>
@@ -160,6 +161,7 @@ td,th{padding:6px;border-bottom:1px solid #eee;text-align:left}
     <p>・ランキングは難易度（レベル）ごとに分かれています。</p>
     <p>・勝っても負けても、決着したら最後の自分の石数をランキングに登録できます。勝敗も一緒に表示されます。</p>
     <p>・石数が多いほど上位で、同点なら勝った人が上になります。</p>
+    <p>・同じ人は名前を変えても、各レベルで一番良い記録だけが表示されます。</p>
     <p>・上級に勝つと、隠しモードが解放されるらしい…？</p>
     <button class="primary" onclick="document.getElementById('howtoBox').classList.add('hidden')" style="width:100%">閉じる</button>
   </div>
@@ -208,6 +210,25 @@ let lastFinal=null;
 // clears列の符号化: 旧データ 1〜4 = 難易度のみ（勝ちのみ登録可能だったので勝ち扱い）
 // 新データ = 難易度×10＋結果（1:勝ち 2:引き分け 3:負け）
 function decodeClears(c){c=+c||0;if(c>=10)return{diff:Math.floor(c/10),result:c%10};return{diff:c,result:1}}
+// ランキング重複排除: 端末ごとのIDをlocalStorageに保存し、name列に「表示名§端末ID」で記録する。
+// 名前を変えても同じ端末なら同一人物として扱い、各レベルで一番良い記録だけ表示する。
+// 旧データ（IDなし）は名前で重複排除する。
+function deviceId(){
+  let id=localStorage.getItem('zuru_cpu_device_id');
+  if(!id){
+    const a=new Uint8Array(9);
+    if(window.crypto&&crypto.getRandomValues)crypto.getRandomValues(a);
+    else for(let i=0;i<a.length;i++)a[i]=Math.floor(Math.random()*256);
+    id="";a.forEach(b=>id+=b.toString(36).padStart(2,"0"));
+    localStorage.setItem('zuru_cpu_device_id',id);
+  }
+  return id;
+}
+function parseRankName(n){
+  const s=String(n||""),i=s.lastIndexOf("§");
+  if(i>0)return{name:s.slice(0,i),device:s.slice(i+1)};
+  return{name:s,device:null};
+}
 const DIFF_DESC={
   easy:"初級：CPUは弱め。ズルは1回だけ",
   medium:"中級：CPUはそこそこ。ズルは2回まで",
@@ -1019,15 +1040,25 @@ async function loadRank(el,selDiff){
   try{
     // 旧データ(clears=難易度)と新データ(clears=難易度×10+結果)の両方を取得
     const codes=[sel,sel*10+1,sel*10+2,sel*10+3].join(",");
-    const res=await fetch(SB+"/rest/v1/scores?game=eq.zuru-cpu&clears=in.("+codes+")&select=name,score,clears&order=score.desc&limit=100",{headers:{apikey:KEY,Authorization:"Bearer "+KEY}});
+    const res=await fetch(SB+"/rest/v1/scores?game=eq.zuru-cpu&clears=in.("+codes+")&select=name,score,clears&order=score.desc&limit=1000",{headers:{apikey:KEY,Authorization:"Bearer "+KEY}});
     const data=await res.json();
     if(!Array.isArray(data)||!data.length){el.innerHTML=tabs+"<p>"+CODE_DIFF[sel]+"の記録はまだありません。1位になろう！</p>";
       el.querySelectorAll('.rankTab').forEach(b=>b.onclick=()=>loadRank(el,+b.dataset.diff));return}
-    const rows=data.map(d=>({name:d.name,score:+d.score||0,result:decodeClears(d.clears).result}));
+    const rows=data.map(d=>{const p=parseRankName(d.name);return{name:p.name,device:p.device,score:+d.score||0,result:decodeClears(d.clears).result}});
     // 石数降順、同点なら勝ち＞引き分け＞負け
     rows.sort((a,b)=>b.score-a.score||a.result-b.result);
+    // 同じ人（同じ端末ID、または同じ名前）は一番良い記録だけ表示する
+    const seenName=new Set(),seenDevice=new Set(),uniq=[];
+    for(const r of rows){
+      if(seenName.has(r.name))continue;
+      if(r.device&&seenDevice.has(r.device))continue;
+      seenName.add(r.name);
+      if(r.device)seenDevice.add(r.device);
+      uniq.push(r);
+      if(uniq.length>=10)break;
+    }
     el.innerHTML=tabs+"<table><tr><th>#</th><th>なまえ</th><th>石</th><th>勝敗</th></tr>"+
-      rows.slice(0,10).map((d,i)=>"<tr><td>"+(i+1)+"</td><td>"+escapeHtml(d.name)+"</td><td>"+d.score+"</td><td class=\""+(d.result===1?"resultWin":d.result===2?"resultDraw":"resultLose")+"\">"+(RESULT_LABEL[d.result]||"-")+"</td></tr>").join("")+"</table>";
+      uniq.map((d,i)=>"<tr><td>"+(i+1)+"</td><td>"+escapeHtml(d.name)+"</td><td>"+d.score+"</td><td class=\""+(d.result===1?"resultWin":d.result===2?"resultDraw":"resultLose")+"\">"+(RESULT_LABEL[d.result]||"-")+"</td></tr>").join("")+"</table>";
     el.querySelectorAll('.rankTab').forEach(b=>b.onclick=()=>loadRank(el,+b.dataset.diff));
   }catch(e){el.innerHTML=tabs+"<p>ランキングを読み込めませんでした</p>";
     el.querySelectorAll('.rankTab').forEach(b=>b.onclick=()=>loadRank(el,+b.dataset.diff))}
@@ -1057,7 +1088,8 @@ document.getElementById('howto').onclick=()=>document.getElementById('howtoBox')
 document.getElementById('rankBtn').onclick=()=>{document.getElementById('rankBox').classList.remove('hidden');loadRank(document.getElementById('rankList2'))};
 document.getElementById('start').onclick=()=>{document.getElementById('title').classList.add('hidden');beep(660,.1);unlockVoice();if(bgmOn)startBgm();gameStarted=true;init()};
 document.getElementById('submit').onclick=async()=>{
-  const name=(document.getElementById('name').value.trim()||"名無し").slice(0,12);
+  const dispName=document.getElementById('name').value.trim().replace(/§/g,"").slice(0,12)||"名無し";
+  const name=dispName+"§"+deviceId();
   const btn=document.getElementById('submit');btn.disabled=true;btn.textContent="登録中…";
   try{
     const res=await fetch(SB+"/rest/v1/scores",{method:"POST",headers:{apikey:KEY,Authorization:"Bearer "+KEY,"Content-Type":"application/json",Prefer:"return=minimal"},body:JSON.stringify({game:"zuru-cpu",name,score:lastFinal?lastFinal.mine:count(playerColor),clears:(DIFF_CODE[lastFinal?lastFinal.diff:diffKey]||1)*10+(lastFinal?lastFinal.result:1)})});
