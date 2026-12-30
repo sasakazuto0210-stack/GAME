@@ -71,6 +71,7 @@ td,th{padding:6px;border-bottom:1px solid #eee;text-align:left}
 .titleRules{margin:22px auto 0;max-width:360px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.16);border-radius:14px;padding:12px 16px;text-align:left;font-size:13px;line-height:1.7;color:rgba(255,255,255,.92)}
 .titleRules b{color:#facc15}
 .titleRules ul{margin:2px 0 0;padding-left:18px}
+.statsLine{margin:16px auto 0;max-width:360px;background:rgba(250,204,21,.14);border:1px solid rgba(250,204,21,.45);border-radius:999px;padding:8px 14px;text-align:center;font-size:14px;font-weight:800;color:#fde68a}
 
 /* ---- ズル演出（1回目:稲妻 / 2回目:炎 / 3回目:時止め→虹爆発） ---- */
 #cheatFx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:30}
@@ -110,6 +111,7 @@ td,th{padding:6px;border-bottom:1px solid #eee;text-align:left}
   <div class="titleWrap">
     <div class="gameTitle"><span class="materialize">ズルしても</span><br>勝てない<br><span class="accent">オセロ</span></div>
     <button id="start">▶ スタート！</button>
+    <div class="statsLine" id="titleStats">挑戦者数を集計中…</div>
     <div class="titleRules">
       <b>🤫 ズルのルール</b>
       <ul>
@@ -145,6 +147,7 @@ td,th{padding:6px;border-bottom:1px solid #eee;text-align:left}
     <p id="endBadge" style="text-align:center;font-weight:900;font-size:19px;color:#b45309;margin:6px 0"></p>
     <p id="endText" style="text-align:center"></p>
     <p id="endBlame" style="text-align:center;font-weight:700;color:#7c2d12;background:#fff7ed;border:1px solid #fed7aa;border-radius:10px;padding:8px 10px"></p>
+    <p id="endStats" style="text-align:center;font-weight:800;color:#14532d;background:#dcfce7;border-radius:999px;padding:8px 10px"></p>
     <div id="entry">
       <input id="name" maxlength="12" placeholder="なまえ">
       <button class="primary" id="submit" style="width:100%">ランキングに登録</button>
@@ -925,8 +928,41 @@ function checkEnd(force){
     if(mine>prev)localStorage.setItem('othello_best',mine);
   }
   loadRank(document.getElementById('rankList'));
+  recordStats(win,draw,mine);
   setTimeout(()=>document.getElementById('endBox').classList.remove('hidden'),600);
   return true;
+}
+
+// ---- 挑戦者数・勝率の集計（既存scores表に game='othello_stats' で1対局1行記録）----
+async function fetchStatsCount(extra){
+  try{
+    const res=await fetch(SB+"/rest/v1/scores?game=eq.othello_stats&select=id&limit=1"+(extra||""),
+      {headers:{apikey:KEY,Authorization:"Bearer "+KEY,Prefer:"count=exact"}});
+    const cr=res.headers.get('content-range');
+    if(cr&&cr.includes('/')){const n=parseInt(cr.split('/')[1],10);if(!isNaN(n))return n}
+    const data=await res.json();
+    return Array.isArray(data)?data.length:null;
+  }catch(e){return null}
+}
+async function loadStats(){
+  const total=await fetchStatsCount("");
+  const wins=await fetchStatsCount("&name=eq.win");
+  let text;
+  if(total===null||wins===null)text="挑戦者数を集計できませんでした";
+  else if(total===0)text="まだ挑戦者はいません。最初の1人になろう！";
+  else text="これまでの挑戦 "+total+"人（対局）／勝てたのは "+wins+"人（"+(Math.round(wins/total*1000)/10)+"%）";
+  for(const id of ['titleStats','endStats']){
+    const el=document.getElementById(id);
+    if(el)el.textContent=text;
+  }
+}
+async function recordStats(win,draw,mine){
+  try{
+    await fetch(SB+"/rest/v1/scores",{method:"POST",
+      headers:{apikey:KEY,Authorization:"Bearer "+KEY,"Content-Type":"application/json",Prefer:"return=minimal"},
+      body:JSON.stringify({game:"othello_stats",name:win?"win":draw?"draw":"lose",score:mine,clears:cheatUsed})});
+  }catch(e){}
+  loadStats();
 }
 async function loadRank(el){
   el.innerHTML="ランキング読み込み中…";
@@ -973,6 +1009,7 @@ document.getElementById('submit').onclick=async()=>{
   }catch(e){btn.disabled=false;btn.textContent="失敗…もう一度押して"}
 };
 init();
+loadStats();
 </script>
 </body>
 </html>
