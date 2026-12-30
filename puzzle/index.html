@@ -284,6 +284,7 @@ body.slowmo #boardWrap{filter:saturate(.35) brightness(.72);transform:scale(.985
 .adSubBtn:active{transform:scale(.95) translateY(3px)}
 #howtoBtn{background:linear-gradient(180deg,#81d4fa,#039be5 55%,#01579b);box-shadow:0 6px 0 #002f4d,0 0 24px rgba(3,155,229,.85),inset 0 2px 3px #fff}
 #rankingBtn{background:linear-gradient(180deg,#ea80fc,#aa00ff 55%,#4a148c);box-shadow:0 6px 0 #26004d,0 0 24px rgba(170,0,255,.85),inset 0 2px 3px #fff}
+#titleBtn{background:linear-gradient(180deg,#69f0ae,#00c853 55%,#00695c);box-shadow:0 6px 0 #003d33,0 0 24px rgba(0,200,83,.85),inset 0 2px 3px #fff}
 .adPanel{animation:cardIn .3s cubic-bezier(.2,1.5,.4,1)}
 .adReview{text-align:left;font-size:13.5px;font-weight:700;line-height:1.65;border-radius:16px;padding:10px 14px;margin:12px 0 4px;
   background:linear-gradient(165deg,rgba(255,255,255,.96),rgba(255,248,225,.92));color:#4e342e;box-shadow:0 6px 16px rgba(0,0,0,.4),inset 0 1px 0 #fff}
@@ -375,6 +376,7 @@ body.slowmo #boardWrap{filter:saturate(.35) brightness(.72);transform:scale(.985
       <button class="bigBtn" id="submitScore">🏆 ランキング登録</button>
     </div>
     <button class="bigBtn" id="retryBtn">🔁 もう一回！</button>
+    <div class="adBtnRow"><button class="adSubBtn" id="titleBtn">🏠 タイトルに戻る</button></div>
     <div class="rankTitle">🏆 ランキング</div>
     <div id="ranking2">読み込み中…</div>
   </div>
@@ -544,7 +546,7 @@ const GENERATORS=[
    return{prompt:"一番大きいかたまりを爆破！",cols:cols,cells:cells};
  }},
 {/*2 3つ並べ*/
- name:"🍓 3つそろえ",
+ name:"👀 3つそろえ",
  make(){
    const target=pick(FRUITS),fillers=sample(FRUITS.filter(f=>f!==target),7);
    const row=rand(3),gap=rand(3),cells=[];let fi=0;
@@ -804,6 +806,7 @@ function endGame(){
 }
 $("startBtn").onclick=startGame;
 $("retryBtn").onclick=startGame;
+$("titleBtn").onclick=()=>{audio();tone(660,.12,"square",.1);tone(990,.16,"square",.09,.07);$("resultOverlay").classList.add("hidden");$("titleOverlay").classList.remove("hidden");updateBest();fetchRanking($("ranking"))};
 function updateBest(){$("best").textContent=best?"自己ベスト "+best.toLocaleString()+"点":""}
 let toastTimer=null;
 function toast(msg){const t=$("toast");t.textContent=msg;t.style.opacity=1;clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.style.opacity=0,1500)}
