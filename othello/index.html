@@ -46,6 +46,8 @@ button{border:0;border-radius:12px;padding:12px 18px;font-size:16px;font-weight:
 .row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin:6px 0}
 .ghost{background:rgba(255,255,255,.15);color:#fff}
 .primary{background:#22c55e;color:#052e16}
+#replayBar{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin:6px 0;width:min(94vw,440px)}
+#replayBar button{flex:1;padding:12px 8px;font-size:15px;white-space:nowrap}
 .shareX{display:block;width:100%;margin-top:12px;padding:12px 18px;border-radius:12px;background:#000;color:#fff;font-size:16px;font-weight:800;text-align:center;text-decoration:none}
 .overlay{position:fixed;inset:0;background:rgba(0,0,0,.65);display:flex;align-items:center;justify-content:center;padding:16px;z-index:10}
 .card{background:#fff;color:#111;border-radius:16px;padding:20px;max-width:420px;width:100%;max-height:88vh;overflow:auto}
@@ -98,6 +100,12 @@ td,th{padding:6px;border-bottom:1px solid #eee;text-align:left}
 <div id="comment"></div>
 <button id="cheat">🤫 ズルする（残り3回）</button>
 <div id="cheatNote"></div>
+<div id="replayBar" class="hidden">
+  <button class="ghost" id="replayPause">⏸ 一時停止</button>
+  <button class="ghost" id="replayRestart">⏮ 最初から</button>
+  <button class="ghost" id="replayExit">✕ 終了</button>
+  <button class="primary" id="replayChallenge" style="display:none">🎮 自分も挑戦する</button>
+</div>
 <div class="row">
   <button class="ghost" id="restart">最初から</button>
   <button class="ghost" id="howto">あそびかた</button>
@@ -136,6 +144,7 @@ td,th{padding:6px;border-bottom:1px solid #eee;text-align:left}
     <p>・ズルを使わずに勝つと特別な称号が出ます。対局後は「あの手が敗因」も教えてくれます。</p>
     <p>・置ける場所がないときは自動でパスになります。</p>
     <p>・最後に石が多い方の勝ち。勝つとランキング登録できます。</p>
+    <p>・対局後はリプレイ再生ができます。リプレイURLを共有すると、開いた人の画面でその対局が再生されます。</p>
     <button class="primary" onclick="document.getElementById('howtoBox').classList.add('hidden')" style="width:100%">閉じる</button>
   </div>
 </div>
@@ -154,6 +163,8 @@ td,th{padding:6px;border-bottom:1px solid #eee;text-align:left}
     </div>
     <div id="rankList"></div>
     <a class="shareX" id="shareX" href="#" target="_blank" rel="noopener noreferrer">𝕏 で結果をシェア</a>
+    <button class="primary" id="replayBtn" style="width:100%;margin-top:10px;background:#38bdf8;color:#082f49">▶ リプレイ再生</button>
+    <button class="ghost" id="copyReplay" style="width:100%;margin-top:10px;background:#e0f2fe;color:#075985">🔗 リプレイURLをコピー</button>
     <button class="ghost" id="again" style="width:100%;margin-top:10px;background:#e5e7eb;color:#111">もう一回</button>
   </div>
 </div>
@@ -177,6 +188,7 @@ const TAUNTS=["その手でいいの？","ズルしても無駄だよ","ふふ�
 const CORNER_TAUNTS=["角、いただき！どや！","ふふん、角はもう僕のものだよ","角取っちゃった。どうする？"];
 const COMMENTS=["今の見てない…","あれ？ 順番おかしくない？","気のせいか…","まあ、いいか","なんか2回打ってない？","え、今の何？","見なかったことにしよう","おかしいなあ…","気づいてない、気づいてない"];
 let board,turn,busy,cheats,armed,cheatUsed,lastMove,over,playerMoves,cheatBlock,playerColor,cpuColor,gameStarted,nextTauntIn,lastTaunt,moveHistory,whispered;
+let kifu=[],replaying=false,replayTimer=null,replayIdx=0,replayData=null,replayPaused=false,replayFinished=false,replayReturn='end';
 let audio=null;
 let voiceOn=localStorage.getItem('othello_voice')!=="off";
 // ---- ボイス（音声ファイル埋め込み方式：Xアプリ内ブラウザでも鳴る）----
@@ -523,11 +535,12 @@ function cheatFx(n,r,c){
 }
 function sndWin(){[523,659,784,1046].forEach((f,i)=>setTimeout(()=>beep(f,.18,"triangle",.14),i*130))}
 function init(){
+  stopReplay();
   clearTimeStop();
   board=Array.from({length:8},()=>Array(8).fill(0));
   board[3][3]=2;board[3][4]=1;board[4][3]=1;board[4][4]=2;
   playerColor=Math.random()<0.5?1:2;cpuColor=3-playerColor;
-  turn=1;busy=false;cheats=3;armed=false;cheatUsed=0;lastMove=null;over=false;playerMoves=0;cheatBlock=0;nextTauntIn=3+Math.floor(Math.random()*4);lastTaunt="";moveHistory=[];whispered=false;
+  turn=1;busy=false;cheats=3;armed=false;cheatUsed=0;lastMove=null;over=false;playerMoves=0;cheatBlock=0;nextTauntIn=3+Math.floor(Math.random()*4);lastTaunt="";moveHistory=[];whispered=false;kifu=[];
   document.getElementById('comment').textContent="あなたは"+(playerColor===1?"⚫黒（先攻）":"⚪白（後攻）")+"です";
   document.getElementById('endBox').classList.add('hidden');
   render();updateMsg(playerColor===1?"あなたは⚫黒（先攻）です":"あなたは⚪白（後攻）です。CPUから打ちます");
@@ -556,7 +569,7 @@ function cheatBlockReason(){
 }
 function render(flipSet){
   const el=document.getElementById('board');el.innerHTML="";
-  const legal=(turn===playerColor&&!busy&&!over)?moves(board,playerColor):[];
+  const legal=(turn===playerColor&&!busy&&!over&&!replaying)?moves(board,playerColor):[];
   const legalSet=new Set(legal.map(m=>m.r+","+m.c));
   for(let r=0;r<8;r++)for(let c=0;c<8;c++){
     const d=document.createElement('div');d.className='cell';
@@ -577,7 +590,7 @@ function render(flipSet){
   document.getElementById('scoreW').classList.toggle('active',turn===2&&!over);
   const btn=document.getElementById('cheat');
   const block=cheatBlockReason();
-  btn.disabled=!(turn===playerColor&&!busy&&!over&&(armed||!block));
+  btn.disabled=replaying||!(turn===playerColor&&!busy&&!over&&(armed||!block));
   btn.classList.toggle('armed',armed);
   btn.textContent=armed?"🤫 ズル発動中！置いてもう1回打てる":"🤫 ズルする（残り"+cheats+"回）";
   document.getElementById('cheatNote').textContent=(!armed&&turn===playerColor&&!over&&block)?block:"";
@@ -653,7 +666,7 @@ function maybeWhisper(){
   return true;
 }
 function playerMove(r,c){
-  if(busy||over||turn!==playerColor)return;
+  if(replaying||busy||over||turn!==playerColor)return;
   const f=flips(board,r,c,playerColor);
   if(!f.length){beep(140,.08,"square",.06);return}
   busy=true;
@@ -661,6 +674,7 @@ function playerMove(r,c){
   const set=applyMove({r,c,f},playerColor);sndPlace(f.length);
   playerMoves++;
   const wasArmed=armed;armed=false;
+  kifu.push({p:playerColor,r,c,cheat:wasArmed?cheatUsed:0});
   if(wasArmed)cheatBlock=2; // ズル後は通常ターンを2回挟むまで次のズル不可
   else if(cheatBlock>0)cheatBlock--;
   render(set);
@@ -840,7 +854,7 @@ function bestMoveBB(p,o){
 }
 // ENGINE_END
 function cpuTurn(){
-  if(over)return;
+  if(over||replaying)return;
   const ms=moves(board,cpuColor);
   if(!ms.length){
     document.getElementById('comment').textContent="CPUは置けないのでパス！";
@@ -872,7 +886,7 @@ function maybeTaunt(){
   speakCpu(line); // ボイスOFF設定はspeakCpu側で尊重
 }
 function cpuPlay(best){
-  const set=applyMove(best,cpuColor);sndPlace(best.f.length);render(set);
+  const set=applyMove(best,cpuColor);sndPlace(best.f.length);kifu.push({p:cpuColor,r:best.r,c:best.c,cheat:0});render(set);
   const tookCorner=(best.r===0||best.r===7)&&(best.c===0||best.c===7);
   if(tookCorner){
     const cell=document.getElementById('board').children[best.r*8+best.c];
@@ -919,7 +933,7 @@ function checkEnd(force){
   document.getElementById('endBlame').textContent=blame;
   document.getElementById('endBlame').style.display=blame?"block":"none";
   const shareResult=win?"勝った！":draw?"引き分けた":"負けた…";
-  const shareText="「ズルしても勝てないオセロ」で"+shareResult+"\nあなた "+mine+"石 対 CPU "+theirs+"石（ズル"+cheatUsed+"回使用）\n"+(win?"ズルしたら勝てるに決まってるやん":draw?"え、引き分け？ ズルしたのに？":"え、ズルしたのに負けるの？？")+(badge?"\n"+badge:"")+"\n#ズルしても勝てないオセロ\nhttps://katenaiothello.vercel.app/othello/";
+  const shareText="「ズルしても勝てないオセロ」で"+shareResult+"\nあなた "+mine+"石 対 CPU "+theirs+"石（ズル"+cheatUsed+"回使用）\n"+(win?"ズルしたら勝てるに決まってるやん":draw?"え、引き分け？ ズルしたのに？":"え、ズルしたのに負けるの？？")+(badge?"\n"+badge:"")+"\n#ズルしても勝てないオセロ\nリプレイはこちら👇\n"+replayUrl();
   document.getElementById('shareX').href="https://twitter.com/intent/tweet?text="+encodeURIComponent(shareText);
   document.getElementById('entry').style.display=win?"block":"none";
   if(win){
@@ -932,6 +946,156 @@ function checkEnd(force){
   setTimeout(()=>document.getElementById('endBox').classList.remove('hidden'),600);
   return true;
 }
+
+
+// ---- リプレイ再生＆URL共有（棋譜をURLパラメータ ?r= に入れる）----
+// 形式: r=b/w（挑戦者の色）+ 手の列（a1〜h8、ズルした手は前に ! ）
+function replayCode(){
+  return (playerColor===1?'b':'w')+kifu.map(m=>(m.cheat?'!':'')+coordName(m.r,m.c)).join('');
+}
+function replayUrl(){return 'https://katenaiothello.vercel.app/othello/?r='+replayCode()}
+function parseReplayCode(code){
+  if(!code||code.length<3)return null;
+  const pc=code[0]==='b'?1:code[0]==='w'?2:null;
+  if(!pc)return null;
+  const s=code.slice(1),list=[];let i=0,cheatN=0;
+  while(i<s.length){
+    let cheat=0;
+    if(s[i]==='!'){cheat=++cheatN;i++}
+    const col='abcdefgh'.indexOf(s[i]),row=s.charCodeAt(i+1)-49;
+    if(col<0||row<0||row>7)return null;
+    list.push({r:row,c:col,cheat});i+=2;
+  }
+  if(!list.length||cheatN>3)return null;
+  return {playerColor:pc,moves:list};
+}
+function validateReplay(data){
+  if(!data)return null;
+  const b=Array.from({length:8},()=>Array(8).fill(0));
+  b[3][3]=2;b[3][4]=1;b[4][3]=1;b[4][4]=2;
+  let turn=1;
+  for(const m of data.moves){
+    if(!flips(b,m.r,m.c,turn).length)turn=3-turn; // パス
+    const f=flips(b,m.r,m.c,turn);
+    if(!f.length)return null;
+    if(m.cheat&&turn!==data.playerColor)return null;
+    m.p=turn;
+    b[m.r][m.c]=turn;for(const[x,y]of f)b[x][y]=turn;
+    turn=m.cheat?turn:3-turn;
+  }
+  return data;
+}
+function stopReplay(){
+  clearTimeout(replayTimer);replayTimer=null;
+  replaying=false;replayPaused=false;replayFinished=false;
+  const bar=document.getElementById('replayBar');
+  if(bar)bar.classList.add('hidden');
+}
+function startReplay(data,ret){
+  if(!data||!data.moves.length)return;
+  stopReplay();clearTimeStop();
+  replayData=data;replayReturn=ret||'end';
+  replaying=true;replayPaused=false;replayFinished=false;replayIdx=0;
+  board=Array.from({length:8},()=>Array(8).fill(0));
+  board[3][3]=2;board[3][4]=1;board[4][3]=1;board[4][4]=2;
+  playerColor=data.playerColor;cpuColor=3-playerColor;
+  turn=1;over=false;busy=true;armed=false;lastMove=null;
+  cheatUsed=data.moves.filter(m=>m.cheat).length;cheats=3-cheatUsed;
+  document.getElementById('title').classList.add('hidden');
+  document.getElementById('endBox').classList.add('hidden');
+  document.getElementById('replayBar').classList.remove('hidden');
+  document.getElementById('replayPause').textContent='⏸ 一時停止';
+  document.getElementById('replayChallenge').style.display=(replayReturn==='shared')?'':'none';
+  document.getElementById('comment').textContent='🎬 リプレイ再生中（「あなた」＝挑戦者、ズルした手は演出付き）';
+  render();updateMsg('リプレイ 0/'+data.moves.length+'手');
+  replayTimer=setTimeout(replayStep,800);
+}
+function replayStep(){
+  if(!replaying||replayPaused)return;
+  if(replayIdx>=replayData.moves.length){finishReplay();return}
+  const m=replayData.moves[replayIdx++];
+  const f=flips(board,m.r,m.c,m.p);
+  if(f.length){
+    const set=applyMove({r:m.r,c:m.c,f},m.p);
+    turn=m.p;sndPlace(f.length);render(set);
+    if(m.cheat){
+      cheatFx(m.cheat,m.r,m.c);
+      document.getElementById('comment').textContent='🤫 ズル'+m.cheat+'回目！CPUの番を飛ばした！';
+    }else{
+      document.getElementById('comment').textContent=(m.p===playerColor?'あなた':'CPU')+' '+coordName(m.r,m.c);
+    }
+  }
+  updateMsg('リプレイ '+replayIdx+'/'+replayData.moves.length+'手'+(m.cheat?'（ズル！）':''));
+  replayTimer=setTimeout(replayStep,m.cheat?1600:620);
+}
+function finishReplay(){
+  replaying=false;replayFinished=true;over=true;turn=0;busy=false;
+  render();
+  const mine=count(playerColor),theirs=count(cpuColor);
+  const win=mine>theirs,draw=mine===theirs;
+  updateMsg('リプレイ終了：あなた '+mine+' 対 CPU '+theirs);
+  const line=win?'ズルしたら勝てるに決まってるやん':draw?'え、引き分け？ ズルしたのに？':'え、ズルしたのに負けるの？？';
+  document.getElementById('comment').textContent='CPU「'+line+'」';
+  speakCpu(line);
+  if(win)sndWin();
+  document.getElementById('replayPause').textContent='▶ もう一度再生';
+  document.getElementById('replayChallenge').style.display='';
+}
+function exitReplay(){
+  const ret=replayReturn,data=replayData;
+  stopReplay();clearTimeStop();
+  if(ret==='end'&&data){
+    // 最終盤面に戻して結果画面を表示
+    board=Array.from({length:8},()=>Array(8).fill(0));
+    board[3][3]=2;board[3][4]=1;board[4][3]=1;board[4][4]=2;
+    for(const m of data.moves){
+      const f=flips(board,m.r,m.c,m.p);
+      if(f.length)applyMove({r:m.r,c:m.c,f},m.p);
+    }
+    over=true;turn=0;busy=false;render();updateMsg('終了！');
+    document.getElementById('endBox').classList.remove('hidden');
+  }else{
+    try{history.replaceState(null,'',location.pathname)}catch(e){}
+    gameStarted=false;init();
+    document.getElementById('title').classList.remove('hidden');
+  }
+}
+document.getElementById('replayBtn').onclick=()=>{
+  if(!kifu.length)return;
+  const data=validateReplay({playerColor,moves:kifu.map(m=>({r:m.r,c:m.c,cheat:m.cheat}))});
+  if(data)startReplay(data,'end');
+};
+document.getElementById('copyReplay').onclick=async()=>{
+  const btn=document.getElementById('copyReplay'),url=replayUrl();
+  let ok=false;
+  try{await navigator.clipboard.writeText(url);ok=true}catch(e){}
+  if(!ok){
+    try{
+      const ta=document.createElement('textarea');ta.value=url;ta.style.position='fixed';ta.style.opacity='0';
+      document.body.appendChild(ta);ta.select();ok=document.execCommand('copy');ta.remove();
+    }catch(e){}
+  }
+  btn.textContent=ok?'✅ コピーしました！':'コピーできませんでした';
+  setTimeout(()=>{btn.textContent='🔗 リプレイURLをコピー'},2000);
+};
+document.getElementById('replayPause').onclick=()=>{
+  if(replayFinished){if(replayData)startReplay(replayData,replayReturn);return}
+  if(!replaying)return;
+  replayPaused=!replayPaused;
+  document.getElementById('replayPause').textContent=replayPaused?'▶ 再生':'⏸ 一時停止';
+  if(replayPaused)clearTimeout(replayTimer);
+  else replayTimer=setTimeout(replayStep,300);
+};
+document.getElementById('replayRestart').onclick=()=>{if(replayData)startReplay(replayData,replayReturn)};
+document.getElementById('replayExit').onclick=exitReplay;
+document.getElementById('replayChallenge').onclick=()=>{
+  stopReplay();clearTimeStop();
+  try{history.replaceState(null,'',location.pathname)}catch(e){}
+  document.getElementById('title').classList.add('hidden');
+  document.getElementById('endBox').classList.add('hidden');
+  if(bgmOn)startBgm();unlockVoice();
+  gameStarted=true;init();
+};
 
 // ---- 挑戦者数・勝率の集計（既存scores表に game='othello_stats' で1対局1行記録）----
 async function fetchStatsCount(extra){
@@ -976,14 +1140,14 @@ async function loadRank(el){
 }
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]))}
 document.getElementById('cheat').onclick=()=>{
-  if(busy||over||turn!==playerColor)return;
+  if(replaying||busy||over||turn!==playerColor)return;
   if(armed){armed=false;cheats++;cheatUsed--;render();return}
   if(cheatBlockReason()){render();return}
   cheats--;cheatUsed++;armed=true;sndCheat();
   document.getElementById('comment').textContent="しーっ…相手に気づかれないように置こう";
   render();
 };
-document.getElementById('restart').onclick=()=>{gameStarted=true;init()};
+document.getElementById('restart').onclick=()=>{try{history.replaceState(null,'',location.pathname)}catch(e){}gameStarted=true;init()};
 const voiceBtn=document.getElementById('voiceBtn');
 function syncVoiceBtn(){voiceBtn.textContent=voiceOn?"🔊 ボイスON":"🔇 ボイスOFF"}
 voiceBtn.onclick=()=>{voiceOn=!voiceOn;localStorage.setItem('othello_voice',voiceOn?"on":"off");syncVoiceBtn();if(voiceOn){setTimeout(()=>speakCpu("ボイス、オン"),250)}else if(voiceAudio){voiceAudio.pause();voiceAudio.currentTime=0}};
@@ -994,7 +1158,7 @@ bgmBtn.onclick=()=>{bgmOn=!bgmOn;localStorage.setItem('othello_bgm',bgmOn?"on":"
 syncBgmBtn();
 // 自動再生制限対策：最初のタップ／クリックでBGM開始（スタート画面でも鳴る）
 document.addEventListener('pointerdown',()=>{if(bgmOn)startBgm();unlockVoice()},{once:true});
-document.getElementById('again').onclick=()=>{gameStarted=true;init()};
+document.getElementById('again').onclick=()=>{try{history.replaceState(null,'',location.pathname)}catch(e){}gameStarted=true;init()};
 document.getElementById('howto').onclick=()=>document.getElementById('howtoBox').classList.remove('hidden');
 document.getElementById('rankBtn').onclick=()=>{document.getElementById('rankBox').classList.remove('hidden');loadRank(document.getElementById('rankList2'))};
 document.getElementById('start').onclick=()=>{document.getElementById('title').classList.add('hidden');beep(660,.1);unlockVoice();if(bgmOn)startBgm();gameStarted=true;if(turn===cpuColor&&!over)setTimeout(cpuTurn,700)};
@@ -1010,6 +1174,15 @@ document.getElementById('submit').onclick=async()=>{
 };
 init();
 loadStats();
+(function(){
+  try{
+    const rp=new URLSearchParams(location.search).get('r');
+    if(rp){
+      const data=validateReplay(parseReplayCode(rp));
+      if(data){gameStarted=false;startReplay(data,'shared')}
+    }
+  }catch(e){}
+})();
 </script>
 </body>
 </html>
