@@ -41,6 +41,22 @@ h1{font-size:30px;font-weight:900;letter-spacing:.02em;margin:10px 0 6px;color:#
 .puzzle{background:linear-gradient(140deg,#ff2e88,#7b2ff7 55%,#00b3ff)}
 .esiritori{background:linear-gradient(140deg,#ff9a3d,#ff6b9d)}
 footer{text-align:center;margin-top:30px;font-size:12.5px;color:#9a6a30;line-height:1.8}
+.counter{margin-top:14px;display:inline-block;background:#6b3d10;color:#ffe9c9;font-size:13px;
+ font-weight:700;padding:6px 16px;border-radius:999px;box-shadow:0 3px 8px rgba(107,61,16,.3)}
+.counter b{font-size:16px;color:#fff}
+.news{background:rgba(255,255,255,.75);border:2px solid #f0b35e;border-radius:20px;
+ padding:16px 18px 12px;margin-bottom:20px;box-shadow:0 6px 16px rgba(90,50,10,.15)}
+.news h2{font-size:16px;font-weight:900;color:#6b3d10;margin-bottom:10px}
+.news ul{list-style:none}
+.news li{font-size:13px;line-height:1.6;color:#5a3a16;padding:7px 0;border-top:1px dashed #e8c48a;
+ display:flex;gap:10px}
+.news li:first-child{border-top:none;padding-top:2px}
+.news .date{flex:none;font-weight:700;color:#a35c08;font-size:12px;padding-top:2px}
+.news a{color:#b91c1c;font-weight:700;text-decoration:none}
+.xlink{display:inline-block;margin-top:10px;background:#000;color:#fff;text-decoration:none;
+ font-weight:900;font-size:13.5px;padding:9px 20px;border-radius:999px;
+ box-shadow:0 4px 10px rgba(0,0,0,.3);transition:transform .12s ease}
+.xlink:active{transform:scale(.97)}
 </style>
 </head>
 <body>
@@ -50,7 +66,18 @@ footer{text-align:center;margin-top:30px;font-size:12.5px;color:#9a6a30;line-hei
   <h1>まっくすのゲーム置き場</h1>
   <p class="sub">AIで作ったブラウザゲームを置いてます。<br>タップするだけ、すぐ遊べます。</p>
   <div class="badges"><span>完全無料</span><span>登録不要</span><span>スマホOK</span></div>
+  <div><span class="counter" id="visitorCounter">👀 訪問者 <b>…</b> 人</span></div>
 </header>
+
+<section class="news">
+  <h2>📢 新着・更新のお知らせ</h2>
+  <ul>
+    <li><span class="date">12/30</span><span>ゲーム置き場がオープン！4つのゲームをまとめました🥐</span></li>
+    <li><span class="date">12/30</span><span>新作<a href="./zuru-cpu/">「ズルされても勝つオセロ」</a>公開！CPUがズルしてきます😈</span></li>
+    <li><span class="date">12/30</span><span><a href="./esiritori/">「10連チャン！絵しりとりゲーム」</a>公開！みんなで連鎖を繋げよう🎨</span></li>
+    <li><span class="date">12/30</span><span><a href="./othello/">「ズルしても勝てないオセロ」</a>で64石の完全制覇が達成されました🏆</span></li>
+  </ul>
+</section>
 
 <main class="games">
   <a class="card othello" href="./othello/">
@@ -84,8 +111,38 @@ footer{text-align:center;margin-top:30px;font-size:12.5px;color:#9a6a30;line-hei
 
 <footer>
   作った人：まっくす 🥐<br>
-  感想・記録自慢、大歓迎です！
+  感想・記録自慢、大歓迎です！<br>
+  <a class="xlink" href="https://x.com/O2j8W" target="_blank" rel="noopener">𝕏 @O2j8W をフォロー</a>
 </footer>
 </div>
+<script>
+// ---- 訪問カウンター（既存Supabase scores表に game='site_visits' で1日1ブラウザ1回だけ記録）----
+(async()=>{
+  const SB="https://jpqmmdaxuubgdpoxpmuv.supabase.co";
+  const KEY="sb_publishable_ECunc7kAgeuLU0qnGwjETg_7QxhNjLL";
+  const el=document.getElementById('visitorCounter');
+  const headers={apikey:KEY,Authorization:"Bearer "+KEY};
+  try{
+    const today=new Date();
+    const dayKey=today.getFullYear()+"-"+String(today.getMonth()+1).padStart(2,"0")+"-"+String(today.getDate()).padStart(2,"0");
+    if(localStorage.getItem('max_games_visit_date')!==dayKey){
+      const res=await fetch(SB+"/rest/v1/scores",{method:"POST",
+        headers:{...headers,"Content-Type":"application/json",Prefer:"return=minimal"},
+        body:JSON.stringify({game:"site_visits",name:"visit",score:1})});
+      if(res.ok)localStorage.setItem('max_games_visit_date',dayKey);
+    }
+    const res=await fetch(SB+"/rest/v1/scores?game=eq.site_visits&select=id&limit=1",
+      {headers:{...headers,Prefer:"count=exact"}});
+    const cr=res.headers.get('content-range');
+    let n=null;
+    if(cr&&cr.includes('/'))n=parseInt(cr.split('/')[1],10);
+    if(n===null||isNaN(n)){const data=await res.json();n=Array.isArray(data)?data.length:null}
+    if(n===null||isNaN(n))throw new Error("count failed");
+    el.innerHTML="👀 訪問者 <b>"+n.toLocaleString()+"</b> 人";
+  }catch(e){
+    el.style.display="none";
+  }
+})();
+</script>
 </body>
 </html>
