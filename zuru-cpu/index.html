@@ -1167,9 +1167,10 @@ async function loadRank(el,selDiff){
   el.innerHTML=tabs+"<p>ランキング読み込み中…</p>";
   el.querySelectorAll('.rankTab').forEach(b=>b.onclick=()=>loadRank(el,+b.dataset.diff));
   try{
+    // 集計リセット(zuru-cpu_stats2)に合わせ、ランキングも新しい記録先 zuru-cpu2 だけ表示する（旧記録 zuru-cpu は表示しない）
     // 旧データ(clears=難易度)と新データ(clears=難易度×10+結果)の両方を取得
     const codes=[sel,sel*10+1,sel*10+2,sel*10+3].join(",");
-    const res=await fetch(SB+"/rest/v1/scores?game=eq.zuru-cpu&clears=in.("+codes+")&select=name,score,clears&order=score.desc&limit=1000",{headers:{apikey:KEY,Authorization:"Bearer "+KEY}});
+    const res=await fetch(SB+"/rest/v1/scores?game=eq.zuru-cpu2&clears=in.("+codes+")&select=name,score,clears&order=score.desc&limit=1000",{headers:{apikey:KEY,Authorization:"Bearer "+KEY}});
     const data=await res.json();
     if(!Array.isArray(data)||!data.length){el.innerHTML=tabs+"<p>"+CODE_DIFF[sel]+"の記録はまだありません。1位になろう！</p>";
       el.querySelectorAll('.rankTab').forEach(b=>b.onclick=()=>loadRank(el,+b.dataset.diff));return}
@@ -1221,7 +1222,7 @@ document.getElementById('submit').onclick=async()=>{
   const name=dispName+"§"+deviceId();
   const btn=document.getElementById('submit');btn.disabled=true;btn.textContent="登録中…";
   try{
-    const res=await fetch(SB+"/rest/v1/scores",{method:"POST",headers:{apikey:KEY,Authorization:"Bearer "+KEY,"Content-Type":"application/json",Prefer:"return=minimal"},body:JSON.stringify({game:"zuru-cpu",name,score:lastFinal?lastFinal.mine:count(playerColor),clears:(DIFF_CODE[lastFinal?lastFinal.diff:diffKey]||1)*10+(lastFinal?lastFinal.result:1)})});
+    const res=await fetch(SB+"/rest/v1/scores",{method:"POST",headers:{apikey:KEY,Authorization:"Bearer "+KEY,"Content-Type":"application/json",Prefer:"return=minimal"},body:JSON.stringify({game:"zuru-cpu2",name,score:lastFinal?lastFinal.mine:count(playerColor),clears:(DIFF_CODE[lastFinal?lastFinal.diff:diffKey]||1)*10+(lastFinal?lastFinal.result:1)})});
     if(!res.ok)throw new Error(res.status);
     btn.textContent="登録しました！";
     loadRank(document.getElementById('rankList'));
