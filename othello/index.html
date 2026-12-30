@@ -73,7 +73,7 @@ td,th{padding:6px;border-bottom:1px solid #eee;text-align:left}
 .titleRules{margin:22px auto 0;max-width:360px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.16);border-radius:14px;padding:12px 16px;text-align:left;font-size:13px;line-height:1.7;color:rgba(255,255,255,.92)}
 .titleRules b{color:#facc15}
 .titleRules ul{margin:2px 0 0;padding-left:18px}
-.statsLine{margin:16px auto 0;max-width:360px;background:rgba(250,204,21,.14);border:1px solid rgba(250,204,21,.45);border-radius:999px;padding:8px 14px;text-align:center;font-size:14px;font-weight:800;color:#fde68a}
+.statsLine{margin:16px auto 0;max-width:360px;background:rgba(250,204,21,.14);border:1px solid rgba(250,204,21,.45);border-radius:18px;padding:8px 14px;text-align:center;font-size:14px;line-height:1.6;font-weight:800;color:#fde68a;white-space:pre-line}
 
 /* ---- ズル演出（1回目:稲妻 / 2回目:炎 / 3回目:時止め→虹爆発） ---- */
 #cheatFx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:30}
@@ -1117,7 +1117,8 @@ async function loadStats(){
   else text="これまでの挑戦 "+total+"人（対局）／勝てたのは "+wins+"人（"+(Math.round(wins/total*1000)/10)+"%）";
   for(const id of ['titleStats','endStats']){
     const el=document.getElementById(id);
-    if(el)el.textContent=text;
+    // タイトル画面では「／」のところで改行する
+    if(el)el.textContent=(id==='titleStats')?text.replace('／','／\n'):text;
   }
 }
 async function recordStats(win,draw,mine){
