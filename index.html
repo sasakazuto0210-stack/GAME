@@ -92,10 +92,18 @@ h1{
 .news a{color:inherit;font-weight:700;text-decoration:none;border-bottom:1px solid var(--gold-soft);transition:border-color .15s,color .15s}
 .news a:hover{color:var(--gold);border-color:var(--gold)}
 
-/* ---------- game cards ---------- */
-.games{display:flex;flex-direction:column;gap:16px}
+/* ---------- game cards (横に流れる) ---------- */
+.games{
+  overflow:hidden;margin:0 -20px;padding:6px 0 16px;
+  -webkit-mask-image:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent);
+  mask-image:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent);
+}
+.track{display:flex;width:max-content;padding-left:20px;animation:flow 30s linear infinite}
+.games:hover .track,.games:active .track,.games:focus-within .track{animation-play-state:paused}
+@keyframes flow{to{transform:translateX(calc(-50% + 10px))}}
 .card{
   --accent:#888;--tint:#f4f4f4;
+  flex:none;width:min(330px,84vw);margin-right:16px;
   display:flex;gap:18px;align-items:center;text-decoration:none;color:var(--ink);
   background:var(--card);border:1px solid var(--line);border-radius:24px;
   padding:22px;box-shadow:var(--shadow);position:relative;overflow:hidden;
@@ -164,6 +172,7 @@ footer .note{margin-top:8px;font-size:12.5px;color:var(--ink-faint);line-height:
 @keyframes rise{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:translateY(0)}}
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{animation:none!important;transition:none!important}
+  .games{overflow-x:auto;-webkit-mask-image:none;mask-image:none}
 }
 @media (max-width:420px){
   body{padding:42px 16px 40px}
@@ -199,6 +208,7 @@ footer .note{margin-top:8px;font-size:12.5px;color:var(--ink-faint);line-height:
 
 <p class="label">Games</p>
 <main class="games">
+<div class="track" id="gameTrack">
   <a class="card othello" href="./othello/">
     <div class="tile">🤫⚫</div>
     <div class="body">
@@ -238,6 +248,7 @@ footer .note{margin-top:8px;font-size:12.5px;color:var(--ink-faint);line-height:
     </div>
     <span class="arrow">→</span>
   </a>
+</div>
 </main>
 
 <footer>
@@ -247,6 +258,10 @@ footer .note{margin-top:8px;font-size:12.5px;color:var(--ink-faint);line-height:
   <p class="copy">Baked with AI</p>
 </footer>
 </div>
+<script>
+// ---- ゲームカードを複製して横に流れるループにする ----
+(()=>{const t=document.getElementById('gameTrack');[...t.children].forEach(c=>{const d=c.cloneNode(true);d.setAttribute('aria-hidden','true');d.tabIndex=-1;t.appendChild(d)})})();
+</script>
 <script>
 // ---- 訪問カウンター（既存Supabase scores表に game='site_visits' で1日1ブラウザ1回だけ記録）----
 (async()=>{
