@@ -190,6 +190,16 @@ td,th{padding:6px;border-bottom:1px solid #eee;text-align:left}
 <script>
 const SB="https://jpqmmdaxuubgdpoxpmuv.supabase.co";
 const KEY="sb_publishable_ECunc7kAgeuLU0qnGwjETg_7QxhNjLL";
+// ---- プレイ回数カウント（ホームページ表示用。同じブラウザでは60秒に1回まで）----
+function countPlay(){
+  try{
+    const k='play_count_othello_at',now=Date.now();
+    if(now-(+localStorage.getItem(k)||0)<60000)return;
+    localStorage.setItem(k,String(now));
+    fetch(SB+"/rest/v1/scores",{method:"POST",headers:{apikey:KEY,Authorization:"Bearer "+KEY,"Content-Type":"application/json",Prefer:"return=minimal"},body:JSON.stringify({game:"plays_othello",name:"play",score:1}),keepalive:true}).catch(()=>{});
+  }catch(e){}
+}
+
 const DIRS=[[-1,-1],[-1,0],[-1,1],[0,-1],[0,1],[1,-1],[1,0],[1,1]];
 const W=[[120,-20,20,5,5,20,-20,120],[-20,-40,-5,-5,-5,-5,-40,-20],[20,-5,15,3,3,15,-5,20],[5,-5,3,3,3,3,-5,5],[5,-5,3,3,3,3,-5,5],[20,-5,15,3,3,15,-5,20],[-20,-40,-5,-5,-5,-5,-40,-20],[120,-20,20,5,5,20,-20,120]];
 const TAUNTS=["その手でいいの？","ズルしても無駄だよ","ふふん、読めてるよ","その程度？","角は渡さないよ","考えてる？ 考えてる？","勝てると思ってる？","いい手だね。でも足りない","まだ本気出してないよ","石の数に騙されないでね"];
@@ -1100,7 +1110,7 @@ document.getElementById('replayChallenge').onclick=()=>{
   document.getElementById('title').classList.add('hidden');
   document.getElementById('endBox').classList.add('hidden');
   if(bgmOn)startBgm();unlockVoice();
-  gameStarted=true;init();
+  countPlay();gameStarted=true;init();
 };
 
 // ---- 挑戦者数・勝率の集計（既存scores表に game='othello_stats' で1対局1行記録）----
@@ -1157,7 +1167,7 @@ document.getElementById('cheat').onclick=()=>{
   document.getElementById('comment').textContent="しーっ…相手に気づかれないように置こう";
   render();
 };
-document.getElementById('restart').onclick=()=>{try{history.replaceState(null,'',location.pathname)}catch(e){}gameStarted=true;init()};
+document.getElementById('restart').onclick=()=>{try{history.replaceState(null,'',location.pathname)}catch(e){}countPlay();gameStarted=true;init()};
 const voiceBtn=document.getElementById('voiceBtn');
 function syncVoiceBtn(){voiceBtn.textContent=voiceOn?"🔊 ボイスON":"🔇 ボイスOFF"}
 voiceBtn.onclick=()=>{voiceOn=!voiceOn;localStorage.setItem('othello_voice',voiceOn?"on":"off");syncVoiceBtn();if(voiceOn){setTimeout(()=>speakCpu("ボイス、オン"),250)}else if(voiceAudio){voiceAudio.pause();voiceAudio.currentTime=0}};
@@ -1168,7 +1178,7 @@ bgmBtn.onclick=()=>{bgmOn=!bgmOn;localStorage.setItem('othello_bgm',bgmOn?"on":"
 syncBgmBtn();
 // 自動再生制限対策：最初のタップ／クリックでBGM開始（スタート画面でも鳴る）
 document.addEventListener('pointerdown',()=>{if(bgmOn)startBgm();unlockVoice()},{once:true});
-document.getElementById('again').onclick=()=>{try{history.replaceState(null,'',location.pathname)}catch(e){}gameStarted=true;init()};
+document.getElementById('again').onclick=()=>{try{history.replaceState(null,'',location.pathname)}catch(e){}countPlay();gameStarted=true;init()};
 function backToTitle(){
   try{history.replaceState(null,'',location.pathname)}catch(e){}
   gameStarted=false;
@@ -1180,7 +1190,7 @@ document.getElementById('backTitle').onclick=backToTitle;
 document.getElementById('backTitleEnd').onclick=backToTitle;
 document.getElementById('howto').onclick=()=>document.getElementById('howtoBox').classList.remove('hidden');
 document.getElementById('rankBtn').onclick=()=>{document.getElementById('rankBox').classList.remove('hidden');loadRank(document.getElementById('rankList2'))};
-document.getElementById('start').onclick=()=>{document.getElementById('title').classList.add('hidden');beep(660,.1);unlockVoice();if(bgmOn)startBgm();gameStarted=true;if(turn===cpuColor&&!over)later(cpuTurn,700)};
+document.getElementById('start').onclick=()=>{document.getElementById('title').classList.add('hidden');beep(660,.1);unlockVoice();if(bgmOn)startBgm();countPlay();gameStarted=true;if(turn===cpuColor&&!over)later(cpuTurn,700)};
 document.getElementById('submit').onclick=async()=>{
   const name=(document.getElementById('name').value.trim()||"名無し").slice(0,12);
   const btn=document.getElementById('submit');btn.disabled=true;btn.textContent="登録中…";

@@ -312,6 +312,16 @@ canvas.board{border:8px solid #fffdf4;outline:1px solid #d8c48c;outline-offset:-
 "use strict";
 const SB_URL="https://jpqmmdaxuubgdpoxpmuv.supabase.co";
 const SB_KEY="sb_publishable_ECunc7kAgeuLU0qnGwjETg_7QxhNjLL";
+// ---- プレイ回数カウント（ホームページ表示用。同じブラウザでは60秒に1回まで）----
+function countPlay(){
+  try{
+    const k='play_count_esiritori_at',now=Date.now();
+    if(now-(+localStorage.getItem(k)||0)<60000)return;
+    localStorage.setItem(k,String(now));
+    fetch(SB_URL+"/rest/v1/scores",{method:"POST",headers:{apikey:SB_KEY,Authorization:"Bearer "+SB_KEY,"Content-Type":"application/json",Prefer:"return=minimal"},body:JSON.stringify({game:"plays_esiritori",name:"play",score:1}),keepalive:true}).catch(()=>{});
+  }catch(e){}
+}
+
 const ROOMS={
   b:{game:"esiritori_b",name:"🌱 初心者部屋",attempts:3,hint:true,colors:["#33302a","#e63946","#f4841f","#f4b400","#2a9d5f","#1d7ed6","#7b2fbe","#ef6aa5"],
      seeds:["りんご","ねこ","さかな","くるま","はな","いぬ","とり","かさ","でんしゃ","すいか"]},
@@ -570,6 +580,7 @@ function groupChains(list){
 /* ---------- 部屋 ---------- */
 async function enterRoom(key){
   if(!requireName())return;
+  countPlay();
   room=key;show("screenGame");
   $("roomName").textContent=ROOMS[key].name;
   await reloadRoom();

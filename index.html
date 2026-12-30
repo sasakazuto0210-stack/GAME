@@ -419,40 +419,44 @@ footer .note{margin-top:8px;font-size:12.5px;color:var(--ink-faint);line-height:
   };
   // ズルしても勝てないオセロ: 挑戦対局数と64石達成者数（名前の重複を除く）
   try{
-    const [games,perfect]=await Promise.all([
+    const [plays,games,perfect]=await Promise.all([
+      count("game=eq.plays_othello"),
       count("game=eq.othello_stats"),
       rows("game=eq.othello&score=eq.64&select=name&limit=1000")
     ]);
     const people=new Set(perfect.map(r=>r.name)).size;
-    set("othello","📣 挑戦 "+fmt(games)+"対局・64石達成者 "+fmt(people)+"人🏆");
+    set("othello","📣 プレイ "+fmt(plays)+"回・挑戦 "+fmt(games)+"対局・64石達成者 "+fmt(people)+"人🏆");
   }catch(e){hide("othello")}
   // ズルされても勝つオセロ: 挑戦対局数と勝利数（旧・新集計の合計）
   try{
-    const [a,b,wa,wb]=await Promise.all([
+    const [plays,a,b,wa,wb]=await Promise.all([
+      count("game=eq.plays_zuru_cpu"),
       count("game=eq.zuru-cpu_stats"),count("game=eq.zuru-cpu_stats2"),
       count("game=eq.zuru-cpu_stats&name=eq.win"),count("game=eq.zuru-cpu_stats2&name=eq.win")
     ]);
-    set("zuru","📣 挑戦 "+fmt(a+b)+"対局・CPUに勝ったのは "+fmt(wa+wb)+"回😈");
+    set("zuru","📣 プレイ "+fmt(plays)+"回・挑戦 "+fmt(a+b)+"対局・CPUに勝ったのは "+fmt(wa+wb)+"回😈");
   }catch(e){hide("zuru")}
   // ドパガキ: ランキング件数と最高スコア
   try{
-    const [n,top]=await Promise.all([
+    const [plays,n,top]=await Promise.all([
+      count("game=eq.plays_puzzle"),
       count("game=eq.puzzle"),
       rows("game=eq.puzzle&select=name,score&order=score.desc&limit=1")
     ]);
     set("puzzle",top.length
-      ?"📣 ランキング "+fmt(n)+"件・最高 "+fmt(top[0].score)+"点🌈"
-      :"📣 まだ記録なし。最初の1人になろう！🌈");
+      ?"📣 プレイ "+fmt(plays)+"回・ランキング "+fmt(n)+"件・最高 "+fmt(top[0].score)+"点🌈"
+      :"📣 プレイ "+fmt(plays)+"回・まだ記録なし。最初の1人になろう！🌈");
   }catch(e){hide("puzzle")}
   // 絵しりとり: 両部屋の絵の枚数と最長連鎖
   try{
-    const [b,e,topB,topE]=await Promise.all([
+    const [plays,b,e,topB,topE]=await Promise.all([
+      count("game=eq.plays_esiritori"),
       count("game=eq.esiritori_b"),count("game=eq.esiritori_e"),
       rows("game=eq.esiritori_b&select=score&order=score.desc&limit=1"),
       rows("game=eq.esiritori_e&select=score&order=score.desc&limit=1")
     ]);
     const longest=Math.max(topB.length?topB[0].score:0,topE.length?topE[0].score:0);
-    set("esiritori","📣 みんなの投稿 "+fmt(b+e)+"件・最長 "+fmt(longest)+"連鎖🎨");
+    set("esiritori","📣 プレイ "+fmt(plays)+"回・みんなの投稿 "+fmt(b+e)+"件・最長 "+fmt(longest)+"連鎖🎨");
   }catch(e){hide("esiritori")}
 })();
 </script>

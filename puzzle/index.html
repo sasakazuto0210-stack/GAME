@@ -397,6 +397,16 @@ const $=id=>document.getElementById(id);
 const SUPA_URL="https://jpqmmdaxuubgdpoxpmuv.supabase.co";
 const SUPA_KEY="sb_publishable_ECunc7kAgeuLU0qnGwjETg_7QxhNjLL";
 const GAME_ID="puzzle";
+// ---- プレイ回数カウント（ホームページ表示用。同じブラウザでは60秒に1回まで）----
+function countPlay(){
+  try{
+    const k='play_count_puzzle_at',now=Date.now();
+    if(now-(+localStorage.getItem(k)||0)<60000)return;
+    localStorage.setItem(k,String(now));
+    fetch(SUPA_URL+"/rest/v1/scores",{method:"POST",headers:{apikey:SUPA_KEY,Authorization:"Bearer "+SUPA_KEY,"Content-Type":"application/json",Prefer:"return=minimal"},body:JSON.stringify({game:"plays_puzzle",name:"play",score:1}),keepalive:true}).catch(()=>{});
+  }catch(e){}
+}
+
 const RAINBOW=["#ff1744","#ff9100","#ffea00","#00e676","#00b0ff","#7c4dff","#ff4081"];
 const rand=n=>Math.floor(Math.random()*n);
 const pick=a=>a[rand(a.length)];
@@ -793,6 +803,7 @@ function tick(){
   updateHud();
 }
 function startGame(){
+  countPlay();
   audio();if(bgmOn)startBgm();
   score=0;displayScore=0;timeLeft=60;combo=0;maxCombo=0;solved=0;feverGauge=0;feverTime=0;celebrating=false;lastCountSec=null;voiceQueue=[];document.body.classList.remove("slowmo");
   document.body.classList.remove("fever");
