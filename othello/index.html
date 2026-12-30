@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>ズルができるオセロ</title>
+<title>ズルしても勝てないオセロ</title>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 body{margin:0;font-family:-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif;background:linear-gradient(180deg,#123524,#0b2418);color:#fff;min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:12px}
@@ -40,30 +40,16 @@ input{width:100%;padding:12px;font-size:16px;border:2px solid #ddd;border-radius
 table{width:100%;border-collapse:collapse}
 td,th{padding:6px;border-bottom:1px solid #eee;text-align:left}
 
-#title{background:radial-gradient(circle at 50% 18%,#1d6b43 0%,#123524 45%,#071a10 100%);z-index:20;overflow:auto;align-items:flex-start}
+#title{background:radial-gradient(circle at 50% 18%,#1d6b43 0%,#123524 45%,#071a10 100%);z-index:20;overflow:auto;align-items:center}
 .titleWrap{width:min(94vw,440px);margin:auto;text-align:center;padding:18px 0 28px;position:relative}
-.logoStones{display:flex;justify-content:center;gap:10px;margin-bottom:6px}
-.logoStone{width:58px;height:58px;border-radius:50%;box-shadow:inset -6px -8px 14px rgba(0,0,0,.35),0 6px 14px rgba(0,0,0,.45);animation:bob 2.2s ease-in-out infinite}
-.logoStone.b{background:radial-gradient(circle at 35% 30%,#666,#0a0a0a 65%)}
-.logoStone.w{background:radial-gradient(circle at 35% 30%,#fff,#b6c2d2 72%);animation-delay:.35s;position:relative}
-.logoStone.w::after{content:"🤫";position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:26px}
-@keyframes bob{0%,100%{transform:translateY(0) rotate(-3deg)}50%{transform:translateY(-8px) rotate(3deg)}}
-.gameTitle{font-size:40px;line-height:1.15;margin:4px 0;font-weight:900;letter-spacing:.02em;text-shadow:0 4px 0 rgba(0,0,0,.35),0 8px 22px rgba(0,0,0,.5)}
+.gameTitle{font-size:44px;line-height:1.25;margin:0 0 36px;font-weight:900;letter-spacing:.02em;text-shadow:0 4px 0 rgba(0,0,0,.35),0 8px 22px rgba(0,0,0,.5)}
 .gameTitle .accent{color:#facc15}
-.tagline{color:#d1fae5;font-weight:700;margin:6px 0 16px}
-.feats{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin:14px 0}
-.feat{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.18);border-radius:14px;padding:12px 6px;font-size:12px;line-height:1.5}
-.feat .ic{font-size:26px;display:block;margin-bottom:4px}
-.feat b{font-size:13px;color:#fde68a}
-.howCheat{background:rgba(0,0,0,.28);border:1px dashed rgba(250,204,21,.55);border-radius:14px;padding:12px 14px;text-align:left;font-size:14px;line-height:1.7;margin:12px 0}
-.titleRank{background:#fff;color:#111;border-radius:16px;padding:14px 16px;text-align:left;margin:14px 0}
-.titleRank h3{margin:0 0 6px;text-align:center}
 #start{width:100%;font-size:22px;padding:16px;border-radius:16px;background:linear-gradient(180deg,#4ade80,#16a34a);color:#052e16;box-shadow:0 8px 0 #14532d,0 14px 26px rgba(0,0,0,.45);animation:pulse .8s infinite alternate}
 #start:active{transform:translateY(5px);box-shadow:0 3px 0 #14532d}
 </style>
 </head>
 <body>
-<h1>🤫 ズルができるオセロ</h1>
+<h1>🤫 ズルしても勝てないオセロ</h1>
 <div class="sub">CPUは最強クラス。相手の手番を飛ばして、連続で打てる！</div>
 <div class="bar">
   <div class="score" id="scoreB">⚫ あなた 2</div>
@@ -83,21 +69,7 @@ td,th{padding:6px;border-bottom:1px solid #eee;text-align:left}
 
 <div class="overlay" id="title">
   <div class="titleWrap">
-    <div class="logoStones"><div class="logoStone b"></div><div class="logoStone w"></div></div>
-    <div class="gameTitle">ズルができる<br><span class="accent">オセロ</span></div>
-    <div class="tagline">CPUは最強クラス。ズルしても勝てるかな？</div>
-    <div class="feats">
-      <div class="feat"><span class="ic">🧠</span><b>最強CPU</b><br>終盤は完全読み切り</div>
-      <div class="feat"><span class="ic">🤫</span><b>ズル3回</b><br>3手目から・連続は禁止</div>
-      <div class="feat"><span class="ic">🏆</span><b>ランキング</b><br>勝ったら石数で登録</div>
-    </div>
-    <div class="howCheat">
-      🤫 <b>ズルのしかた</b><br>
-      「ズルする」を押してから置くと、CPUの番が飛んで連続で打てます。<br>
-      ズルは自分の<b>3手目から</b>使えます。<b>連続ズルは禁止</b>で、CPUが1手打つまで次は使えません。<br>
-      6枚以上ひっくり返すか角を取ると1回回復（最大5回）。
-    </div>
-    <div class="titleRank"><h3>🏆 ランキング</h3><div id="titleRankList">読み込み中…</div></div>
+    <div class="gameTitle">ズルしても勝てない<br><span class="accent">オセロ</span></div>
     <button id="start">▶ スタート！</button>
   </div>
 </div>
@@ -156,7 +128,6 @@ function init(){
   document.getElementById('comment').textContent="";
   document.getElementById('endBox').classList.add('hidden');
   render();updateMsg();
-  loadRank(document.getElementById('titleRankList'));
   const b=localStorage.getItem('othello_best');
   document.getElementById('best').textContent=b?("自己ベスト: "+b+"石"):"";
 }
