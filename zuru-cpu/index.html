@@ -832,6 +832,11 @@ function chooseCheatFirstMove(ms){
 }
 
 function scammerUnlocked(){return localStorage.getItem('zuru_cpu_scammer')==="1"}
+// 詐欺師の集計は、解放済みで実際に詐欺師に挑戦した人だけに表示する。
+// 挑戦記録は対局開始時にlocalStorageへ保存する（自己ベストがある場合も挑戦済みとみなす）。
+function scammerChallenged(){
+  return scammerUnlocked()&&(localStorage.getItem('zuru_cpu_scammer_challenged')==="1"||!!localStorage.getItem('zuru_cpu_best_scammer'));
+}
 function renderDiffRow(){
   const row=document.getElementById('diffRow');row.innerHTML="";
   const keys=["easy","medium","hard"];
@@ -850,6 +855,7 @@ function init(){
   gameSession++;
   stopCheatFx();stopVoice();
   cfg=DIFFS[diffKey];
+  if(gameStarted&&diffKey==="scammer")localStorage.setItem('zuru_cpu_scammer_challenged',"1");
   board=Array.from({length:8},()=>Array(8).fill(0));
   board[3][3]=2;board[3][4]=1;board[4][3]=1;board[4][4]=2;
   playerColor=Math.random()<0.5?1:2;cpuColor=3-playerColor;
@@ -1061,7 +1067,9 @@ function checkEnd(force){
   const b=count(1),w=count(2);
   const mine=count(playerColor),theirs=count(cpuColor);
   if(!force&&b+w<64&&!(!moves(board,1).length&&!moves(board,2).length))return false;
-  over=true;turn=0;busy=false;pendingCheat=false;render();updateMsg("終了！");
+  over=true;turn=0;busy=false;pendingCheat=false;
+  if(diffKey==="scammer")localStorage.setItem('zuru_cpu_scammer_challenged',"1");
+  render();updateMsg("終了！");
   const win=mine>theirs,draw=mine===theirs;
   document.getElementById('endTitle').textContent=win?"🎉 あなたの勝ち！":draw?"引き分け":"CPUの勝ち…";
   const endLine=win?"ズルしたのに負けるなんて…":draw?"ズルして引き分けかあ…":"ズルしたら勝てるに決まってるやん";
@@ -1119,7 +1127,8 @@ function statsText(code,total,wins){
 let statsSeq=0;
 async function loadStats(){
   const seq=++statsSeq;
-  const codes=[1,2,3,4];
+  // 詐欺師に挑戦した人だけ詐欺師の集計を取得・表示する（未挑戦者には存在が分からないようにする）
+  const codes=scammerChallenged()?[1,2,3,4]:[1,2,3];
   const results=await Promise.all(codes.map(async code=>{
     const [total,wins]=await Promise.all([
       fetchStatsCount("&clears=eq."+code),
@@ -1127,18 +1136,17 @@ async function loadStats(){
     return {code,total,wins};
   }));
   if(seq!==statsSeq)return;
-  // タイトル: レベル別に並べて表示（詐欺師は解放済みの時だけ）
+  // タイトル: レベル別に並べて表示（詐欺師は挑戦した人だけ。codesで既に絞り込み済み）
   const titleEl=document.getElementById('titleStats');
   if(titleEl){
-    const show=results.filter(r=>r.code!==4||scammerUnlocked());
-    titleEl.innerHTML=show.map(r=>escapeHtml(statsText(r.code,r.total,r.wins))).join("<br>");
+    titleEl.innerHTML=results.map(r=>escapeHtml(statsText(r.code,r.total,r.wins))).join("<br>");
   }
   // 結果画面: 対局したレベルの集計
   const endEl=document.getElementById('endStats');
   if(endEl){
     const code=DIFF_CODE[lastFinal?lastFinal.diff:diffKey]||1;
     const r=results.find(x=>x.code===code);
-    endEl.innerHTML=escapeHtml(statsText(code,r.total,r.wins)).split('／').join('／<br>');
+    if(r)endEl.innerHTML=escapeHtml(statsText(code,r.total,r.wins)).split('／').join('／<br>');
   }
 }
 async function recordStats(win,draw,mine){
