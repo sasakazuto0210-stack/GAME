@@ -44,6 +44,13 @@ td,th{padding:6px;border-bottom:1px solid #eee;text-align:left}
 .titleWrap{width:min(94vw,440px);margin:auto;text-align:center;padding:18px 0 28px;position:relative}
 .gameTitle{font-size:44px;line-height:1.25;margin:0 0 36px;font-weight:900;letter-spacing:.02em;text-shadow:0 4px 0 rgba(0,0,0,.35),0 8px 22px rgba(0,0,0,.5)}
 .gameTitle .accent{color:#facc15}
+.gameTitle .materialize{display:inline-block;animation:materialize 2.6s ease-out both}
+@keyframes materialize{
+  0%{opacity:0;filter:blur(14px);transform:scale(1.06);text-shadow:0 0 34px rgba(255,255,255,.9)}
+  35%{opacity:.35;filter:blur(8px)}
+  70%{opacity:.75;filter:blur(3px)}
+  100%{opacity:1;filter:blur(0);transform:scale(1);text-shadow:0 4px 0 rgba(0,0,0,.35),0 8px 22px rgba(0,0,0,.5)}
+}
 #start{width:100%;font-size:22px;padding:16px;border-radius:16px;background:linear-gradient(180deg,#4ade80,#16a34a);color:#052e16;box-shadow:0 8px 0 #14532d,0 14px 26px rgba(0,0,0,.45);animation:pulse .8s infinite alternate}
 #start:active{transform:translateY(5px);box-shadow:0 3px 0 #14532d}
 </style>
@@ -69,7 +76,7 @@ td,th{padding:6px;border-bottom:1px solid #eee;text-align:left}
 
 <div class="overlay" id="title">
   <div class="titleWrap">
-    <div class="gameTitle">ズルしても勝てない<br><span class="accent">オセロ</span></div>
+    <div class="gameTitle"><span class="materialize">ズルしても</span>勝てない<br><span class="accent">オセロ</span></div>
     <button id="start">▶ スタート！</button>
   </div>
 </div>
@@ -122,28 +129,31 @@ function ensureAudio(){try{audio=audio||new (window.AudioContext||window.webkitA
 function clickSound(freq,gain,dur){
   const ctx=ensureAudio();if(!ctx)return;
   const t=ctx.currentTime;
-  // 石が盤に当たる「コツン」という木質のクリック（ノイズ＋短い共鳴）
-  const len=Math.max(1,Math.floor(ctx.sampleRate*dur));
+  // 「パチン」という鋭い音：ごく短い高域ノイズの弾け＋高い共鳴。低音は入れない
+  const snapDur=Math.min(dur,.045);
+  const len=Math.max(1,Math.floor(ctx.sampleRate*snapDur));
   const buf=ctx.createBuffer(1,len,ctx.sampleRate);
   const ch=buf.getChannelData(0);
-  for(let i=0;i<len;i++)ch[i]=(Math.random()*2-1)*Math.pow(1-i/len,2.2);
+  for(let i=0;i<len;i++)ch[i]=(Math.random()*2-1)*Math.pow(1-i/len,3.5);
   const src=ctx.createBufferSource();src.buffer=buf;
-  const bp=ctx.createBiquadFilter();bp.type="bandpass";bp.frequency.value=freq;bp.Q.value=1.1;
-  const ng=ctx.createGain();ng.gain.setValueAtTime(gain,t);ng.gain.exponentialRampToValueAtTime(.001,t+dur);
-  src.connect(bp).connect(ng).connect(ctx.destination);src.start(t);
+  const hp=ctx.createBiquadFilter();hp.type="highpass";hp.frequency.value=2200;
+  const bp=ctx.createBiquadFilter();bp.type="bandpass";bp.frequency.value=freq;bp.Q.value=2.2;
+  const ng=ctx.createGain();ng.gain.setValueAtTime(gain,t);ng.gain.exponentialRampToValueAtTime(.001,t+snapDur);
+  src.connect(hp).connect(bp).connect(ng).connect(ctx.destination);src.start(t);
+  // 弾いた石の明るい余韻（高音のみ、すぐ消える）
   const o=ctx.createOscillator(),og=ctx.createGain();
-  o.type="sine";o.frequency.setValueAtTime(freq*.55,t);o.frequency.exponentialRampToValueAtTime(freq*.32,t+dur);
-  og.gain.setValueAtTime(gain*.55,t);og.gain.exponentialRampToValueAtTime(.001,t+dur);
+  o.type="triangle";o.frequency.setValueAtTime(freq*1.4,t);o.frequency.exponentialRampToValueAtTime(freq,t+dur);
+  og.gain.setValueAtTime(gain*.35,t);og.gain.exponentialRampToValueAtTime(.001,t+dur);
   o.connect(og).connect(ctx.destination);o.start(t);o.stop(t+dur+.02);
 }
 function sndPlace(flipCount){
-  clickSound(1500,.5,.09); // 置く音
+  clickSound(3200,.55,.07); // 置く音（パチン）
   const n=Math.min(flipCount||0,16);
   if(!n)return;
   // 裏返る枚数ぶん、少しずつ高くなるクリックを連ねる（多いほど気持ちよく、長すぎないよう間隔を圧縮）
   const interval=Math.min(55,Math.max(28,520/n));
   for(let i=0;i<n;i++){
-    setTimeout(()=>clickSound(2100+i*130,.34,.06),110+i*interval);
+    setTimeout(()=>clickSound(3800+i*220,.36,.05),110+i*interval);
   }
   if(n>=6)setTimeout(()=>beep(880+n*40,.14,"triangle",.1),130+n*interval); // 大量裏返しの締め
 }
