@@ -1004,7 +1004,7 @@ function shareX(){
     // 途中の人は答えバレ防止のため自分の絵の言葉は入れない
     url=location.origin+location.pathname;
     text=ROOMS[lastShare.room].name+"で"+lastShare.pos+"連鎖目を描いたよ🎨\n"+
-      "あと"+(10-lastShare.pos)+"で10連鎖！誰か繋げて！\n#10連チャン絵しりとり";
+      "あと"+(10-lastShare.pos)+"回で10連鎖！誰か繋げて！\n#10連チャン絵しりとり";
   }
   window.open("https://twitter.com/intent/tweet?text="+encodeURIComponent(text)+"&url="+encodeURIComponent(url),"_blank");
 }
@@ -1024,10 +1024,10 @@ function shareProgressX(){
   }else if(isSelfLast()){
     // 進行中の最新絵は答えバレ防止のため、言葉は入れない
     text="🎨絵しりとり進行中！"+ROOMS[room].name+"でいま"+len+"連鎖。\n"+
-      "私の絵が最新だよ。あと"+(10-len)+"で10連鎖！誰か当てて繋げて！\n#10連チャン絵しりとり";
+      "私の絵が最新だよ。あと"+(10-len)+"回で10連鎖！誰か当てて繋げて！\n#10連チャン絵しりとり";
   }else{
     text="🎨絵しりとり進行中！"+ROOMS[room].name+"でいま"+len+"連鎖。\n"+
-      "あと"+(10-len)+"で10連鎖！誰か次の絵を当てて繋げて！\n#10連チャン絵しりとり";
+      "あと"+(10-len)+"回で10連鎖！誰か次の絵を当てて繋げて！\n#10連チャン絵しりとり";
   }
   window.open("https://twitter.com/intent/tweet?text="+encodeURIComponent(text)+"&url="+encodeURIComponent(url),"_blank");
 }
