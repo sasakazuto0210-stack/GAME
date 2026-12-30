@@ -71,6 +71,18 @@ td,th{padding:6px;border-bottom:1px solid #eee;text-align:left}
 .titleRules{margin:22px auto 0;max-width:360px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.16);border-radius:14px;padding:12px 16px;text-align:left;font-size:13px;line-height:1.7;color:rgba(255,255,255,.92)}
 .titleRules b{color:#facc15}
 .titleRules ul{margin:2px 0 0;padding-left:18px}
+
+/* ---- ズル演出（1回目:稲妻 / 2回目:炎 / 3回目:時止め→虹爆発） ---- */
+#cheatFx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:30}
+#cheatFxLabel{position:fixed;left:50%;top:16%;transform:translate(-50%,-50%);z-index:31;pointer-events:none;font-size:clamp(34px,10vw,58px);font-weight:900;letter-spacing:.02em;white-space:nowrap;opacity:0;text-align:center}
+#board{transition:filter .25s}
+#board.timeStop{filter:grayscale(1) contrast(1.25) brightness(1.1)}
+#board.cheatShake{animation:cheatShake .5s ease-in-out}
+#board.cheatShakeHard{animation:cheatShakeHard .7s ease-in-out}
+@keyframes cheatShake{0%,100%{transform:translate(0,0) rotate(0)}20%{transform:translate(-7px,3px) rotate(-1deg)}40%{transform:translate(6px,-4px) rotate(1deg)}60%{transform:translate(-5px,-2px)}80%{transform:translate(4px,3px)}}
+@keyframes cheatShakeHard{0%,100%{transform:translate(0,0) rotate(0) scale(1)}15%{transform:translate(-11px,5px) rotate(-1.6deg) scale(1.015)}35%{transform:translate(10px,-7px) rotate(1.6deg)}55%{transform:translate(-8px,-4px) rotate(-1deg) scale(1.01)}75%{transform:translate(7px,5px) rotate(.8deg)}}
+.stone.cheatGlow{animation:cheatGlow 1.2s ease-out;position:relative;z-index:2}
+@keyframes cheatGlow{0%{transform:scale(2.1);filter:brightness(2.4) drop-shadow(0 0 18px #fff)}35%{transform:scale(1.35);filter:brightness(1.8) drop-shadow(0 0 14px #facc15)}100%{transform:scale(1);filter:none}}
 </style>
 </head>
 <body>
@@ -118,6 +130,7 @@ td,th{padding:6px;border-bottom:1px solid #eee;text-align:left}
     <p>・連続ズルは禁止です。ズルを使ったら、次の自分のターンもズルは使えません（通常のターンを2回挟む必要があります）。</p>
     <p>・先攻（黒）・後攻（白）は毎回ランダムに決まります。</p>
     <p>・ズルは3回まで。</p>
+<p>・ズルした1手は、1回目・2回目・3回目で違う演出が出ます。</p>
     <p>・置ける場所がないときは自動でパスになります。</p>
     <p>・最後に石が多い方の勝ち。勝つとランキング登録できます。</p>
     <button class="primary" onclick="document.getElementById('howtoBox').classList.add('hidden')" style="width:100%">閉じる</button>
@@ -147,6 +160,8 @@ td,th{padding:6px;border-bottom:1px solid #eee;text-align:left}
   </div>
 </div>
 
+<canvas id="cheatFx"></canvas>
+<div id="cheatFxLabel"></div>
 <script>
 const SB="https://jpqmmdaxuubgdpoxpmuv.supabase.co";
 const KEY="sb_publishable_ECunc7kAgeuLU0qnGwjETg_7QxhNjLL";
@@ -285,6 +300,201 @@ function sndPlace(flipCount){
   if(n>=6)setTimeout(()=>beep(880+n*40,.14,"triangle",.1),130+n*interval); // 大量裏返しの締め
 }
 function sndCheat(){[660,880,1100].forEach((f,i)=>setTimeout(()=>beep(f,.09,"sine",.12),i*70))}
+
+// ---- ズル演出（回数ごとに違うダイナミック演出） ----
+let cheatFxRaf=null,cheatFxTimer=null;
+function fxNoise(dur,type,f0,f1,gain,delay){
+  const ctx=ensureAudio();if(!ctx)return;
+  const t=ctx.currentTime+(delay||0);
+  const len=Math.max(1,Math.floor(ctx.sampleRate*dur));
+  const buf=ctx.createBuffer(1,len,ctx.sampleRate),ch=buf.getChannelData(0);
+  for(let i=0;i<len;i++)ch[i]=(Math.random()*2-1)*(1-i/len*.6);
+  const src=ctx.createBufferSource();src.buffer=buf;
+  const flt=ctx.createBiquadFilter();flt.type=type;
+  flt.frequency.setValueAtTime(f0,t);flt.frequency.exponentialRampToValueAtTime(Math.max(30,f1),t+dur);
+  const g=ctx.createGain();g.gain.setValueAtTime(gain,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);
+  src.connect(flt).connect(g).connect(ctx.destination);src.start(t);
+}
+function fxTone(f0,f1,dur,type,gain,delay){
+  const ctx=ensureAudio();if(!ctx)return;
+  const t=ctx.currentTime+(delay||0),o=ctx.createOscillator(),g=ctx.createGain();
+  o.type=type||"sine";o.frequency.setValueAtTime(f0,t);
+  o.frequency.exponentialRampToValueAtTime(Math.max(30,f1),t+dur);
+  g.gain.setValueAtTime(gain,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);
+  o.connect(g).connect(ctx.destination);o.start(t);o.stop(t+dur+.02);
+}
+function sndCheatFx(n){
+  if(n===1){ // 稲妻：バリッという破裂＋低く轟く雷
+    fxNoise(.12,"highpass",3000,5000,.28,0);
+    fxNoise(.85,"lowpass",520,60,.42,.03);
+    fxTone(96,42,.8,"sine",.3,.03);
+  }else if(n===2){ // 炎：ゴーッと燃え上がる
+    fxNoise(1.05,"bandpass",320,1900,.34,0);
+    fxNoise(.8,"lowpass",900,240,.22,.1);
+    fxTone(82,49,1,"sawtooth",.1,0);
+  }else{ // 時止め→虹爆発：音が吸い込まれてからキラキラ上昇
+    fxTone(1560,180,.62,"sine",.2,0);
+    fxNoise(.55,"bandpass",2400,300,.12,0);
+    [523,659,784,1046,1318,1568,2093].forEach((f,i)=>fxTone(f,f,.34,"triangle",.16,.66+i*.075));
+    fxNoise(.5,"highpass",1800,5200,.14,.66);
+  }
+}
+function cheatFx(n,r,c){
+  n=Math.max(1,Math.min(3,n));
+  const reduced=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const boardEl=document.getElementById('board');
+  const canvas=document.getElementById('cheatFx'),ctx=canvas.getContext('2d');
+  const label=document.getElementById('cheatFxLabel');
+  const dpr=Math.min(2,window.devicePixelRatio||1);
+  canvas.width=innerWidth*dpr;canvas.height=innerHeight*dpr;ctx.setTransform(dpr,0,0,dpr,0,0);
+  const rect=boardEl.getBoundingClientRect();
+  const ox=rect.left+rect.width*(c+.5)/8, oy=rect.top+rect.height*(r+.5)/8;
+  // 置いた石を光らせる
+  const cell=boardEl.children[r*8+c];
+  if(cell&&cell.firstChild)cell.firstChild.classList.add('cheatGlow');
+  // 盤面シェイク（3回目は一番激しく）
+  if(!reduced){
+    boardEl.classList.remove('cheatShake','cheatShakeHard');void boardEl.offsetWidth;
+    boardEl.classList.add(n===3?'cheatShakeHard':'cheatShake');
+    setTimeout(()=>boardEl.classList.remove('cheatShake','cheatShakeHard'),760);
+  }
+  if(navigator.vibrate&&!reduced)navigator.vibrate(n===1?[70,40,130]:n===2?[220]:[45,45,45,45,320]);
+  sndCheatFx(n);
+  // 大きなラベル
+  const texts={1:"⚡ ズル1回目！ ⚡",2:"🔥 ズル2回目！ 🔥",3:"⏰ 時よ止まれ… ⏰"};
+  label.textContent=texts[n];
+  label.style.background="none";label.style.webkitBackgroundClip="";label.style.color=n===1?"#fef08a":n===2?"#fdba74":"#e0f2fe";
+  label.style.textShadow=n===1?"0 0 22px #facc15,0 4px 0 #854d0e,0 8px 26px rgba(0,0,0,.7)":
+    n===2?"0 0 26px #f97316,0 4px 0 #7c2d12,0 8px 26px rgba(0,0,0,.7)":
+    "0 0 24px #38bdf8,0 4px 0 #0c4a6e,0 8px 26px rgba(0,0,0,.7)";
+  label.getAnimations().forEach(a=>a.cancel());
+  const labelAnim=label.animate([
+    {opacity:0,transform:"translate(-50%,-50%) scale(2.6) rotate(-5deg)"},
+    {opacity:1,transform:"translate(-50%,-50%) scale(1) rotate(1deg)",offset:.18},
+    {opacity:1,transform:"translate(-50%,-50%) scale(1.06)",offset:.72},
+    {opacity:0,transform:"translate(-50%,-62%) scale(1.18)"}
+  ],{duration:n===3?1950:1450,easing:"ease-out",fill:"forwards"});
+  if(n===3){ // 途中で虹色ラベルに切り替え
+    clearTimeout(cheatFxTimer);
+    cheatFxTimer=setTimeout(()=>{
+      label.textContent="🌈 ズル3回目！ 🌈";
+      label.style.background="linear-gradient(90deg,#f87171,#fbbf24,#4ade80,#38bdf8,#a78bfa,#f472b6)";
+      label.style.webkitBackgroundClip="text";label.style.backgroundClip="text";label.style.color="transparent";
+      label.style.textShadow="0 6px 28px rgba(0,0,0,.65)";
+    },660);
+  }
+  if(cheatFxRaf)cancelAnimationFrame(cheatFxRaf);
+  const dur=n===3?1950:1500,start=performance.now();
+  // 粒子（炎・虹爆発用）
+  const parts=[];
+  const spawn=(kind)=>{
+    if(kind==="fire"){
+      const fromStone=Math.random()<.45;
+      parts.push({x:fromStone?ox+(Math.random()-.5)*rect.width*.5:Math.random()*innerWidth,
+        y:fromStone?oy:innerHeight+20,vx:(Math.random()-.5)*70,vy:-(240+Math.random()*360),
+        life:0,max:.7+Math.random()*.8,size:16+Math.random()*38,hue:8+Math.random()*42});
+    }else{ // rainbow
+      const a=Math.random()*Math.PI*2,sp=140+Math.random()*560;
+      parts.push({x:ox,y:oy,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp-140,life:0,
+        max:.8+Math.random()*.7,size:5+Math.random()*11,hue:Math.random()*360,rot:Math.random()*6.28,vr:(Math.random()-.5)*14});
+    }
+  };
+  // 稲妻のギザギザ線
+  const bolt=(x0,y0,x1,y1,seg,jit)=>{
+    const pts=[[x0,y0]];
+    for(let i=1;i<seg;i++){const t=i/seg;pts.push([x0+(x1-x0)*t+(Math.random()-.5)*jit,y0+(y1-y0)*t+(Math.random()-.5)*jit*.4])}
+    pts.push([x1,y1]);return pts;
+  };
+  let last=start;
+  const frame=(now)=>{
+    const t=(now-start)/1000,prog=t/(dur/1000),dt=Math.min(.05,(now-last)/1000);last=now;
+    ctx.clearRect(0,0,innerWidth,innerHeight);
+    if(prog>=1){boardEl.classList.remove('timeStop');cheatFxRaf=null;return}
+    const fade=prog<.75?1:1-(prog-.75)/.25;
+    if(n===1){
+      // 閃光＋稲妻＋画面のひび割れ
+      if(t<.16){ctx.fillStyle="rgba(255,255,235,"+(.75*(1-t/.16))+")";ctx.fillRect(0,0,innerWidth,innerHeight)}
+      ctx.save();ctx.globalAlpha=fade;ctx.lineCap="round";ctx.lineJoin="round";
+      for(let i=0;i<6;i++){
+        const tx=ox+(Math.random()-.5)*rect.width*1.5;
+        const pts=bolt(tx,-20,ox+(Math.random()-.5)*60,oy,9,90);
+        for(const[w,col]of[[7,"rgba(250,204,21,.55)"],[2.6,"#fffbe6"]]){
+          ctx.strokeStyle=col;ctx.lineWidth=w;ctx.shadowColor="#facc15";ctx.shadowBlur=18;
+          ctx.beginPath();pts.forEach((p,j)=>j?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));ctx.stroke();
+        }
+      }
+      ctx.shadowBlur=0;
+      for(let i=0;i<11;i++){ // 置いた石から放射するひび
+        const a=i/11*Math.PI*2+.3,len=rect.width*(.35+Math.random()*.55);
+        const pts=bolt(ox,oy,ox+Math.cos(a)*len,oy+Math.sin(a)*len,6,26);
+        ctx.strokeStyle=i%2?"rgba(255,255,255,.85)":"rgba(15,23,42,.8)";ctx.lineWidth=i%2?1.6:2.6;
+        ctx.beginPath();pts.forEach((p,j)=>j?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));ctx.stroke();
+      }
+      ctx.restore();
+    }else if(n===2){
+      // 炎の粒子＋画面端の熱い光
+      if(!reduced)for(let i=0;i<9;i++)spawn("fire");
+      const vg=ctx.createRadialGradient(innerWidth/2,innerHeight*.62,innerHeight*.28,innerWidth/2,innerHeight*.62,innerHeight*.95);
+      vg.addColorStop(0,"rgba(249,115,22,0)");vg.addColorStop(1,"rgba(220,38,38,"+(.5*fade)+")");
+      ctx.fillStyle=vg;ctx.fillRect(0,0,innerWidth,innerHeight);
+      ctx.save();ctx.globalCompositeOperation="lighter";
+      for(let i=parts.length-1;i>=0;i--){
+        const p=parts[i];p.life+=dt;
+        if(p.life>p.max){parts.splice(i,1);continue}
+        p.x+=p.vx*dt+Math.sin((t+p.life*3)*9)*26*dt;p.y+=p.vy*dt;p.vy-=260*dt;
+        const k=1-p.life/p.max;
+        const g=ctx.createRadialGradient(p.x,p.y,0,p.x,p.y,p.size*k+2);
+        g.addColorStop(0,"hsla("+(p.hue+22)+",100%,72%,"+(.85*k*fade)+")");
+        g.addColorStop(.55,"hsla("+p.hue+",100%,52%,"+(.55*k*fade)+")");
+        g.addColorStop(1,"hsla(0,100%,42%,0)");
+        ctx.fillStyle=g;ctx.beginPath();ctx.arc(p.x,p.y,p.size*k+2,0,6.29);ctx.fill();
+      }
+      ctx.restore();
+    }else{
+      if(t<.66){
+        // 時止め：盤面モノクロ＋青い波紋＋止まった星
+        boardEl.classList.add('timeStop');
+        ctx.save();ctx.fillStyle="rgba(2,12,28,"+(.34*fade)+")";ctx.fillRect(0,0,innerWidth,innerHeight);
+        for(let i=0;i<3;i++){
+          const rr=((t*1.5+i/3)%1)*Math.max(innerWidth,innerHeight)*.62;
+          ctx.strokeStyle="rgba(125,211,252,"+(.75*(1-rr/(Math.max(innerWidth,innerHeight)*.62)))+")";
+          ctx.lineWidth=3;ctx.beginPath();ctx.arc(ox,oy,rr,0,6.29);ctx.stroke();
+        }
+        ctx.fillStyle="rgba(224,242,254,.9)";
+        for(let i=0;i<46;i++){
+          const sx=(i*197.3)%innerWidth,sy=(i*131.7)%innerHeight;
+          ctx.globalAlpha=.35+.55*Math.abs(Math.sin(i*2.7));
+          ctx.fillRect(sx,sy,2.4,2.4);
+        }
+        ctx.restore();
+      }else{
+        // 虹色爆発
+        boardEl.classList.remove('timeStop');
+        if(parts.length===0&&!reduced)for(let i=0;i<190;i++)spawn("rainbow");
+        if(t<.8){ctx.fillStyle="rgba(255,255,255,"+(.65*(1-(t-.66)/.14))+")";ctx.fillRect(0,0,innerWidth,innerHeight)}
+        ctx.save();
+        for(let i=parts.length-1;i>=0;i--){
+          const p=parts[i];p.life+=dt;
+          if(p.life>p.max){parts.splice(i,1);continue}
+          p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=620*dt;p.vx*=.985;p.rot+=p.vr*dt;
+          const k=1-p.life/p.max;
+          ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.rot);ctx.globalAlpha=Math.min(1,k*1.6)*fade;
+          ctx.fillStyle="hsl("+p.hue+",96%,60%)";
+          ctx.fillRect(-p.size/2,-p.size/4,p.size,p.size/2);ctx.restore();
+        }
+        // 虹の輪
+        for(let i=0;i<3;i++){
+          const rr=(t-.66)*620-i*46;if(rr<=0)continue;
+          ctx.strokeStyle="hsla("+(i*110+t*260)+",96%,64%,"+(.8*fade)+")";ctx.lineWidth=7-i*1.6;
+          ctx.beginPath();ctx.arc(ox,oy,rr,0,6.29);ctx.stroke();
+        }
+        ctx.restore();
+      }
+    }
+    cheatFxRaf=requestAnimationFrame(frame);
+  };
+  cheatFxRaf=requestAnimationFrame(frame);
+}
 function sndWin(){[523,659,784,1046].forEach((f,i)=>setTimeout(()=>beep(f,.18,"triangle",.14),i*130))}
 function init(){
   board=Array.from({length:8},()=>Array(8).fill(0));
@@ -366,6 +576,7 @@ function playerMove(r,c){
   if(wasArmed)cheatBlock=2; // ズル後は通常ターンを2回挟むまで次のズル不可
   else if(cheatBlock>0)cheatBlock--;
   render(set);
+  if(wasArmed)cheatFx(cheatUsed,r,c); // 石を置く瞬間に回数ごとの演出（ボイスは直後のnextTurnで重なる）
   setTimeout(()=>{busy=false;nextTurn(wasArmed)},420);
 }
 function nextTurn(skipCpu){
