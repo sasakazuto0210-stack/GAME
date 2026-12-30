@@ -835,10 +835,11 @@ async function postDrawing(){
     await sbInsert(ROOMS[room].game,{v:1,c:chainId,w:word,a:author,d:deviceId,s:compact},pos);
     setPhase("phaseResult");
     celebrateChain(pos,pos>=10?"🏆 "+pos+"連鎖達成！":pos===5?"🔥 5連鎖！<br>あと5で殿堂入り":"🔗 "+pos+"連鎖！");
-    lastShare=pos>=10?{room:room,chainId:chainId,word:word,pos:pos}:null;
+    lastShare={room:room,chainId:chainId,word:word,pos:pos};
     lastFailShare=null;$("failShareBtn").classList.add("hidden");
-    $("shareBtn").classList.toggle("hidden",!lastShare);
-    $("shareSpacer").classList.toggle("hidden",!lastShare);
+    $("shareBtn").textContent=pos>=10?"𝕏 で10連鎖達成をシェア":"𝕏 で繋げたことをツイート";
+    $("shareBtn").classList.remove("hidden");
+    $("shareSpacer").classList.remove("hidden");
     if(pos===10){
       $("resultTitle").textContent="🏆 10連鎖達成！ギャラリー入り！🎉";
       $("resultText").innerHTML="「<b>"+escapeHtml(word)+"</b>」の絵で <b>10連鎖</b> 達成！<br>この連鎖は<b>ギャラリー入り（殿堂入り）</b>しました！<br>まだまだ伸ばせるよ。次の人が当ててくれるかな？";
@@ -948,9 +949,17 @@ function celebrateChain(pos,label){
 }
 function shareX(){
   if(!lastShare)return;
-  const url=location.origin+location.pathname+"?view=gallery&room="+lastShare.room+"&chain="+encodeURIComponent(lastShare.chainId);
-  const text="🏆10連鎖達成！「"+lastShare.word+"」の絵でギャラリー入りしました！\n"+
-    ROOMS[lastShare.room].name+"で"+lastShare.pos+"連鎖目を描いたよ🎨\n#10連チャン絵しりとり";
+  let url,text;
+  if(lastShare.pos>=10){
+    url=location.origin+location.pathname+"?view=gallery&room="+lastShare.room+"&chain="+encodeURIComponent(lastShare.chainId);
+    text="🏆10連鎖達成！「"+lastShare.word+"」の絵でギャラリー入りしました！\n"+
+      ROOMS[lastShare.room].name+"で"+lastShare.pos+"連鎖目を描いたよ🎨\n#10連チャン絵しりとり";
+  }else{
+    // 途中の人は答えバレ防止のため自分の絵の言葉は入れない
+    url=location.origin+location.pathname;
+    text=ROOMS[lastShare.room].name+"で"+lastShare.pos+"連鎖目を描いたよ🎨\n"+
+      "あと"+(10-lastShare.pos)+"で10連鎖！誰か繋げて！\n#10連チャン絵しりとり";
+  }
   window.open("https://twitter.com/intent/tweet?text="+encodeURIComponent(text)+"&url="+encodeURIComponent(url),"_blank");
 }
 function shareFailX(){
