@@ -1121,8 +1121,8 @@ async function loadStats(){
   else text="これまでの挑戦 "+total+"人（対局）／勝てたのは "+wins+"人（"+(Math.round(wins/total*1000)/10)+"%）";
   for(const id of ['titleStats','endStats']){
     const el=document.getElementById(id);
-    // タイトル画面では「／」のところで改行する
-    if(el)el.textContent=(id==='titleStats')?text.replace('／','／\n'):text;
+    // タイトル画面・結果画面とも「／」のところで改行する
+    if(el)el.textContent=text.replace('／','／\n');
   }
 }
 async function recordStats(win,draw,mine){
