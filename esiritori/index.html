@@ -101,6 +101,15 @@ ul.rules{margin:8px 0 8px 22px;line-height:2;font-size:14.5px;color:#4c4538}
 #toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(80px);background:var(--deep);color:#f3e9d2;
   border:1px solid var(--gold);padding:12px 22px;font-weight:700;transition:transform .25s;z-index:50;max-width:92vw;text-align:center;letter-spacing:.05em}
 #toast.show{transform:translateX(-50%) translateY(0)}
+#chainPop{position:fixed;left:50%;top:38%;transform:translate(-50%,-50%) scale(.6);z-index:80;pointer-events:none;
+  font-size:clamp(30px,9vw,52px);font-weight:700;color:var(--deep);text-align:center;line-height:1.4;opacity:0;
+  text-shadow:0 2px 0 #f3e9d2,0 0 24px rgba(212,175,95,.9)}
+#chainPop.show{animation:chainPop 1.6s ease forwards}
+#chainPop.big{font-size:clamp(38px,12vw,68px);color:var(--accent)}
+@keyframes chainPop{0%{opacity:0;transform:translate(-50%,-50%) scale(.5)}18%{opacity:1;transform:translate(-50%,-50%) scale(1.12)}
+  30%{transform:translate(-50%,-50%) scale(1)}75%{opacity:1}100%{opacity:0;transform:translate(-50%,-62%) scale(1)}}
+.btn-x{background:#000;color:#fff;border-color:#000}
+.gal-highlight{outline:3px solid var(--gold);outline-offset:6px;background:#fbf4df}
 .del-btn{margin-top:6px;padding:4px 10px;font-size:11px;color:#fff;background:var(--red);border-color:#6e1b17;width:100%}
 .del-main{margin-top:10px;padding:9px 14px;font-size:13px;color:#fff;background:var(--red);border-color:#6e1b17;width:100%}
 .hist-item.deleted{opacity:.55;background:#eee9df}
@@ -239,6 +248,7 @@ canvas.board{border:8px solid #fffdf4;outline:1px solid #d8c48c;outline-offset:-
       <button class="tool-btn" data-w="4" onclick="setWidth(4,this)">細</button>
       <button class="tool-btn sel" data-w="8" onclick="setWidth(8,this)">中</button>
       <button class="tool-btn" data-w="16" onclick="setWidth(16,this)">太</button>
+      <button class="tool-btn" id="bucketBtn" onclick="toggleBucket()">🪣 塗りつぶし</button>
       <button class="tool-btn" id="eraserBtn" onclick="toggleEraser()">消しゴム</button>
       <button class="tool-btn" onclick="undoStroke()">↩ 戻す</button>
       <button class="tool-btn" onclick="clearStrokes()">全消し</button>
@@ -251,6 +261,8 @@ canvas.board{border:8px solid #fffdf4;outline:1px solid #d8c48c;outline-offset:-
   <div id="phaseResult" class="hidden">
     <div class="big-word" id="resultTitle"></div>
     <div class="hint" id="resultText"></div>
+    <button class="btn-main btn-x hidden" id="shareBtn" onclick="shareX()">𝕏 で10連鎖達成をシェア</button>
+    <div style="height:10px" id="shareSpacer"></div>
     <button class="btn-main" onclick="reloadRoom()">次の絵に挑戦する</button>
     <div style="height:10px"></div>
     <button class="btn-sub" onclick="showGallery()">🏆 ギャラリーを見る</button>
@@ -283,6 +295,7 @@ canvas.board{border:8px solid #fffdf4;outline:1px solid #d8c48c;outline-offset:-
   <button class="btn-sub" onclick="backTitle()">← 戻る</button>
 </div>
 
+<div id="chainPop"></div>
 <div id="toast"></div>
 
 <script>
@@ -297,7 +310,7 @@ const ROOMS={
 };
 const $=id=>document.getElementById(id);
 let room=null, rows=[], chains=[], activeChain=null, attemptsLeft=0, requiredKana=null, isNewChain=false;
-let strokes=[], curStroke=null, penColor="#33302a", penWidth=8, eraser=false, busy=false;
+let strokes=[], curStroke=null, penColor="#33302a", penWidth=8, eraser=false, bucket=false, busy=false;
 
 $("authorName").value=localStorage.getItem("esiritori_name")||"";
 $("authorName").addEventListener("input",e=>{
@@ -414,10 +427,18 @@ function toggleSound(){
 function seClick(){tone(880,0.18,"sine",0.035);}
 function seCorrect(){[659.25,783.99,1046.5].forEach((f,i)=>tone(f,0.7,"triangle",0.06,i*0.09));}
 function seWrong(){tone(196,0.5,"sine",0.06);tone(185,0.6,"sine",0.05,0.12);}
+function seChain(pos){
+  const scale=[523.25,587.33,659.25,783.99,880.00,1046.5,1174.7,1318.5,1568.0,1760.0];
+  const n=Math.min(3+pos,10);
+  for(let i=0;i<n;i++)tone(scale[i],0.8,"triangle",0.055,i*0.07);
+  if(pos>=10)[523.25,659.25,783.99,1046.5].forEach(f=>tone(f,1.6,"triangle",0.06,n*0.07));
+}
 function sePost(){[523.25,659.25,783.99,1046.5,1318.5].forEach((f,i)=>tone(f,0.9,"triangle",0.055,i*0.08));}
 document.addEventListener("pointerdown",()=>{if(soundOn)startBgm();},{once:false});
 updateSoundBtn();applyAdminUI();
-if(new URLSearchParams(location.search).get("admin")==="1"&&!isAdmin)setTimeout(adminLogin,300);
+const _params=new URLSearchParams(location.search);
+if(_params.get("admin")==="1"&&!isAdmin)setTimeout(adminLogin,300);
+if(_params.get("view")==="gallery")setTimeout(()=>showGallery(_params.get("chain")),100);
 
 function myName(){return ($("authorName").value||"").trim().slice(0,12);}
 function requireName(){
@@ -568,11 +589,10 @@ async function submitGuess(){
   const answer=norm(last.w);
   if(!guess){$("guessMsg").textContent="答えを入力してください";return;}
   if(guess===answer){
-    seCorrect();
     requiredKana=lastKana(answer);
     $("guessMsg").textContent="正解！";$("guessMsg").className="msg ok";
-    confetti();
-    setTimeout(()=>startDraw(false),700);
+    celebrateChain(chainLen(),"⭕ 正解！<br>🔗 "+chainLen()+"連鎖");
+    setTimeout(()=>startDraw(false),900);
     return;
   }
   seWrong();
@@ -588,6 +608,7 @@ async function submitGuess(){
     }catch(e){/* 終了マーカーが書けなくても表示は進める */}
     busy=false;
     setPhase("phaseResult");
+    lastShare=null;$("shareBtn").classList.add("hidden");$("shareSpacer").classList.add("hidden");
     $("resultTitle").textContent="連鎖が途切れた…";
     $("resultText").innerHTML="正解は「<b>"+escapeHtml(answer)+"</b>」でした。<br>この連鎖は <b>"+chainLen()+"個</b> で終了。"+
       (chainLen()>=10?"<br>🏆 <b>ギャラリー入り</b>した連鎖です！":"")+"<br>新しい連鎖を始めよう！";
@@ -606,7 +627,7 @@ function startGuessKeep(){
 /* ---------- 描く ---------- */
 function startDraw(newChain){
   updateBadge();setPhase("phaseDraw");
-  strokes=[];eraser=false;$("eraserBtn").classList.remove("sel");
+  strokes=[];eraser=false;bucket=false;$("eraserBtn").classList.remove("sel");$("bucketBtn").classList.remove("sel");
   penColor=ROOMS[room].colors[0];
   buildColorTools();redrawDraw();
   $("wordInput").value="";$("drawMsg").textContent="";$("drawMsg").className="msg";
@@ -626,7 +647,8 @@ function buildColorTools(){
 }
 function setColor(c){penColor=c;eraser=false;$("eraserBtn").classList.remove("sel");buildColorTools();}
 function setWidth(w,btn){penWidth=w;document.querySelectorAll("[data-w]").forEach(b=>b.classList.toggle("sel",b===btn));}
-function toggleEraser(){eraser=!eraser;$("eraserBtn").classList.toggle("sel",eraser);buildColorTools();}
+function toggleEraser(){eraser=!eraser;if(eraser){bucket=false;$("bucketBtn").classList.remove("sel");}$("eraserBtn").classList.toggle("sel",eraser);buildColorTools();}
+function toggleBucket(){bucket=!bucket;if(bucket){eraser=false;$("eraserBtn").classList.remove("sel");}$("bucketBtn").classList.toggle("sel",bucket);buildColorTools();}
 function undoStroke(){strokes.pop();redrawDraw();}
 function clearStrokes(){strokes=[];redrawDraw();}
 
@@ -637,30 +659,68 @@ function canvasPos(e){
 }
 dc.addEventListener("pointerdown",e=>{
   e.preventDefault();dc.setPointerCapture(e.pointerId);
+  if(bucket){strokes.push({t:"f",c:penColor,p:[canvasPos(e)]});redrawDraw();return;}
   curStroke={c:eraser?"#ffffff":penColor,w:eraser?penWidth*3:penWidth,p:[canvasPos(e)]};
-  strokes.push(curStroke);redrawDraw();
+  strokes.push(curStroke);drawSegment(curStroke,curStroke.p[0],curStroke.p[0]);
 });
+function drawSegment(st,a,b){
+  dctx.strokeStyle=st.c;dctx.lineWidth=st.w;dctx.lineCap="round";dctx.lineJoin="round";
+  dctx.beginPath();dctx.moveTo(a[0],a[1]);dctx.lineTo(b[0]+0.1,b[1]+0.1);dctx.stroke();
+}
 dc.addEventListener("pointermove",e=>{
   if(!curStroke)return;
   const p=canvasPos(e),last=curStroke.p[curStroke.p.length-1];
-  if(Math.hypot(p[0]-last[0],p[1]-last[1])>=4){curStroke.p.push(p);redrawDraw();}
+  if(Math.hypot(p[0]-last[0],p[1]-last[1])>=4){curStroke.p.push(p);drawSegment(curStroke,last,p);}
 });
 ["pointerup","pointercancel"].forEach(ev=>dc.addEventListener(ev,()=>{curStroke=null;}));
 function redrawDraw(){drawStrokes(dc,strokes);}
+const _off=document.createElement("canvas");_off.width=600;_off.height=600;
 function drawStrokes(canvas,list){
-  const ctx=canvas.getContext("2d");
-  const scale=canvas.width/600;
-  ctx.fillStyle="#fff";ctx.fillRect(0,0,canvas.width,canvas.height);
+  const ctx=_off.getContext("2d");
+  ctx.fillStyle="#fff";ctx.fillRect(0,0,600,600);
   ctx.lineCap="round";ctx.lineJoin="round";
   for(const s of list){
-    ctx.strokeStyle=s.c;ctx.lineWidth=s.w*scale;ctx.beginPath();
-    s.p.forEach((p,i)=>{const x=p[0]*scale,y=p[1]*scale;i?ctx.lineTo(x,y):ctx.moveTo(x,y);});
-    if(s.p.length===1)ctx.lineTo(s.p[0][0]*scale+0.1,s.p[0][1]*scale+0.1);
+    if(s.t==="f"){floodFill(ctx,s.p[0][0],s.p[0][1],s.c);continue;}
+    ctx.strokeStyle=s.c;ctx.lineWidth=s.w;ctx.beginPath();
+    s.p.forEach((p,i)=>{i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]);});
+    if(s.p.length===1)ctx.lineTo(s.p[0][0]+0.1,s.p[0][1]+0.1);
     ctx.stroke();
   }
+  const c2=canvas.getContext("2d");
+  c2.clearRect(0,0,canvas.width,canvas.height);
+  c2.drawImage(_off,0,0,canvas.width,canvas.height);
+}
+/* 塗りつぶし（バケツ）: 種の位置から似た色の領域を塗る */
+function floodFill(ctx,sx,sy,hex){
+  sx=Math.max(0,Math.min(599,Math.round(sx)));sy=Math.max(0,Math.min(599,Math.round(sy)));
+  const img=ctx.getImageData(0,0,600,600),d=img.data;
+  const si=(sy*600+sx)*4,tr=d[si],tg=d[si+1],tb=d[si+2];
+  const fr=parseInt(hex.slice(1,3),16),fg=parseInt(hex.slice(3,5),16),fb=parseInt(hex.slice(5,7),16);
+  if(Math.abs(tr-fr)+Math.abs(tg-fg)+Math.abs(tb-fb)<24)return;
+  const seen=new Uint8Array(600*600);
+  const mask=new Uint8Array(600*600);
+  for(let p=0,i=0;p<360000;p++,i+=4)
+    if(Math.abs(d[i]-tr)+Math.abs(d[i+1]-tg)+Math.abs(d[i+2]-tb)<=110)mask[p]=1;
+  const match=i=>mask[i>>2];
+  const stack=[[sx,sy]];
+  while(stack.length){
+    let [x,y]=stack.pop();
+    let i=(y*600+x)*4;
+    if(seen[y*600+x]||!match(i))continue;
+    while(x>0&&!seen[y*600+x-1]&&match(i-4)){x--;i-=4;}
+    let up=false,down=false;
+    while(x<600&&!seen[y*600+x]&&match(i)){
+      d[i]=fr;d[i+1]=fg;d[i+2]=fb;d[i+3]=255;seen[y*600+x]=1;
+      if(y>0){const m=!seen[(y-1)*600+x]&&match(i-2400);if(m&&!up)stack.push([x,y-1]);up=m;}
+      if(y<599){const m=!seen[(y+1)*600+x]&&match(i+2400);if(m&&!down)stack.push([x,y+1]);down=m;}
+      x++;i+=4;
+    }
+  }
+  ctx.putImageData(img,0,0);
 }
 function compactStrokes(){
   return strokes.filter(s=>s.p.length).map(s=>{
+    if(s.t==="f")return{t:"f",c:s.c,p:s.p};
     let pts=s.p;
     if(pts.length>220){const step=Math.ceil(pts.length/220);pts=pts.filter((_,i)=>i%step===0||i===pts.length-1);}
     return{c:s.c,w:s.w,p:pts};
@@ -697,9 +757,11 @@ async function postDrawing(){
     const pos=chainLen()+1;
     const author=myName();
     await sbInsert(ROOMS[room].game,{v:1,c:chainId,w:word,a:author,d:deviceId,s:compact},pos);
-    sePost();
-    confetti();if(pos===10)setTimeout(confetti,500);
     setPhase("phaseResult");
+    celebrateChain(pos,pos>=10?"🏆 "+pos+"連鎖達成！":pos===5?"🔥 5連鎖！<br>あと5で殿堂入り":"🔗 "+pos+"連鎖！");
+    lastShare=pos>=10?{room:room,chainId:chainId,word:word,pos:pos}:null;
+    $("shareBtn").classList.toggle("hidden",!lastShare);
+    $("shareSpacer").classList.toggle("hidden",!lastShare);
     if(pos===10){
       $("resultTitle").textContent="🏆 10連鎖達成！ギャラリー入り！🎉";
       $("resultText").innerHTML="「<b>"+escapeHtml(word)+"</b>」の絵で <b>10連鎖</b> 達成！<br>この連鎖は<b>ギャラリー入り（殿堂入り）</b>しました！<br>まだまだ伸ばせるよ。次の人が当ててくれるかな？";
@@ -762,7 +824,7 @@ function renderHistory(){
   paintHistory(box,chain);
   box.scrollLeft=box.scrollWidth;
 }
-async function showGallery(){
+async function showGallery(highlightChain){
   show("screenGallery");
   const box=$("galleryBox");box.innerHTML='<div class="small">読み込み中…</div>';
   try{
@@ -777,7 +839,8 @@ async function showGallery(){
         ' <span class="chain-badge">🏆 殿堂入りが'+cs.length+'作品</span></div>';
       if(cs.length){
         cs.forEach((c,idx)=>{
-          html+='<div class="gal-title" style="font-size:15px">🔗 '+liveDrawings(c).length+'連鎖'+(c.ended?"":"（進行中）")+"</div>"+
+          const hl=highlightChain&&c.entries[0].c===highlightChain;
+          html+='<div class="gal-title'+(hl?" gal-highlight":"")+'" '+(hl?'id="galHighlight" ':"")+'style="font-size:15px">🔗 '+liveDrawings(c).length+'連鎖'+(c.ended?"":"（進行中）")+(hl?" ← シェアされた連鎖":"")+"</div>"+
             '<div class="history" data-gal="'+key+"-"+idx+'">'+historyHtml(c,"hideLast",key)+"</div>";
         });
       }else{
@@ -787,14 +850,35 @@ async function showGallery(){
       box.innerHTML=html;
       cs.forEach((c,idx)=>paintHistory(box.querySelector('[data-gal="'+key+"-"+idx+'"]'),c));
     }
+    const hlEl=document.getElementById("galHighlight");
+    if(hlEl)setTimeout(()=>hlEl.scrollIntoView({behavior:"smooth",block:"center"}),100);
   }catch(e){
     box.innerHTML='<div class="small">読み込みに失敗しました</div>';
   }
 }
-function confetti(){
+let lastShare=null;
+function celebrateChain(pos,label){
+  const el=$("chainPop");
+  el.innerHTML=label||("🔗 "+pos+"連鎖！");
+  el.classList.toggle("big",pos>=5);
+  el.classList.remove("show");void el.offsetWidth;el.classList.add("show");
+  confetti(Math.min(40+pos*10,180));
+  if(pos===5)setTimeout(()=>confetti(120),450);
+  if(pos>=10){setTimeout(()=>confetti(180),450);setTimeout(()=>confetti(180),900);}
+  seChain(pos);
+  if(navigator.vibrate)navigator.vibrate(pos>=10?[80,60,80,60,160]:pos>=5?[60,40,60]:40);
+}
+function shareX(){
+  if(!lastShare)return;
+  const url=location.origin+location.pathname+"?view=gallery&room="+lastShare.room+"&chain="+encodeURIComponent(lastShare.chainId);
+  const text="🏆10連鎖達成！「"+lastShare.word+"」の絵でギャラリー入りしました！\n"+
+    ROOMS[lastShare.room].name+"で"+lastShare.pos+"連鎖目を描いたよ🎨\n#10連チャン絵しりとり";
+  window.open("https://twitter.com/intent/tweet?text="+encodeURIComponent(text)+"&url="+encodeURIComponent(url),"_blank");
+}
+function confetti(n){
   const wrap=document.createElement("div");wrap.className="confetti";
-  const colors=["#b08d3e","#d4af5f","#5c6650","#9e2b25","#e8cf8f"];
-  for(let i=0;i<50;i++){
+  const colors=["#b08d3e","#d4af5f","#5c6650","#9e2b25","#e8cf8f","#e63946","#1d7ed6","#ef6aa5"];
+  for(let i=0;i<(n||50);i++){
     const el=document.createElement("i");
     el.style.left=Math.random()*100+"vw";
     el.style.background=colors[i%colors.length];
