@@ -27,6 +27,7 @@ button{border:0;border-radius:12px;padding:12px 18px;font-size:16px;font-weight:
 #cheat{background:#f59e0b;color:#111;width:min(94vw,440px);margin:8px 0}
 #cheat:disabled{opacity:.4}
 #cheat.armed{background:#ef4444;color:#fff;animation:pulse .7s infinite alternate}
+#cheatNote{min-height:18px;color:#fde68a;font-size:13px;text-align:center;margin:-2px 0 6px}
 @keyframes pulse{from{transform:scale(1)}to{transform:scale(1.03)}}
 .row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin:6px 0}
 .ghost{background:rgba(255,255,255,.15);color:#fff}
@@ -72,6 +73,7 @@ td,th{padding:6px;border-bottom:1px solid #eee;text-align:left}
 <div id="msg">あなたの番です</div>
 <div id="comment"></div>
 <button id="cheat">🤫 ズルする（残り3回）</button>
+<div id="cheatNote"></div>
 <div class="row">
   <button class="ghost" id="restart">最初から</button>
   <button class="ghost" id="howto">あそびかた</button>
@@ -86,12 +88,13 @@ td,th{padding:6px;border-bottom:1px solid #eee;text-align:left}
     <div class="tagline">CPUは最強クラス。ズルしても勝てるかな？</div>
     <div class="feats">
       <div class="feat"><span class="ic">🧠</span><b>最強CPU</b><br>終盤は完全読み切り</div>
-      <div class="feat"><span class="ic">🤫</span><b>ズル3回</b><br>相手の手番を飛ばせる</div>
+      <div class="feat"><span class="ic">🤫</span><b>ズル3回</b><br>3手目から・連続は禁止</div>
       <div class="feat"><span class="ic">🏆</span><b>ランキング</b><br>勝ったら石数で登録</div>
     </div>
     <div class="howCheat">
       🤫 <b>ズルのしかた</b><br>
       「ズルする」を押してから置くと、CPUの番が飛んで連続で打てます。<br>
+      ズルは自分の<b>3手目から</b>使えます。<b>連続ズルは禁止</b>で、CPUが1手打つまで次は使えません。<br>
       6枚以上ひっくり返すか角を取ると1回回復（最大5回）。
     </div>
     <div class="titleRank"><h3>🏆 ランキング</h3><div id="titleRankList">読み込み中…</div></div>
@@ -104,6 +107,8 @@ td,th{padding:6px;border-bottom:1px solid #eee;text-align:left}
     <h2>あそびかた</h2>
     <p>・白い丸が出ている場所に置けます。</p>
     <p>・「ズルする」を押してから置くと、CPUの番が飛んで、もう1回打てます。</p>
+    <p>・ズルは自分の3手目から使えます（1〜2手目は使えません）。</p>
+    <p>・連続ズルは禁止です。ズルを使ったら、CPUが1手打つまで次は使えません。</p>
     <p>・ズルは最初3回。6枚以上ひっくり返すか角を取ると+1回（最大5回）。</p>
     <p>・置ける場所がないときは自動でパスになります。</p>
     <p>・最後に石が多い方の勝ち。勝つとランキング登録できます。</p>
@@ -138,7 +143,7 @@ const KEY="sb_publishable_ECunc7kAgeuLU0qnGwjETg_7QxhNjLL";
 const DIRS=[[-1,-1],[-1,0],[-1,1],[0,-1],[0,1],[1,-1],[1,0],[1,1]];
 const W=[[120,-20,20,5,5,20,-20,120],[-20,-40,-5,-5,-5,-5,-40,-20],[20,-5,15,3,3,15,-5,20],[5,-5,3,3,3,3,-5,5],[5,-5,3,3,3,3,-5,5],[20,-5,15,3,3,15,-5,20],[-20,-40,-5,-5,-5,-5,-40,-20],[120,-20,20,5,5,20,-20,120]];
 const COMMENTS=["CPU「今の見てない…」","CPU「あれ？ 順番おかしくない？」","CPU「気のせいか…」","CPU「まあ、いいか」","CPU「なんか2回打ってない？」"];
-let board,turn,busy,cheats,armed,cheatUsed,lastMove,over;
+let board,turn,busy,cheats,armed,cheatUsed,lastMove,over,playerMoves,cheatCooldown;
 let audio=null;
 function beep(f,d=.08,type="sine",g=.12){try{audio=audio||new (window.AudioContext||window.webkitAudioContext)();const o=audio.createOscillator(),v=audio.createGain();o.type=type;o.frequency.value=f;v.gain.setValueAtTime(g,audio.currentTime);v.gain.exponentialRampToValueAtTime(.001,audio.currentTime+d);o.connect(v).connect(audio.destination);o.start();o.stop(audio.currentTime+d)}catch(e){}}
 function sndPlace(){beep(220,.07,"triangle",.18);setTimeout(()=>beep(440,.06,"sine",.1),40)}
@@ -147,7 +152,7 @@ function sndWin(){[523,659,784,1046].forEach((f,i)=>setTimeout(()=>beep(f,.18,"t
 function init(){
   board=Array.from({length:8},()=>Array(8).fill(0));
   board[3][3]=2;board[3][4]=1;board[4][3]=1;board[4][4]=2;
-  turn=1;busy=false;cheats=3;armed=false;cheatUsed=0;lastMove=null;over=false;
+  turn=1;busy=false;cheats=3;armed=false;cheatUsed=0;lastMove=null;over=false;playerMoves=0;cheatCooldown=false;
   document.getElementById('comment').textContent="";
   document.getElementById('endBox').classList.add('hidden');
   render();updateMsg();
@@ -167,6 +172,13 @@ function flips(b,r,c,p){
 }
 function moves(b,p){const m=[];for(let r=0;r<8;r++)for(let c=0;c<8;c++){const f=flips(b,r,c,p);if(f.length)m.push({r,c,f})}return m}
 function count(p){return board.flat().filter(v=>v===p).length}
+function cheatBlockReason(){
+  if(armed)return null; // 発動中は取り消し可能
+  if(playerMoves<2)return "ズルは3手目から使えます（今は"+(playerMoves+1)+"手目）";
+  if(cheatCooldown)return "連続ズルは禁止です。CPUが1手打つまで使えません";
+  if(cheats<=0)return "ズルの残り回数がありません";
+  return null;
+}
 function render(flipSet){
   const el=document.getElementById('board');el.innerHTML="";
   const legal=(turn===1&&!busy&&!over)?moves(board,1):[];
@@ -189,9 +201,11 @@ function render(flipSet){
   document.getElementById('scoreB').classList.toggle('active',turn===1&&!over);
   document.getElementById('scoreW').classList.toggle('active',turn===2&&!over);
   const btn=document.getElementById('cheat');
-  btn.disabled=!(turn===1&&!busy&&!over&&(cheats>0||armed));
+  const block=cheatBlockReason();
+  btn.disabled=!(turn===1&&!busy&&!over&&(armed||!block));
   btn.classList.toggle('armed',armed);
   btn.textContent=armed?"🤫 ズル発動中！置いてもう1回打てる":"🤫 ズルする（残り"+cheats+"回）";
+  document.getElementById('cheatNote').textContent=(!armed&&turn===1&&!over&&block)?block:"";
 }
 function updateMsg(t){
   document.getElementById('msg').textContent=t||(over?"終了":turn===1?"あなたの番です":"CPUの番です…");
@@ -211,7 +225,9 @@ function playerMove(r,c){
   const set=applyMove({r,c,f},1);sndPlace();
   const corner=(r===0||r===7)&&(c===0||c===7);
   if((f.length>=6||corner)&&cheats<5){cheats++;document.getElementById('comment').textContent="ズルが1回回復した！"}
+  playerMoves++;
   const wasArmed=armed;armed=false;
+  if(wasArmed)cheatCooldown=true; // CPUが1手打つまで次のズル不可
   render(set);
   setTimeout(()=>{busy=false;nextTurn(wasArmed)},420);
 }
@@ -409,7 +425,7 @@ function cpuTurn(){
   },60);
 }
 function cpuPlay(best){
-  const set=applyMove(best,2);sndPlace();render(set);
+  const set=applyMove(best,2);cheatCooldown=false;sndPlace();render(set);
   setTimeout(()=>{
     busy=false;
     if(checkEnd())return;
@@ -454,7 +470,7 @@ function escapeHtml(s){return String(s).replace(/[&<>"']/g,ch=>({"&":"&amp;","<"
 document.getElementById('cheat').onclick=()=>{
   if(busy||over||turn!==1)return;
   if(armed){armed=false;cheats++;cheatUsed--;render();return}
-  if(cheats<=0)return;
+  if(cheatBlockReason()){render();return}
   cheats--;cheatUsed++;armed=true;sndCheat();
   document.getElementById('comment').textContent="しーっ…相手に気づかれないように置こう";
   render();
