@@ -71,6 +71,7 @@ td,th{padding:6px;border-bottom:1px solid #eee;text-align:left}
   <button class="ghost" id="restart">最初から</button>
   <button class="ghost" id="howto">あそびかた</button>
   <button class="ghost" id="rankBtn">ランキング</button>
+  <button class="ghost" id="voiceBtn">🔊 ボイスON</button>
 </div>
 <div class="sub" id="best"></div>
 
@@ -121,9 +122,22 @@ const SB="https://jpqmmdaxuubgdpoxpmuv.supabase.co";
 const KEY="sb_publishable_ECunc7kAgeuLU0qnGwjETg_7QxhNjLL";
 const DIRS=[[-1,-1],[-1,0],[-1,1],[0,-1],[0,1],[1,-1],[1,0],[1,1]];
 const W=[[120,-20,20,5,5,20,-20,120],[-20,-40,-5,-5,-5,-5,-40,-20],[20,-5,15,3,3,15,-5,20],[5,-5,3,3,3,3,-5,5],[5,-5,3,3,3,3,-5,5],[20,-5,15,3,3,15,-5,20],[-20,-40,-5,-5,-5,-5,-40,-20],[120,-20,20,5,5,20,-20,120]];
-const COMMENTS=["CPU「今の見てない…」","CPU「あれ？ 順番おかしくない？」","CPU「気のせいか…」","CPU「まあ、いいか」","CPU「なんか2回打ってない？」"];
+const COMMENTS=["今の見てない…","あれ？ 順番おかしくない？","気のせいか…","まあ、いいか","なんか2回打ってない？","え、今の何？","見なかったことにしよう","おかしいなあ…","気づいてない、気づいてない"];
 let board,turn,busy,cheats,armed,cheatUsed,lastMove,over,playerMoves,cheatCooldown;
 let audio=null;
+let voiceOn=localStorage.getItem('othello_voice')!=="off";
+function speakCpu(text){
+  if(!voiceOn||!("speechSynthesis" in window))return;
+  try{
+    speechSynthesis.cancel();
+    const u=new SpeechSynthesisUtterance(text);
+    u.lang="ja-JP";u.rate=1.05;u.pitch=0.85;
+    const vs=speechSynthesis.getVoices().filter(v=>v.lang&&v.lang.toLowerCase().startsWith("ja"));
+    if(vs.length)u.voice=vs[0];
+    speechSynthesis.speak(u);
+  }catch(e){}
+}
+if("speechSynthesis" in window)speechSynthesis.getVoices();
 function beep(f,d=.08,type="sine",g=.12){try{audio=audio||new (window.AudioContext||window.webkitAudioContext)();const o=audio.createOscillator(),v=audio.createGain();o.type=type;o.frequency.value=f;v.gain.setValueAtTime(g,audio.currentTime);v.gain.exponentialRampToValueAtTime(.001,audio.currentTime+d);o.connect(v).connect(audio.destination);o.start();o.stop(audio.currentTime+d)}catch(e){}}
 function ensureAudio(){try{audio=audio||new (window.AudioContext||window.webkitAudioContext)();if(audio.state==="suspended")audio.resume();return audio}catch(e){return null}}
 function clickSound(freq,gain,dur){
@@ -243,7 +257,9 @@ function playerMove(r,c){
 function nextTurn(skipCpu){
   if(checkEnd())return;
   if(skipCpu){
-    document.getElementById('comment').textContent=COMMENTS[Math.floor(Math.random()*COMMENTS.length)];
+    const line=COMMENTS[Math.floor(Math.random()*COMMENTS.length)];
+    document.getElementById('comment').textContent="CPU「"+line+"」";
+    speakCpu(line);
     if(moves(board,1).length){turn=1;render();updateMsg("ズル成功！もう1回あなたの番");return}
     updateMsg("置ける場所がないのでCPUの番です");
   }
@@ -485,6 +501,10 @@ document.getElementById('cheat').onclick=()=>{
   render();
 };
 document.getElementById('restart').onclick=init;
+const voiceBtn=document.getElementById('voiceBtn');
+function syncVoiceBtn(){voiceBtn.textContent=voiceOn?"🔊 ボイスON":"🔇 ボイスOFF"}
+voiceBtn.onclick=()=>{voiceOn=!voiceOn;localStorage.setItem('othello_voice',voiceOn?"on":"off");syncVoiceBtn();if(voiceOn)speakCpu("ボイス、オン");else if("speechSynthesis" in window)speechSynthesis.cancel()};
+syncVoiceBtn();
 document.getElementById('again').onclick=init;
 document.getElementById('howto').onclick=()=>document.getElementById('howtoBox').classList.remove('hidden');
 document.getElementById('rankBtn').onclick=()=>{document.getElementById('rankBox').classList.remove('hidden');loadRank(document.getElementById('rankList2'))};
