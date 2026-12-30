@@ -217,6 +217,7 @@ canvas.board{border:8px solid #fffdf4;outline:1px solid #d8c48c;outline-offset:-
       <li>お題（描く言葉）は<b>ひらがな</b>で書いてください。</li>
       <li>名前の入力が必須です。自分が描いた絵は自分では当てられません（連続投稿もできません）。X等から開いても、同じ名前・同じ端末なら自分の番にはなりません。次の人の番を待ってね。</li>
       <li><b>10連鎖達成</b>した連鎖はギャラリー入り（殿堂入り）！ギャラリーで見られます。</li>
+      <li>連鎖が完了していなくても、途中経過を𝕏でツイートして次の人を呼べます。</li>
     </ul>
   </div>
   <div style="height:10px"></div>
@@ -284,6 +285,8 @@ canvas.board{border:8px solid #fffdf4;outline:1px solid #d8c48c;outline-offset:-
     <div class="hint">いまの最新の絵は、あなたが描いた絵です。<br>自分の絵は自分では当てられません。<br>次の人が当てて連鎖を繋げてくれるのを待とう！</div>
     <canvas id="waitCanvas" class="board" width="600" height="600"></canvas>
     <div style="height:10px"></div>
+    <button class="btn-main btn-x" onclick="shareProgressX()">𝕏 で途中経過をツイートして次の人を呼ぶ</button>
+    <div style="height:10px"></div>
     <button class="btn-main" onclick="reloadRoom()">🔄 誰か繋げてくれたか確認する</button>
     <div style="height:10px"></div>
     <button class="btn-sub" onclick="showGallery()">🏆 ギャラリーを見る</button>
@@ -293,6 +296,8 @@ canvas.board{border:8px solid #fffdf4;outline:1px solid #d8c48c;outline-offset:-
   <div style="height:14px"></div>
   <div class="gal-title">いまの連鎖</div>
   <div class="history" id="historyBox"></div>
+  <div style="height:10px"></div>
+  <button class="btn-main btn-x hidden" id="progressShareBtn" onclick="shareProgressX()">𝕏 で途中経過をツイート</button>
   <div style="height:10px"></div>
   <button class="btn-sub" onclick="backTitle()">← 部屋を出る</button>
 </div>
@@ -650,6 +655,7 @@ async function submitGuess(){
       await sbInsert(ROOMS[room].game,{v:1,c:activeChain.entries[0].c,end:1},chainLen());
     }catch(e){/* 終了マーカーが書けなくても表示は進める */}
     busy=false;
+    if(activeChain)activeChain.ended=true;
     setPhase("phaseResult");
     lastShare=null;$("shareBtn").classList.add("hidden");
     lastFailShare={room:room,len:chainLen()};
@@ -657,7 +663,7 @@ async function submitGuess(){
     $("resultTitle").textContent="連鎖が途切れた…";
     $("resultText").innerHTML="正解は「<b>"+escapeHtml(answer)+"</b>」でした。<br>この連鎖は <b>"+chainLen()+"個</b> で終了。"+
       (chainLen()>=10?"<br>🏆 <b>ギャラリー入り</b>した連鎖です！":"")+"<br>新しい連鎖を始めよう！";
-    updateBadge();
+    updateBadge();renderHistory();
   }
 }
 function startGuessKeep(){
@@ -918,9 +924,16 @@ function renderHistory(){
   const box=$("historyBox");
   // 進行中は最後の絵の言葉を伏せる
   const chain=activeChain;
+  const live=liveDrawings(chain);
+  // 連鎖が完了していなくても、途中経過をいつでもツイートできる
+  const shareBtn=$("progressShareBtn");
+  if(shareBtn){
+    shareBtn.classList.toggle("hidden",!live.length);
+    shareBtn.textContent=live.length>=10?"𝕏 でこの連鎖をツイート":
+      chain&&chain.ended?"𝕏 でこの連鎖をツイート":"𝕏 で途中経過をツイート";
+  }
   if(!chain||!chain.drawings.length){box.innerHTML='<div class="small">まだ絵がありません。最初の1枚を描こう！</div>';return;}
   const ended=chain.ended;
-  const live=liveDrawings(chain);
   box.innerHTML=chain.drawings.map((d,i)=>{
     if(d.deleted)return (i?'<div class="arrow">→</div>':"")+
       '<div class="hist-item deleted"><canvas width="208" height="208"></canvas><div class="w">削除済み</div></div>';
@@ -992,6 +1005,29 @@ function shareX(){
     url=location.origin+location.pathname;
     text=ROOMS[lastShare.room].name+"で"+lastShare.pos+"連鎖目を描いたよ🎨\n"+
       "あと"+(10-lastShare.pos)+"で10連鎖！誰か繋げて！\n#10連チャン絵しりとり";
+  }
+  window.open("https://twitter.com/intent/tweet?text="+encodeURIComponent(text)+"&url="+encodeURIComponent(url),"_blank");
+}
+function shareProgressX(){
+  if(!room||!activeChain)return;
+  const len=chainLen();
+  if(!len)return;
+  let url=location.origin+location.pathname;
+  let text;
+  if(len>=10){
+    url+="?view=gallery&room="+room+"&chain="+encodeURIComponent(activeChain.entries[0].c);
+    text="🏆絵しりとり "+len+"連鎖達成！ギャラリー入りした連鎖だよ🎨\n"+
+      ROOMS[room].name+"の連鎖を見てね！\n#10連チャン絵しりとり";
+  }else if(activeChain.ended){
+    text="🎨絵しりとり、"+ROOMS[room].name+"の連鎖は"+len+"連鎖で途切れちゃった…\n"+
+      "新しい連鎖、誰か繋げて！\n#10連チャン絵しりとり";
+  }else if(isSelfLast()){
+    // 進行中の最新絵は答えバレ防止のため、言葉は入れない
+    text="🎨絵しりとり進行中！"+ROOMS[room].name+"でいま"+len+"連鎖。\n"+
+      "私の絵が最新だよ。あと"+(10-len)+"で10連鎖！誰か当てて繋げて！\n#10連チャン絵しりとり";
+  }else{
+    text="🎨絵しりとり進行中！"+ROOMS[room].name+"でいま"+len+"連鎖。\n"+
+      "あと"+(10-len)+"で10連鎖！誰か次の絵を当てて繋げて！\n#10連チャン絵しりとり";
   }
   window.open("https://twitter.com/intent/tweet?text="+encodeURIComponent(text)+"&url="+encodeURIComponent(url),"_blank");
 }
