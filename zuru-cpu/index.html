@@ -210,15 +210,6 @@ td,th{padding:6px;border-bottom:1px solid #eee;text-align:left}
 <script>
 const SB="https://jpqmmdaxuubgdpoxpmuv.supabase.co";
 const KEY="sb_publishable_ECunc7kAgeuLU0qnGwjETg_7QxhNjLL";
-// ---- プレイ回数カウント（ホームページ表示用。同じブラウザでは60秒に1回まで）----
-function countPlay(){
-  try{
-    const k='play_count_zuru_cpu_at',now=Date.now();
-    if(now-(+localStorage.getItem(k)||0)<60000)return;
-    localStorage.setItem(k,String(now));
-    fetch(SB+"/rest/v1/scores",{method:"POST",headers:{apikey:KEY,Authorization:"Bearer "+KEY,"Content-Type":"application/json",Prefer:"return=minimal"},body:JSON.stringify({game:"plays_zuru_cpu",name:"play",score:1}),keepalive:true}).catch(()=>{});
-  }catch(e){}
-}
 
 const DIRS=[[-1,-1],[-1,0],[-1,1],[0,-1],[0,1],[1,-1],[1,0],[1,1]];
 const TAUNTS=["その手でいいの？","ふふん、読めてるよ","その程度？","角は渡さないよ","考えてる？ 考えてる？","勝てると思ってる？","いい手だね。でも足りない","まだ本気出してないよ","石の数に騙されないでね"];
@@ -1224,7 +1215,7 @@ async function loadRank(el,selDiff){
     el.querySelectorAll('.rankTab').forEach(b=>b.onclick=()=>loadRank(el,+b.dataset.diff))}
 }
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]))}
-document.getElementById('restart').onclick=()=>{countPlay();gameStarted=true;init()};
+document.getElementById('restart').onclick=()=>{gameStarted=true;init()};
 const voiceBtn=document.getElementById('voiceBtn');
 function syncVoiceBtn(){voiceBtn.textContent=voiceOn?"🔊 ボイスON":"🔇 ボイスOFF"}
 voiceBtn.onclick=()=>{voiceOn=!voiceOn;localStorage.setItem('othello_voice',voiceOn?"on":"off");syncVoiceBtn();if(voiceOn){setTimeout(()=>speakCpu("ボイス、オン"),250)}else if(voiceAudio){voiceAudio.pause();voiceAudio.currentTime=0}};
@@ -1234,7 +1225,7 @@ function syncBgmBtn(){bgmBtn.textContent=bgmOn?"🎵 BGM ON":"🔇 BGM OFF"}
 bgmBtn.onclick=()=>{bgmOn=!bgmOn;localStorage.setItem('othello_bgm',bgmOn?"on":"off");syncBgmBtn();if(bgmOn)startBgm();else stopBgm()};
 syncBgmBtn();
 document.addEventListener('pointerdown',()=>{if(bgmOn)startBgm();unlockVoice()},{once:true});
-document.getElementById('again').onclick=()=>{countPlay();gameStarted=true;init()};
+document.getElementById('again').onclick=()=>{gameStarted=true;init()};
 function backToTitle(){
   gameStarted=false;
   init();
@@ -1246,7 +1237,7 @@ document.getElementById('backTitle').onclick=backToTitle;
 document.getElementById('backTitleEnd').onclick=backToTitle;
 document.getElementById('howto').onclick=()=>document.getElementById('howtoBox').classList.remove('hidden');
 document.getElementById('rankBtn').onclick=()=>{document.getElementById('rankBox').classList.remove('hidden');loadRank(document.getElementById('rankList2'))};
-document.getElementById('start').onclick=()=>{document.getElementById('title').classList.add('hidden');beep(660,.1);unlockVoice();if(bgmOn)startBgm();countPlay();gameStarted=true;init()};
+document.getElementById('start').onclick=()=>{document.getElementById('title').classList.add('hidden');beep(660,.1);unlockVoice();if(bgmOn)startBgm();gameStarted=true;init()};
 document.getElementById('submit').onclick=async()=>{
   const dispName=document.getElementById('name').value.trim().replace(/§/g,"").slice(0,12)||"名無し";
   const name=dispName+"§"+deviceId();
