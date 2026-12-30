@@ -104,13 +104,20 @@ ul.rules{margin:6px 0 6px 20px;line-height:1.9;font-size:15px}
   <div class="sub">前の人の絵を当てて、しりとりで繋げよう。どこまで長く連鎖できる？</div>
 </div>
 
-<!-- タイトル / 部屋選択 -->
+<!-- タイトル（名前入力のみ） -->
 <div id="screenTitle" class="card">
   <div class="name-box">
     <label for="authorName">あなたの名前<span class="req">必須</span></label>
     <input type="text" id="authorName" maxlength="12" placeholder="なまえを入れてね">
-    <div class="name-note">名前を入れないと部屋に入れません。絵と一緒に表示されます。</div>
+    <div class="name-note">名前は絵と一緒に表示されます。</div>
   </div>
+  <button class="btn-main" onclick="goRooms()">▶ はじめる</button>
+</div>
+
+<!-- 部屋選択 -->
+<div id="screenRooms" class="card hidden">
+  <div class="big-word" id="roomGreeting">どちらの部屋で遊ぶ？</div>
+  <div style="height:8px"></div>
   <button class="room-btn room-b" onclick="enterRoom('b')"><span class="room-tag">おすすめ</span><span class="room-icon">🌱</span>初心者部屋
     <small>ヒントあり（最初の文字＋文字数）／当て直し3回まで／カラーペン自由</small></button>
   <button class="room-btn room-e" onclick="enterRoom('e')"><span class="room-tag">玄人向け</span><span class="room-icon">🔥</span>上級者部屋
@@ -131,6 +138,8 @@ ul.rules{margin:6px 0 6px 20px;line-height:1.9;font-size:15px}
       <li>2部屋それぞれの最長連鎖はギャラリーで見られます。</li>
     </ul>
   </div>
+  <div style="height:10px"></div>
+  <button class="btn-sub" onclick="goTitle()">← 名前を変える</button>
 </div>
 
 <!-- ゲーム -->
@@ -251,9 +260,20 @@ function isSelfLast(){
 }
 
 function toast(t){const el=$("toast");el.textContent=t;el.classList.add("show");setTimeout(()=>el.classList.remove("show"),2600);}
-function show(id){["screenTitle","screenGame","screenGallery"].forEach(s=>$(s).classList.toggle("hidden",s!==id));window.scrollTo(0,0);}
+function show(id){["screenTitle","screenRooms","screenGame","screenGallery"].forEach(s=>$(s).classList.toggle("hidden",s!==id));window.scrollTo(0,0);}
 function toggleHow(){$("howBox").classList.toggle("hidden");}
-function backTitle(){show("screenTitle");}
+function goTitle(){show("screenTitle");}
+function goRooms(){
+  if(!requireName())return;
+  $("roomGreeting").textContent=myName()+"さん、どちらの部屋で遊ぶ？";
+  show("screenRooms");
+}
+function backTitle(){
+  if(!myName()){goTitle();return;}
+  $("roomGreeting").textContent=myName()+"さん、どちらの部屋で遊ぶ？";
+  show("screenRooms");
+}
+$("authorName").addEventListener("keydown",e=>{if(e.key==="Enter")goRooms();});
 
 /* ---------- 文字の正規化 ---------- */
 function norm(s){
