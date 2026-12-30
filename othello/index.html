@@ -75,18 +75,9 @@ td,th{padding:6px;border-bottom:1px solid #eee;text-align:left}
 .titleRules ul{margin:2px 0 0;padding-left:18px}
 .statsLine{margin:16px auto 0;max-width:360px;background:rgba(250,204,21,.14);border:1px solid rgba(250,204,21,.45);border-radius:18px;padding:8px 14px;text-align:center;font-size:14px;line-height:1.6;font-weight:800;color:#fde68a;white-space:pre-line}
 
-/* ---- ズル演出（1回目:稲妻 / 2回目:炎 / 3回目:時止め→虹爆発） ---- */
+/* ---- ズル演出（1回目:稲妻 / 2回目:炎 / 3回目:虹色大爆発＋星降り） ---- */
 #cheatFx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:30}
 #cheatFxLabel{position:fixed;left:50%;top:16%;transform:translate(-50%,-50%);z-index:31;pointer-events:none;font-size:clamp(34px,10vw,58px);font-weight:900;letter-spacing:.02em;white-space:nowrap;opacity:0;text-align:center}
-#board{transition:filter .25s}
-/* 3回目ズルの暗転は画面全体にかける（盤面だけだと戻っていないように見えるため）。
-   backdrop-filterで背景・ボタン・文字・結果画面までモノクロ＋暗転し、合計5秒で完全に元の色へ戻す。
-   虹爆発のcanvasとラベルはこの上（z-index 30/31）なので色が残る。 */
-/* 通常時はdisplay:noneで完全に無効。opacityやtransitionで戻す方式は
-   Android Chromeでbackdrop-filterが残ることがあるため使わない。
-   演出中だけJSが表示し、5秒後にdisplay:none＋フィルターnoneで強制解除する。 */
-#timeStopVeil{display:none !important;position:fixed;inset:0;pointer-events:none;z-index:29;background:transparent}
-#board.timeStop{filter:grayscale(1) contrast(1.25) brightness(.85)}
 #board.cheatShake{animation:cheatShake .5s ease-in-out}
 #board.cheatShakeHard{animation:cheatShakeHard .7s ease-in-out}
 @keyframes cheatShake{0%,100%{transform:translate(0,0) rotate(0)}20%{transform:translate(-7px,3px) rotate(-1deg)}40%{transform:translate(6px,-4px) rotate(1deg)}60%{transform:translate(-5px,-2px)}80%{transform:translate(4px,3px)}}
@@ -184,7 +175,6 @@ td,th{padding:6px;border-bottom:1px solid #eee;text-align:left}
   </div>
 </div>
 
-<div id="timeStopVeil"></div>
 <canvas id="cheatFx"></canvas>
 <div id="cheatFxLabel"></div>
 <script>
@@ -333,31 +323,7 @@ function sndPlace(flipCount){
 function sndCheat(){[660,880,1100].forEach((f,i)=>setTimeout(()=>beep(f,.09,"sine",.12),i*70))}
 
 // ---- ズル演出（回数ごとに違うダイナミック演出） ----
-let cheatFxRaf=null,cheatFxTimer=null,cheatTimeStopTimer=null,cheatTimeStopRestoreTimer=null,cheatTimeStopDeadline=0,cheatTimeStopRaf=null,cheatTimeStopWatch=null;
-function clearTimeStop(){
-  // 完全解除：タイマー・rAFを止め、veil自体をdisplay:noneにしてフィルターをnoneにする。
-  // これで色が残る余地をなくす（フェードの成否に依存しない）。
-  clearTimeout(cheatTimeStopTimer);clearTimeout(cheatTimeStopRestoreTimer);
-  if(cheatTimeStopWatch){clearInterval(cheatTimeStopWatch);cheatTimeStopWatch=null;}
-  if(cheatTimeStopRaf){cancelAnimationFrame(cheatTimeStopRaf);cheatTimeStopRaf=null;}
-  cheatTimeStopDeadline=0;
-  const b=document.getElementById('board');
-  if(b){b.classList.remove('timeStop');b.style.transition='none';b.style.filter='none';void b.offsetWidth;b.style.transition='';b.style.filter='';}
-  const v=document.getElementById('timeStopVeil');
-  if(v){
-    v.classList.remove('on');
-    v.style.display='none';
-    v.style.backdropFilter='none';
-    v.style.webkitBackdropFilter='none';
-    v.style.background='transparent';
-    v.style.opacity='';
-    v.style.transition='none';
-  }
-}
-// タブが裏に回るとタイマーが遅れることがあるので、戻ってきた時に期限を過ぎていたら即座に色を戻す
-document.addEventListener('visibilitychange',()=>{
-  if(!document.hidden&&cheatTimeStopDeadline&&Date.now()>=cheatTimeStopDeadline)clearTimeStop();
-});
+let cheatFxRaf=null,cheatFxTimer=null;
 function fxNoise(dur,type,f0,f1,gain,delay){
   const ctx=ensureAudio();if(!ctx)return;
   const t=ctx.currentTime+(delay||0);
@@ -387,11 +353,11 @@ function sndCheatFx(n){
     fxNoise(1.05,"bandpass",320,1900,.34,0);
     fxNoise(.8,"lowpass",900,240,.22,.1);
     fxTone(82,49,1,"sawtooth",.1,0);
-  }else{ // 時止め→虹爆発：音が吸い込まれてからキラキラ上昇
-    fxTone(1560,180,.62,"sine",.2,0);
-    fxNoise(.55,"bandpass",2400,300,.12,0);
-    [523,659,784,1046,1318,1568,2093].forEach((f,i)=>fxTone(f,f,.34,"triangle",.16,.66+i*.075));
-    fxNoise(.5,"highpass",1800,5200,.14,.66);
+  }else{ // 虹色大爆発：キラキラ上昇ファンファーレ＋星のシャワー音
+    fxNoise(.45,"highpass",1800,5200,.16,0);
+    [523,659,784,1046,1318,1568,2093,2637].forEach((f,i)=>fxTone(f,f,.36,"triangle",.17,i*.07));
+    [2093,2637,3136,4186].forEach((f,i)=>fxTone(f,f*1.01,.5,"sine",.1,.35+i*.13));
+    fxTone(1046,2093,.7,"sine",.08,.1);
   }
 }
 function cheatFx(n,r,c){
@@ -416,12 +382,17 @@ function cheatFx(n,r,c){
   if(navigator.vibrate&&!reduced)navigator.vibrate(n===1?[70,40,130]:n===2?[220]:[45,45,45,45,320]);
   sndCheatFx(n);
   // 大きなラベル
-  const texts={1:"⚡ ズル1回目！ ⚡",2:"🔥 ズル2回目！ 🔥",3:"⏰ 時よ止まれ… ⏰"};
+  const texts={1:"⚡ ズル1回目！ ⚡",2:"🔥 ズル2回目！ 🔥",3:"🌈 ズル3回目！ 🌈"};
   label.textContent=texts[n];
-  label.style.background="none";label.style.webkitBackgroundClip="";label.style.color=n===1?"#fef08a":n===2?"#fdba74":"#e0f2fe";
-  label.style.textShadow=n===1?"0 0 22px #facc15,0 4px 0 #854d0e,0 8px 26px rgba(0,0,0,.7)":
-    n===2?"0 0 26px #f97316,0 4px 0 #7c2d12,0 8px 26px rgba(0,0,0,.7)":
-    "0 0 24px #38bdf8,0 4px 0 #0c4a6e,0 8px 26px rgba(0,0,0,.7)";
+  if(n===3){
+    label.style.background="linear-gradient(90deg,#f87171,#fbbf24,#4ade80,#38bdf8,#a78bfa,#f472b6)";
+    label.style.webkitBackgroundClip="text";label.style.backgroundClip="text";label.style.color="transparent";
+    label.style.textShadow="0 6px 28px rgba(0,0,0,.65)";
+  }else{
+    label.style.background="none";label.style.webkitBackgroundClip="";label.style.backgroundClip="";label.style.color=n===1?"#fef08a":"#fdba74";
+    label.style.textShadow=n===1?"0 0 22px #facc15,0 4px 0 #854d0e,0 8px 26px rgba(0,0,0,.7)":
+      "0 0 26px #f97316,0 4px 0 #7c2d12,0 8px 26px rgba(0,0,0,.7)";
+  }
   label.getAnimations().forEach(a=>a.cancel());
   const labelAnim=label.animate([
     {opacity:0,transform:"translate(-50%,-50%) scale(2.6) rotate(-5deg)"},
@@ -429,28 +400,6 @@ function cheatFx(n,r,c){
     {opacity:1,transform:"translate(-50%,-50%) scale(1.06)",offset:.72},
     {opacity:0,transform:"translate(-50%,-62%) scale(1.18)"}
   ],{duration:n===3?1950:1450,easing:"ease-out",fill:"forwards"});
-  if(n===3){ // 途中で虹色ラベルに切り替え
-    clearTimeout(cheatFxTimer);
-    cheatFxTimer=setTimeout(()=>{
-      label.textContent="🌈 ズル3回目！ 🌈";
-      label.style.background="linear-gradient(90deg,#f87171,#fbbf24,#4ade80,#38bdf8,#a78bfa,#f472b6)";
-      label.style.webkitBackgroundClip="text";label.style.backgroundClip="text";label.style.color="transparent";
-      label.style.textShadow="0 6px 28px rgba(0,0,0,.65)";
-    },660);
-  }
-  if(n===3){
-    // 暗転は一瞬（0.6秒）だけ。backdrop-filterは使わず盤面フィルターのみ。
-    // 0.6秒後にclearTimeStopでフィルターを完全除去し、元の色へ確実に戻す。
-    clearTimeStop();
-    cheatTimeStopDeadline=Date.now()+600;
-    boardEl.style.transition='none';
-    boardEl.classList.add('timeStop');
-    boardEl.style.filter='grayscale(1) contrast(1.25) brightness(.85)';
-    cheatTimeStopTimer=setTimeout(clearTimeStop,600);
-    cheatTimeStopWatch=setInterval(()=>{
-      if(cheatTimeStopDeadline&&Date.now()>=cheatTimeStopDeadline)clearTimeStop();
-    },100);
-  }
   if(cheatFxRaf)cancelAnimationFrame(cheatFxRaf);
   const dur=n===3?1950:1500,start=performance.now();
   // 粒子（炎・虹爆発用）
@@ -473,11 +422,11 @@ function cheatFx(n,r,c){
     for(let i=1;i<seg;i++){const t=i/seg;pts.push([x0+(x1-x0)*t+(Math.random()-.5)*jit,y0+(y1-y0)*t+(Math.random()-.5)*jit*.4])}
     pts.push([x1,y1]);return pts;
   };
-  let last=start;
+  let last=start,spawned3=false;
   const frame=(now)=>{
     const t=(now-start)/1000,prog=t/(dur/1000),dt=Math.min(.05,(now-last)/1000);last=now;
     ctx.clearRect(0,0,innerWidth,innerHeight);
-    if(prog>=1){ctx.clearRect(0,0,innerWidth,innerHeight);cheatFxRaf=null;clearTimeStop();return}
+    if(prog>=1){ctx.clearRect(0,0,innerWidth,innerHeight);cheatFxRaf=null;return}
     const fade=prog<.75?1:1-(prog-.75)/.25;
     if(n===1){
       // 閃光＋稲妻＋画面のひび割れ
@@ -519,44 +468,40 @@ function cheatFx(n,r,c){
       }
       ctx.restore();
     }else{
-      if(t<.66){
-        // 時止め：盤面モノクロ＋青い波紋＋止まった星
-        boardEl.classList.add('timeStop');
-        ctx.save();ctx.fillStyle="rgba(2,12,28,"+(.34*fade)+")";ctx.fillRect(0,0,innerWidth,innerHeight);
-        for(let i=0;i<3;i++){
-          const rr=((t*1.5+i/3)%1)*Math.max(innerWidth,innerHeight)*.62;
-          ctx.strokeStyle="rgba(125,211,252,"+(.75*(1-rr/(Math.max(innerWidth,innerHeight)*.62)))+")";
-          ctx.lineWidth=3;ctx.beginPath();ctx.arc(ox,oy,rr,0,6.29);ctx.stroke();
-        }
-        ctx.fillStyle="rgba(224,242,254,.9)";
-        for(let i=0;i<46;i++){
-          const sx=(i*197.3)%innerWidth,sy=(i*131.7)%innerHeight;
-          ctx.globalAlpha=.35+.55*Math.abs(Math.sin(i*2.7));
-          ctx.fillRect(sx,sy,2.4,2.4);
-        }
-        ctx.restore();
-      }else{
-        // 虹色爆発（暗転は一瞬で解除済み）
-        if(parts.length===0&&!reduced)for(let i=0;i<190;i++)spawn("rainbow");
-        if(t<.8){ctx.fillStyle="rgba(255,255,255,"+(.65*(1-(t-.66)/.14))+")";ctx.fillRect(0,0,innerWidth,innerHeight)}
-        ctx.save();
-        for(let i=parts.length-1;i>=0;i--){
-          const p=parts[i];p.life+=dt;
-          if(p.life>p.max){parts.splice(i,1);continue}
-          p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=620*dt;p.vx*=.985;p.rot+=p.vr*dt;
-          const k=1-p.life/p.max;
-          ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.rot);ctx.globalAlpha=Math.min(1,k*1.6)*fade;
-          ctx.fillStyle="hsl("+p.hue+",96%,60%)";
-          ctx.fillRect(-p.size/2,-p.size/4,p.size,p.size/2);ctx.restore();
-        }
-        // 虹の輪
-        for(let i=0;i<3;i++){
-          const rr=(t-.66)*620-i*46;if(rr<=0)continue;
-          ctx.strokeStyle="hsla("+(i*110+t*260)+",96%,64%,"+(.8*fade)+")";ctx.lineWidth=7-i*1.6;
-          ctx.beginPath();ctx.arc(ox,oy,rr,0,6.29);ctx.stroke();
+      // 虹色大爆発＋星が降る（canvas描画のみで、終われば完全クリア）
+      if(!spawned3&&!reduced){spawned3=true;
+        for(let i=0;i<260;i++)spawn("rainbow");
+        for(let i=0;i<90;i++)parts.push({star:true,x:Math.random()*innerWidth,y:-30-Math.random()*innerHeight*.55,
+          vx:(Math.random()-.5)*90,vy:190+Math.random()*300,life:0,max:1.4+Math.random()*.8,
+          size:5+Math.random()*10,hue:Math.random()*360,rot:Math.random()*6.28,vr:(Math.random()-.5)*10});
+      }
+      if(t<.14){ctx.fillStyle="rgba(255,255,255,"+(.7*(1-t/.14))+")";ctx.fillRect(0,0,innerWidth,innerHeight)}
+      // 虹の輪（3重）
+      for(let i=0;i<3;i++){
+        const rr=t*760-i*52;if(rr<=0)continue;
+        ctx.strokeStyle="hsla("+((i*110+t*300)%360)+",96%,64%,"+(.85*fade)+")";ctx.lineWidth=9-i*2;
+        ctx.beginPath();ctx.arc(ox,oy,rr,0,6.29);ctx.stroke();
+      }
+      ctx.save();
+      for(let i=parts.length-1;i>=0;i--){
+        const p=parts[i];p.life+=dt;
+        if(p.life>p.max){parts.splice(i,1);continue}
+        p.x+=p.vx*dt;p.y+=p.vy*dt;p.rot+=p.vr*dt;
+        if(!p.star){p.vy+=620*dt;p.vx*=.985}
+        const k=1-p.life/p.max;
+        ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.rot);ctx.globalAlpha=Math.min(1,k*1.6)*fade;
+        ctx.fillStyle="hsl("+p.hue+",96%,62%)";
+        if(p.star){ // 4方向に尖った星
+          const R=p.size,r2=p.size*.32;
+          ctx.beginPath();
+          for(let j=0;j<8;j++){const a=j*Math.PI/4,rad=j%2?r2:R;const px=Math.cos(a)*rad,py=Math.sin(a)*rad;j?ctx.lineTo(px,py):ctx.moveTo(px,py)}
+          ctx.closePath();ctx.shadowColor="hsl("+p.hue+",96%,70%)";ctx.shadowBlur=12;ctx.fill();
+        }else{
+          ctx.fillRect(-p.size/2,-p.size/4,p.size,p.size/2);
         }
         ctx.restore();
       }
+      ctx.restore();
     }
     cheatFxRaf=requestAnimationFrame(frame);
   };
@@ -565,7 +510,6 @@ function cheatFx(n,r,c){
 function sndWin(){[523,659,784,1046].forEach((f,i)=>setTimeout(()=>beep(f,.18,"triangle",.14),i*130))}
 function init(){
   stopReplay();
-  clearTimeStop();
   board=Array.from({length:8},()=>Array(8).fill(0));
   board[3][3]=2;board[3][4]=1;board[4][3]=1;board[4][4]=2;
   playerColor=Math.random()<0.5?1:2;cpuColor=3-playerColor;
@@ -1022,7 +966,7 @@ function stopReplay(){
 }
 function startReplay(data,ret){
   if(!data||!data.moves.length)return;
-  stopReplay();clearTimeStop();
+  stopReplay();
   replayData=data;replayReturn=ret||'end';
   replaying=true;replayPaused=false;replayFinished=false;replayIdx=0;
   board=Array.from({length:8},()=>Array(8).fill(0));
@@ -1075,7 +1019,7 @@ function finishReplay(){
 }
 function exitReplay(){
   const ret=replayReturn,data=replayData;
-  stopReplay();clearTimeStop();
+  stopReplay();
   if(ret==='end'&&data){
     // 最終盤面に戻して結果画面を表示
     board=Array.from({length:8},()=>Array(8).fill(0));
@@ -1122,7 +1066,7 @@ document.getElementById('replayPause').onclick=()=>{
 document.getElementById('replayRestart').onclick=()=>{if(replayData)startReplay(replayData,replayReturn)};
 document.getElementById('replayExit').onclick=exitReplay;
 document.getElementById('replayChallenge').onclick=()=>{
-  stopReplay();clearTimeStop();
+  stopReplay();
   try{history.replaceState(null,'',location.pathname)}catch(e){}
   document.getElementById('title').classList.add('hidden');
   document.getElementById('endBox').classList.add('hidden');
