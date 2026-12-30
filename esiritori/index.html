@@ -3,10 +3,10 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<title>絵しりとり連鎖ゲーム</title>
-<meta name="description" content="前の人の絵を当てて、しりとりで絵を繋げよう。長い連鎖を目指す絵しりとり。初心者部屋と上級者部屋、ギャラリー付き。">
-<meta property="og:title" content="絵しりとり連鎖ゲーム">
-<meta property="og:description" content="前の人の絵を当てて、しりとりで絵を繋げよう。どこまで長く連鎖できる？">
+<title>10連チャン！絵しりとりゲーム</title>
+<meta name="description" content="前の人の絵を当てて、しりとりで絵を繋げよう。10連鎖達成でギャラリー入り！初心者部屋と上級者部屋。">
+<meta property="og:title" content="10連チャン！絵しりとりゲーム">
+<meta property="og:description" content="前の人の絵を当てて、しりとりで繋げよう。10連鎖達成でギャラリー入り！">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://katenaiothello.vercel.app/esiritori/">
 <style>
@@ -100,8 +100,8 @@ ul.rules{margin:6px 0 6px 20px;line-height:1.9;font-size:15px}
 <body>
 <div class="hero">
   <div class="hero-badge">みんなで繋げる お絵かきしりとり</div>
-  <h1><span class="c1">絵</span>しりとり<span class="c2">連鎖</span>ゲーム</h1>
-  <div class="sub">前の人の絵を当てて、しりとりで繋げよう。どこまで長く連鎖できる？</div>
+  <h1><span class="c1">10連チャン！</span><br>絵しりとりゲーム</h1>
+  <div class="sub">前の人の絵を当てて、しりとりで繋げよう。<b>10連鎖でギャラリー入り！</b></div>
 </div>
 
 <!-- タイトル（名前入力のみ） -->
@@ -135,7 +135,7 @@ ul.rules{margin:6px 0 6px 20px;line-height:1.9;font-size:15px}
       <li>「ん」で終わる言葉は描けません。</li>
       <li>お題（描く言葉）は<b>ひらがな</b>で書いてください。</li>
       <li>名前の入力が必須です。自分が描いた絵は自分では当てられません（連続投稿もできません）。次の人の番を待ってね。</li>
-      <li>2部屋それぞれの最長連鎖はギャラリーで見られます。</li>
+      <li><b>10連鎖達成</b>した連鎖はギャラリー入り（殿堂入り）！ギャラリーで見られます。</li>
     </ul>
   </div>
   <div style="height:10px"></div>
@@ -210,7 +210,8 @@ ul.rules{margin:6px 0 6px 20px;line-height:1.9;font-size:15px}
 
 <!-- ギャラリー -->
 <div id="screenGallery" class="card hidden">
-  <div class="gal-title" style="font-size:20px">🏆 ギャラリー（最長連鎖）</div>
+  <div class="gal-title" style="font-size:20px">🏆 ギャラリー（10連鎖達成）</div>
+  <div class="small" style="margin-bottom:12px">10連鎖を達成した連鎖だけが入る殿堂です</div>
   <div id="galleryBox"><div class="small">読み込み中…</div></div>
   <button class="btn-sub" onclick="backTitle()">← 戻る</button>
 </div>
@@ -360,7 +361,8 @@ function startWait(){
 }
 function chainLen(){return activeChain?activeChain.drawings.length:0;}
 function updateBadge(){
-  $("chainBadge").textContent=isNewChain?"新しい連鎖のはじまり":"🔗 連鎖 "+chainLen()+" 個";
+  $("chainBadge").textContent=isNewChain?"新しい連鎖のはじまり":
+    "🔗 連鎖 "+chainLen()+" 個"+(chainLen()>=10?" 🏆ギャラリー入り！":"／10連鎖でギャラリー入り");
 }
 
 /* ---------- 当てる ---------- */
@@ -404,7 +406,8 @@ async function submitGuess(){
     busy=false;
     setPhase("phaseResult");
     $("resultTitle").textContent="連鎖が途切れた…";
-    $("resultText").innerHTML="正解は「<b>"+escapeHtml(answer)+"</b>」でした。<br>この連鎖は <b>"+chainLen()+"個</b> で終了。新しい連鎖を始めよう！";
+    $("resultText").innerHTML="正解は「<b>"+escapeHtml(answer)+"</b>」でした。<br>この連鎖は <b>"+chainLen()+"個</b> で終了。"+
+      (chainLen()>=10?"<br>🏆 <b>ギャラリー入り</b>した連鎖です！":"")+"<br>新しい連鎖を始めよう！";
     updateBadge();
   }
 }
@@ -511,11 +514,18 @@ async function postDrawing(){
     const pos=chainLen()+1;
     const author=myName();
     await sbInsert(ROOMS[room].game,{v:1,c:chainId,w:word,a:author,d:deviceId,s:compact},pos);
-    confetti();
+    confetti();if(pos===10)setTimeout(confetti,500);
     setPhase("phaseResult");
-    $("resultTitle").textContent="連鎖が繋がった！🎉";
-    $("resultText").innerHTML="「<b>"+escapeHtml(word)+"</b>」の絵を投稿しました。<br>いまの連鎖は <b>"+pos+"個</b>。次の人が当ててくれるかな？<br>（自分の絵は自分では当てられないので、次の人の番を待ってね）";
-    $("chainBadge").textContent="🔗 連鎖 "+pos+" 個";
+    if(pos===10){
+      $("resultTitle").textContent="🏆 10連鎖達成！ギャラリー入り！🎉";
+      $("resultText").innerHTML="「<b>"+escapeHtml(word)+"</b>」の絵で <b>10連鎖</b> 達成！<br>この連鎖は<b>ギャラリー入り（殿堂入り）</b>しました！<br>まだまだ伸ばせるよ。次の人が当ててくれるかな？";
+    }else{
+      $("resultTitle").textContent="連鎖が繋がった！🎉";
+      $("resultText").innerHTML="「<b>"+escapeHtml(word)+"</b>」の絵を投稿しました。<br>いまの連鎖は <b>"+pos+"個</b>"+
+        (pos>10?"（🏆ギャラリー入り済み）":"。あと <b>"+(10-pos)+"個</b> でギャラリー入り！")+
+        "<br>次の人が当ててくれるかな？<br>（自分の絵は自分では当てられないので、次の人の番を待ってね）";
+    }
+    $("chainBadge").textContent="🔗 連鎖 "+pos+" 個"+(pos>=10?" 🏆ギャラリー入り！":"");
     // 履歴を更新
     rows=await sbFetch(ROOMS[room].game);chains=groupChains(rows);
     activeChain=chains[chains.length-1];isNewChain=false;renderHistory();
@@ -529,12 +539,13 @@ async function postDrawing(){
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 function historyHtml(chain,showWords){
   if(!chain||!chain.drawings.length)return '<div class="small">まだ絵がありません</div>';
-  return chain.drawings.map((d,i)=>
-    (i?'<div class="arrow">→</div>':"")+
+  return chain.drawings.map((d,i)=>{
+    const hideLast=showWords==="hideLast"&&i===chain.drawings.length-1&&!chain.ended;
+    return (i?'<div class="arrow">→</div>':"")+
     '<div class="hist-item"><canvas width="208" height="208" data-hist="'+i+'"></canvas>'+
-    (showWords?'<div class="w">'+escapeHtml(d.w)+'</div>':'<div class="w">？？？</div>')+
-    (d.a?'<div class="a">'+escapeHtml(d.a)+'</div>':"")+"</div>"
-  ).join("");
+    ((showWords&&!hideLast)?'<div class="w">'+escapeHtml(d.w)+'</div>':'<div class="w">？？？</div>')+
+    (d.a?'<div class="a">'+escapeHtml(d.a)+'</div>':"")+"</div>";
+  }).join("");
 }
 function paintHistory(container,chain){
   container.querySelectorAll("canvas[data-hist]").forEach(cv=>{
@@ -566,19 +577,22 @@ async function showGallery(){
     let html="";
     for(const key of["b","e"]){
       const list=await sbFetch(ROOMS[key].game);
-      const cs=groupChains(list).filter(c=>c.drawings.length);
-      cs.sort((a,b)=>b.drawings.length-a.drawings.length||b.lastId-a.lastId);
-      const best=cs[0];
-      html+='<div class="gal-item"><div class="gal-title">'+ROOMS[key].name+' 最長連鎖'+
-        (best?'：<span class="chain-badge">🔗 '+best.drawings.length+'個</span>'+(best.ended?"":"（進行中）"):"")+"</div>";
-      if(best){
-        html+='<div class="history" data-gal="'+key+'">'+historyHtml(best,true)+"</div>";
+      // 10連鎖達成した連鎖だけがギャラリー入り（既存データも自動で対象）
+      const cs=groupChains(list).filter(c=>c.drawings.length>=10);
+      cs.sort((a,b)=>b.lastId-a.lastId);
+      html+='<div class="gal-item"><div class="gal-title">'+ROOMS[key].name+
+        ' <span class="chain-badge">🏆 '+cs.length+'連鎖が殿堂入り</span></div>';
+      if(cs.length){
+        cs.forEach((c,idx)=>{
+          html+='<div class="gal-title" style="font-size:15px">🔗 '+c.drawings.length+'連鎖'+(c.ended?"":"（進行中）")+"</div>"+
+            '<div class="history" data-gal="'+key+"-"+idx+'">'+historyHtml(c,"hideLast")+"</div>";
+        });
       }else{
-        html+='<div class="small">まだ連鎖がありません。最初の連鎖を作ろう！</div>';
+        html+='<div class="small">まだ10連鎖達成の連鎖はありません。最初の殿堂入りを目指そう！</div>';
       }
       html+="</div>";
       box.innerHTML=html;
-      if(best)paintHistory(box.querySelector('[data-gal="'+key+'"]'),best);
+      cs.forEach((c,idx)=>paintHistory(box.querySelector('[data-gal="'+key+"-"+idx+'"]'),c));
     }
   }catch(e){
     box.innerHTML='<div class="small">読み込みに失敗しました</div>';
