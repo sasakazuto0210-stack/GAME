@@ -1099,10 +1099,10 @@ function checkEnd(force){
   later(()=>document.getElementById('endBox').classList.remove('hidden'),600);
   return true;
 }
-// ---- 挑戦者数・勝率の集計（scores表に game='zuru-cpu_stats' で1対局1行記録）----
+// ---- 挑戦者数・勝率の集計（レベル別。旧集計 zuru-cpu_stats はリセット済みとして数えない）----
 async function fetchStatsCount(extra){
   try{
-    const res=await fetch(SB+"/rest/v1/scores?game=eq.zuru-cpu_stats&select=id&limit=1"+(extra||""),
+    const res=await fetch(SB+"/rest/v1/scores?game=eq.zuru-cpu_stats2&select=id&limit=1"+(extra||""),
       {headers:{apikey:KEY,Authorization:"Bearer "+KEY,Prefer:"count=exact"}});
     const cr=res.headers.get('content-range');
     if(cr&&cr.includes('/')){const n=parseInt(cr.split('/')[1],10);if(!isNaN(n))return n}
@@ -1110,26 +1110,42 @@ async function fetchStatsCount(extra){
     return Array.isArray(data)?data.length:null;
   }catch(e){return null}
 }
+function statsText(code,total,wins){
+  const label=CODE_DIFF[code];
+  if(total===null||wins===null)return label+"：集計できませんでした";
+  if(total===0)return label+"：まだ挑戦者はいません";
+  return label+"：挑戦 "+total+"人（対局）／勝てたのは "+wins+"人（"+(Math.round(wins/total*1000)/10)+"%）";
+}
 let statsSeq=0;
 async function loadStats(){
   const seq=++statsSeq;
-  const total=await fetchStatsCount("");
-  const wins=await fetchStatsCount("&name=eq.win");
+  const codes=[1,2,3,4];
+  const results=await Promise.all(codes.map(async code=>{
+    const [total,wins]=await Promise.all([
+      fetchStatsCount("&clears=eq."+code),
+      fetchStatsCount("&clears=eq."+code+"&name=eq.win")]);
+    return {code,total,wins};
+  }));
   if(seq!==statsSeq)return;
-  let text;
-  if(total===null||wins===null)text="挑戦者数を集計できませんでした";
-  else if(total===0)text="まだ挑戦者はいません。最初の1人になろう！";
-  else text="これまでの挑戦 "+total+"人（対局）／勝てたのは "+wins+"人（"+(Math.round(wins/total*1000)/10)+"%）";
-  for(const id of ['titleStats','endStats']){
-    const el=document.getElementById(id);
-    if(el)el.innerHTML=text.split('／').map(escapeHtml).join('／<br>');
+  // タイトル: レベル別に並べて表示（詐欺師は解放済みの時だけ）
+  const titleEl=document.getElementById('titleStats');
+  if(titleEl){
+    const show=results.filter(r=>r.code!==4||scammerUnlocked());
+    titleEl.innerHTML=show.map(r=>escapeHtml(statsText(r.code,r.total,r.wins))).join("<br>");
+  }
+  // 結果画面: 対局したレベルの集計
+  const endEl=document.getElementById('endStats');
+  if(endEl){
+    const code=DIFF_CODE[lastFinal?lastFinal.diff:diffKey]||1;
+    const r=results.find(x=>x.code===code);
+    endEl.innerHTML=escapeHtml(statsText(code,r.total,r.wins)).split('／').join('／<br>');
   }
 }
 async function recordStats(win,draw,mine){
   try{
     await fetch(SB+"/rest/v1/scores",{method:"POST",
       headers:{apikey:KEY,Authorization:"Bearer "+KEY,"Content-Type":"application/json",Prefer:"return=minimal"},
-      body:JSON.stringify({game:"zuru-cpu_stats",name:win?"win":draw?"draw":"lose",score:mine,clears:DIFF_CODE[diffKey]})});
+      body:JSON.stringify({game:"zuru-cpu_stats2",name:win?"win":draw?"draw":"lose",score:mine,clears:DIFF_CODE[diffKey]})});
   }catch(e){}
   loadStats();
 }
