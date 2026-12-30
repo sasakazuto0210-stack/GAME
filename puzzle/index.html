@@ -396,7 +396,7 @@ function sample(a,n){return shuffle(a).slice(0,n)}
 
 /* ---------- state ---------- */
 let playing=false,celebrating=false,score=0,displayScore=0,timeLeft=60,combo=0,maxCombo=0,solved=0;
-let feverGauge=0,feverTime=0,puzzleStart=0,deck=[],deckIdx=0,current=null,seqExpected=1,timerId=null,scoreAnimId=null,lastCountSec=null;
+let feverGauge=0,feverTime=0,puzzleStart=0,deck=[],deckIdx=0,current=null,seqExpected=1,seqResetting=false,timerId=null,scoreAnimId=null,lastCountSec=null;
 let best=Number(localStorage.getItem("puzzle_best")||0);
 let bgmOn=localStorage.getItem("puzzle_bgm")!=="0";
 let seOn=localStorage.getItem("puzzle_se")!=="0";
@@ -630,7 +630,7 @@ function newDeck(){deck=shuffle(GENERATORS.map((_,i)=>i));deckIdx=0}
 function nextPuzzle(){
   if(deckIdx>=deck.length)newDeck();
   const gen=GENERATORS[deck[deckIdx++]];
-  current=gen.make();seqExpected=1;puzzleStart=performance.now();
+  current=gen.make();seqExpected=1;seqResetting=false;puzzleStart=performance.now();
   $("typeBadge").textContent=gen.name;
   $("prompt").textContent=current.prompt;
   const board=$("board");
@@ -649,7 +649,7 @@ function nextPuzzle(){
   updateHud();
 }
 function tapCell(c,btn,ev){
-  if(!playing||celebrating||btn.classList.contains("wrong")||btn.classList.contains("done"))return;
+  if(!playing||celebrating||seqResetting||btn.classList.contains("wrong")||btn.classList.contains("done"))return;
   audio();
   if(current.sequence){
     if(c.seq===seqExpected){
@@ -658,8 +658,17 @@ function tapCell(c,btn,ev){
       if(navigator.vibrate)navigator.vibrate(35);
       seqExpected++;
       if(seqExpected>5){celebrate(btn,ev)}
-      else setTimeout(()=>btn.classList.add("done"),160);
-    }else wrongTap(btn);
+      else setTimeout(()=>{if(btn.classList.contains("hit"))btn.classList.add("done")},160);
+    }else{
+      wrongTap(btn);
+      /* 間違えたら最初から: 少し見せてから全セルの状態を戻し、1から押し直せるようにする */
+      seqResetting=true;
+      setTimeout(()=>{
+        seqExpected=1;seqResetting=false;
+        document.querySelectorAll("#board .cell").forEach(el=>el.classList.remove("hit","done","wrong"));
+        if(playing&&current&&current.sequence)$("prompt").textContent="間違えた！ 1 → 2 → 3 → 4 → 5 順にやり直し！";
+      },450);
+    }
     return;
   }
   if(c.correct)celebrate(btn,ev);else wrongTap(btn);
@@ -841,7 +850,7 @@ $("submitScore").onclick=async()=>{
 
 /* タイトル広告パロディ: 遊び方/ランキング開閉・煽り表示 */
 (function(){
-  const panels={howtoBtn:$("howtoPanel"),rankingBtn:$("rankingBtn")};
+  const panels={howtoBtn:$("howtoPanel"),rankingBtn:$("rankingPanel")};
   Object.keys(panels).forEach(id=>{
     $(id).onclick=()=>{
       const panel=panels[id],willOpen=panel.classList.contains("hidden");
