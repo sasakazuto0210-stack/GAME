@@ -118,7 +118,35 @@ const COMMENTS=["CPU「今の見てない…」","CPU「あれ？ 順番おか�
 let board,turn,busy,cheats,armed,cheatUsed,lastMove,over,playerMoves,cheatCooldown;
 let audio=null;
 function beep(f,d=.08,type="sine",g=.12){try{audio=audio||new (window.AudioContext||window.webkitAudioContext)();const o=audio.createOscillator(),v=audio.createGain();o.type=type;o.frequency.value=f;v.gain.setValueAtTime(g,audio.currentTime);v.gain.exponentialRampToValueAtTime(.001,audio.currentTime+d);o.connect(v).connect(audio.destination);o.start();o.stop(audio.currentTime+d)}catch(e){}}
-function sndPlace(){beep(220,.07,"triangle",.18);setTimeout(()=>beep(440,.06,"sine",.1),40)}
+function ensureAudio(){try{audio=audio||new (window.AudioContext||window.webkitAudioContext)();if(audio.state==="suspended")audio.resume();return audio}catch(e){return null}}
+function clickSound(freq,gain,dur){
+  const ctx=ensureAudio();if(!ctx)return;
+  const t=ctx.currentTime;
+  // 石が盤に当たる「コツン」という木質のクリック（ノイズ＋短い共鳴）
+  const len=Math.max(1,Math.floor(ctx.sampleRate*dur));
+  const buf=ctx.createBuffer(1,len,ctx.sampleRate);
+  const ch=buf.getChannelData(0);
+  for(let i=0;i<len;i++)ch[i]=(Math.random()*2-1)*Math.pow(1-i/len,2.2);
+  const src=ctx.createBufferSource();src.buffer=buf;
+  const bp=ctx.createBiquadFilter();bp.type="bandpass";bp.frequency.value=freq;bp.Q.value=1.1;
+  const ng=ctx.createGain();ng.gain.setValueAtTime(gain,t);ng.gain.exponentialRampToValueAtTime(.001,t+dur);
+  src.connect(bp).connect(ng).connect(ctx.destination);src.start(t);
+  const o=ctx.createOscillator(),og=ctx.createGain();
+  o.type="sine";o.frequency.setValueAtTime(freq*.55,t);o.frequency.exponentialRampToValueAtTime(freq*.32,t+dur);
+  og.gain.setValueAtTime(gain*.55,t);og.gain.exponentialRampToValueAtTime(.001,t+dur);
+  o.connect(og).connect(ctx.destination);o.start(t);o.stop(t+dur+.02);
+}
+function sndPlace(flipCount){
+  clickSound(1500,.5,.09); // 置く音
+  const n=Math.min(flipCount||0,16);
+  if(!n)return;
+  // 裏返る枚数ぶん、少しずつ高くなるクリックを連ねる（多いほど気持ちよく、長すぎないよう間隔を圧縮）
+  const interval=Math.min(55,Math.max(28,520/n));
+  for(let i=0;i<n;i++){
+    setTimeout(()=>clickSound(2100+i*130,.34,.06),110+i*interval);
+  }
+  if(n>=6)setTimeout(()=>beep(880+n*40,.14,"triangle",.1),130+n*interval); // 大量裏返しの締め
+}
 function sndCheat(){[660,880,1100].forEach((f,i)=>setTimeout(()=>beep(f,.09,"sine",.12),i*70))}
 function sndWin(){[523,659,784,1046].forEach((f,i)=>setTimeout(()=>beep(f,.18,"triangle",.14),i*130))}
 function init(){
@@ -193,7 +221,7 @@ function playerMove(r,c){
   const f=flips(board,r,c,1);
   if(!f.length){beep(140,.08,"square",.06);return}
   busy=true;
-  const set=applyMove({r,c,f},1);sndPlace();
+  const set=applyMove({r,c,f},1);sndPlace(f.length);
   const corner=(r===0||r===7)&&(c===0||c===7);
   if((f.length>=6||corner)&&cheats<5){cheats++;document.getElementById('comment').textContent="ズルが1回回復した！"}
   playerMoves++;
@@ -396,7 +424,7 @@ function cpuTurn(){
   },60);
 }
 function cpuPlay(best){
-  const set=applyMove(best,2);cheatCooldown=false;sndPlace();render(set);
+  const set=applyMove(best,2);cheatCooldown=false;sndPlace(best.f.length);render(set);
   setTimeout(()=>{
     busy=false;
     if(checkEnd())return;
