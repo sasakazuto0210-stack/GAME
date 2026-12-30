@@ -85,11 +85,8 @@ td,th{padding:6px;border-bottom:1px solid #eee;text-align:left}
 /* 通常時はdisplay:noneで完全に無効。opacityやtransitionで戻す方式は
    Android Chromeでbackdrop-filterが残ることがあるため使わない。
    演出中だけJSが表示し、5秒後にdisplay:none＋フィルターnoneで強制解除する。 */
-#timeStopVeil{display:none;position:fixed;inset:0;pointer-events:none;z-index:29;
-  background:rgba(0,0,0,.22)}
-@supports not ((backdrop-filter:grayscale(1)) or (-webkit-backdrop-filter:grayscale(1))){
-  #board.timeStop{filter:grayscale(1) contrast(1.25) brightness(.85)}
-}
+#timeStopVeil{display:none !important;position:fixed;inset:0;pointer-events:none;z-index:29;background:transparent}
+#board.timeStop{filter:grayscale(1) contrast(1.25) brightness(.85)}
 #board.cheatShake{animation:cheatShake .5s ease-in-out}
 #board.cheatShakeHard{animation:cheatShakeHard .7s ease-in-out}
 @keyframes cheatShake{0%,100%{transform:translate(0,0) rotate(0)}20%{transform:translate(-7px,3px) rotate(-1deg)}40%{transform:translate(6px,-4px) rotate(1deg)}60%{transform:translate(-5px,-2px)}80%{transform:translate(4px,3px)}}
@@ -442,45 +439,17 @@ function cheatFx(n,r,c){
     },660);
   }
   if(n===3){
-    // 暗転（画面全体モノクロ）：2.5秒保持→2.5秒かけてJSで数値を戻し、
-    // 合計5秒でveilをdisplay:noneにして完全に元の色へ戻す。
-    // transition/opacityには頼らない（Androidでbackdrop-filterが残る対策）。
+    // 暗転は一瞬（0.6秒）だけ。backdrop-filterは使わず盤面フィルターのみ。
+    // 0.6秒後にclearTimeStopでフィルターを完全除去し、元の色へ確実に戻す。
     clearTimeStop();
-    const veil=document.getElementById('timeStopVeil');
-    const t0=performance.now();
-    cheatTimeStopDeadline=Date.now()+5000;
-    boardEl.classList.add('timeStop'); // backdrop-filter非対応環境向けフォールバック
-    const setVeil=(g,bright,alpha)=>{
-      if(!veil)return;
-      const f=`grayscale(${g}) contrast(${1+.2*g}) brightness(${bright})`;
-      veil.style.backdropFilter=f;
-      veil.style.webkitBackdropFilter=f;
-      veil.style.background=`rgba(0,0,0,${alpha})`;
-    };
-    if(veil){veil.style.display='block';veil.style.transition='none';veil.style.opacity='1';}
-    setVeil(1,.78,.22);
-    const step=(now)=>{
-      const el=now-t0;
-      if(el>=5000){clearTimeStop();return;}
-      if(el>2500){
-        const k=(el-2500)/2500; // 0→1
-        const e=k*k*(3-2*k);   // smoothstep
-        setVeil(1-e,.78+.22*e,.22*(1-e));
-        // フォールバック側（盤面フィルター）も同じ割合で戻す（backdrop-filter非対応時のみ）
-        if(!(window.CSS&&CSS.supports&&CSS.supports('backdrop-filter','grayscale(1)'))){
-          boardEl.style.transition='none';
-          boardEl.style.filter=`grayscale(${1-e}) contrast(${1+.25*(1-e)}) brightness(${.85+.15*e})`;
-        }
-      }
-      cheatTimeStopRaf=requestAnimationFrame(step);
-    };
-    cheatTimeStopRaf=requestAnimationFrame(step);
-    // 保険1：5秒ちょうどに強制解除（rAFが止まっても効く）
-    cheatTimeStopTimer=setTimeout(clearTimeStop,5000);
-    // 保険2：期限を過ぎたら即解除する見張り（タイマー遅延対策）
+    cheatTimeStopDeadline=Date.now()+600;
+    boardEl.style.transition='none';
+    boardEl.classList.add('timeStop');
+    boardEl.style.filter='grayscale(1) contrast(1.25) brightness(.85)';
+    cheatTimeStopTimer=setTimeout(clearTimeStop,600);
     cheatTimeStopWatch=setInterval(()=>{
       if(cheatTimeStopDeadline&&Date.now()>=cheatTimeStopDeadline)clearTimeStop();
-    },250);
+    },100);
   }
   if(cheatFxRaf)cancelAnimationFrame(cheatFxRaf);
   const dur=n===3?1950:1500,start=performance.now();
@@ -508,7 +477,7 @@ function cheatFx(n,r,c){
   const frame=(now)=>{
     const t=(now-start)/1000,prog=t/(dur/1000),dt=Math.min(.05,(now-last)/1000);last=now;
     ctx.clearRect(0,0,innerWidth,innerHeight);
-    if(prog>=1){cheatFxRaf=null;return} // timeStopの解除は5秒タイマー側で行う
+    if(prog>=1){ctx.clearRect(0,0,innerWidth,innerHeight);cheatFxRaf=null;clearTimeStop();return}
     const fade=prog<.75?1:1-(prog-.75)/.25;
     if(n===1){
       // 閃光＋稲妻＋画面のひび割れ
@@ -567,7 +536,7 @@ function cheatFx(n,r,c){
         }
         ctx.restore();
       }else{
-        // 虹色爆発（画面全体の暗転はそのまま、合計5秒で元の色へ）
+        // 虹色爆発（暗転は一瞬で解除済み）
         if(parts.length===0&&!reduced)for(let i=0;i<190;i++)spawn("rainbow");
         if(t<.8){ctx.fillStyle="rgba(255,255,255,"+(.65*(1-(t-.66)/.14))+")";ctx.fillRect(0,0,innerWidth,innerHeight)}
         ctx.save();
