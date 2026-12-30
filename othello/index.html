@@ -1138,7 +1138,7 @@ async function recordStats(win,draw,mine){
 async function loadRank(el){
   el.innerHTML="ランキング読み込み中…";
   try{
-    const res=await fetch(SB+"/rest/v1/scores?game=eq.othello&select=name,score,clears&order=score.desc&limit=10",{headers:{apikey:KEY,Authorization:"Bearer "+KEY}});
+    const res=await fetch(SB+"/rest/v1/scores?game=eq.othello&select=name,score,clears&order=score.desc,created_at.asc&limit=10",{headers:{apikey:KEY,Authorization:"Bearer "+KEY}});
     const data=await res.json();
     if(!Array.isArray(data)||!data.length){el.innerHTML="<p>まだ記録がありません。1位になろう！</p>";return}
     el.innerHTML="<table><tr><th>#</th><th>なまえ</th><th>石</th><th>ズル</th></tr>"+
