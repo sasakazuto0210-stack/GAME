@@ -731,7 +731,7 @@ async function showGallery(){
       const cs=groupChains(list).filter(c=>liveDrawings(c).length>=10);
       cs.sort((a,b)=>b.lastId-a.lastId);
       html+='<div class="gal-item"><div class="gal-title">'+ROOMS[key].name+
-        ' <span class="chain-badge">🏆 '+cs.length+'連鎖が殿堂入り</span></div>';
+        ' <span class="chain-badge">🏆 殿堂入りが'+cs.length+'作品</span></div>';
       if(cs.length){
         cs.forEach((c,idx)=>{
           html+='<div class="gal-title" style="font-size:15px">🔗 '+liveDrawings(c).length+'連鎖'+(c.ended?"":"（進行中）")+"</div>"+
