@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no">
 <title>絶対押しちゃだめボタン | まっくすのゲーム置き場</title>
-<meta name="description" content="赤ちゃんのおもちゃから宇宙の終わりまで。絶対押しちゃだめな赤いボタンを避けて、お片付けタップ！押したら即終了の我慢ゲーム。ランキング付き。">
+<meta name="description" content="恐竜のおもちゃスマホから宇宙の終わりまで。絶対押しちゃだめな赤いボタンを避けてタップ！押したら即終了の我慢ゲーム。ランキング付き。">
 <meta property="og:title" content="絶対押しちゃだめボタン">
 <meta property="og:description" content="押すなと言われると押したくなる。赤いボタンを避けてタップする我慢ゲーム。">
 <meta property="og:image" content="https://macsgame.vercel.app/api/ogp-oshicha">
@@ -53,6 +53,84 @@ border:3px solid #333;border-radius:18px;padding:7px 16px;font-weight:900;font-s
 box-shadow:0 4px 0 rgba(0,0,0,.18);opacity:0;transition:opacity .18s;pointer-events:none;max-width:94%}
 #bubble::after{content:"";position:absolute;left:50%;bottom:-14px;transform:translateX(-50%);border:7px solid transparent;border-top-color:#333;border-bottom:none}
 #bubble.show{opacity:1}
+/* ステージ1: 恐竜のおもちゃスマホ */
+#toyPhone{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:3;display:none;
+height:min(99%,640px);aspect-ratio:.565;max-width:94%;border-radius:44% 46% 38% 38%/24% 24% 15% 15%;
+background:linear-gradient(145deg,#8ee63f,#55c914 55%,#3da80a);
+box-shadow:inset 7px 10px 18px rgba(255,255,255,.45),inset -10px -14px 24px rgba(0,90,0,.28),0 16px 30px rgba(60,90,20,.35)}
+#toyPhone.show{display:block}
+#toyPhone.pressed{animation:phonePressed .55s ease-in forwards}
+@keyframes phonePressed{0%{transform:translate(-50%,-50%) scale(1)}35%{transform:translate(-52%,-50%) scale(1.04) rotate(-1.5deg)}70%{transform:translate(-48%,-50%) scale(1.09) rotate(1.5deg)}100%{transform:translate(-50%,-50%) scale(1.22);filter:brightness(1.35)}}
+.dinoSpike{position:absolute;top:-4.5%;width:24%;aspect-ratio:1;border-radius:50% 50% 46% 46%;background:linear-gradient(180deg,#ffe45c,#ffc400);z-index:-1;box-shadow:inset -5px -7px 12px rgba(180,110,0,.3)}
+.dinoSpike.s1{left:34%;transform:rotate(-8deg)}
+.dinoSpike.s2{left:57%;top:-3.5%;transform:rotate(8deg)}
+.dinoSpike.s3{left:79%;top:1%;transform:rotate(24deg)}
+.dinoEye{position:absolute;top:7.5%;width:17%;aspect-ratio:.82;background:#fff;border-radius:50%;box-shadow:inset 0 -3px 6px rgba(0,0,0,.12);animation:blink 4.6s infinite;transform-origin:center}
+.dinoEye::after{content:"";position:absolute;left:24%;top:24%;width:52%;aspect-ratio:1;background:#161616;border-radius:50%;box-shadow:5px -5px 0 -3px #fff}
+.dinoEye.left{left:19%}.dinoEye.right{right:19%}
+@keyframes blink{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(.12)}}
+.dinoCheek{position:absolute;top:16.5%;width:15%;aspect-ratio:1.35;background:rgba(255,138,174,.85);border-radius:50%}
+.dinoCheek.left{left:9%}.dinoCheek.right{right:9%}
+.dinoMouth{position:absolute;left:50%;top:13.5%;width:42%;height:9%;transform:translateX(-50%);border-bottom:5px solid #173d08;border-radius:0 0 999px 999px}
+.dinoNostril{position:absolute;top:12.5%;width:2.6%;aspect-ratio:1;background:#2d7d0d;border-radius:50%}
+#phoneScreen{position:absolute;left:9%;right:9%;top:24%;bottom:11%;background:linear-gradient(180deg,#fff,#f4f1ec);border-radius:34px;
+box-shadow:inset 0 3px 10px rgba(0,0,0,.14),0 2px 0 rgba(255,255,255,.5);padding:4.5% 7% 5%}
+#phoneStatus{display:flex;justify-content:space-between;align-items:center;color:#444;font-size:clamp(10px,3vw,14px);font-weight:900;margin-bottom:4%}
+#phoneStatus .battery{border:2px solid #555;border-radius:3px;padding:0 5px;line-height:1.15}
+#phoneGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:7% 8%;height:88%}
+.phoneKey{border:none;border-radius:50%;cursor:pointer;font-family:inherit;color:#fff;position:relative;
+display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1;padding:0;touch-action:none;
+box-shadow:0 4px 0 rgba(0,0,0,.22),inset 0 4px 7px rgba(255,255,255,.45),inset 0 -6px 9px rgba(0,0,0,.18);transition:transform .12s,filter .12s}
+.phoneKey .ico{font-size:clamp(20px,7vw,32px);filter:drop-shadow(0 2px 1px rgba(0,0,0,.25))}
+.phoneKey .num{font-size:clamp(9px,2.7vw,13px);font-weight:900;margin-top:2px;text-shadow:0 1px 2px rgba(0,0,0,.35)}
+.phoneKey:active{transform:translateY(3px) scale(.96)}
+.phoneKey.lit{outline:5px solid #ffd400;outline-offset:2px;filter:brightness(1.28) saturate(1.25);animation:keyGlow .55s ease-in-out infinite alternate;z-index:2}
+.phoneKey.lit::after{content:"⭐";position:absolute;right:-8px;top:-13px;font-size:22px;animation:keyStar .55s ease-in-out infinite alternate}
+@keyframes keyGlow{from{transform:scale(1)}to{transform:scale(1.1)}}
+@keyframes keyStar{from{transform:rotate(-12deg) scale(.9)}to{transform:rotate(14deg) scale(1.2)}}
+#phoneRed{border:3px solid #fff;transform:scale(var(--phoneRedScale,1));z-index:3;
+background:radial-gradient(circle at 34% 26%,#ffb0a6,#ff3b30 45%,#b50707 82%);
+box-shadow:0 5px 0 #7a0404,0 0 0 4px rgba(255,59,48,.28),0 10px 18px rgba(160,0,0,.35),inset 0 5px 8px rgba(255,255,255,.5);
+animation:pulse 1.05s ease-in-out infinite}
+#phoneRed .ico{font-size:clamp(11px,3.6vw,17px);font-weight:900;line-height:1.15;text-shadow:0 2px 3px rgba(0,0,0,.45)}
+#phoneRed:active{transform:scale(calc(var(--phoneRedScale,1)*.92)) translateY(3px)}
+#phoneHeart{position:absolute;left:50%;bottom:1.8%;transform:translateX(-50%);border:none;background:none;cursor:pointer;
+font-size:clamp(34px,10vw,52px);line-height:1;color:#43b90d;text-shadow:0 3px 0 #2d7d0d,0 6px 10px rgba(0,80,0,.3);touch-action:none;padding:0}
+#phoneHeart:active{transform:translateX(-50%) scale(.9)}
+#scene.phoneMode #toyBoard{display:none}
+#scene.phoneMode #redBtnWrap{display:none}
+#scene.phoneMode #bubble{top:1.5%}
+/* トイレのドア演出 */
+#toiletScene{position:absolute;inset:0;z-index:10;display:none;overflow:hidden;
+background:linear-gradient(180deg,#eaf7f7 0 72%,#b9d6d2 72% 74%,#8fb8b2 74% 100%)}
+#toiletScene::before{content:"";position:absolute;inset:0 0 26% 0;opacity:.55;
+background:repeating-linear-gradient(0deg,transparent 0 46px,rgba(90,150,150,.35) 46px 48px),repeating-linear-gradient(90deg,transparent 0 46px,rgba(90,150,150,.35) 46px 48px)}
+#toiletScene.show{display:block;animation:toiletIn .55s ease-out}
+@keyframes toiletIn{from{transform:scale(1.18);filter:brightness(1.7)}to{transform:scale(1);filter:brightness(1)}}
+#toiletDoor{position:absolute;left:50%;top:7%;transform:translateX(-50%);width:min(62%,300px);height:82%;
+background:linear-gradient(90deg,#c98d5a,#e8b47e 18%,#d99e67 55%,#bd7f4c);border:10px solid #8a5a34;border-bottom:none;border-radius:12px 12px 0 0;
+box-shadow:inset 0 0 0 5px rgba(255,255,255,.18),inset 18px 0 28px rgba(255,255,255,.18),inset -18px 0 28px rgba(90,45,10,.22),0 18px 34px rgba(50,70,70,.35)}
+#toiletDoor::before{content:"";position:absolute;left:12%;right:12%;top:24%;height:31%;border:5px solid rgba(120,70,35,.55);border-radius:10px;box-shadow:inset 0 0 18px rgba(90,45,10,.2)}
+#toiletDoor::after{content:"";position:absolute;left:12%;right:12%;bottom:8%;height:20%;border:5px solid rgba(120,70,35,.5);border-radius:10px}
+#toiletDoor.rattle{animation:doorRattle .16s linear infinite}
+@keyframes doorRattle{0%,100%{transform:translateX(-50%) rotate(0)}25%{transform:translateX(calc(-50% - 3px)) rotate(-.5deg)}75%{transform:translateX(calc(-50% + 3px)) rotate(.5deg)}}
+#toiletSign{position:absolute;left:50%;top:5%;transform:translateX(-50%);background:#fff;border:4px solid #2b7bbb;border-radius:16px;
+padding:5px 16px;text-align:center;color:#17679f;font-weight:900;font-size:clamp(20px,6vw,30px);line-height:1.15;box-shadow:0 4px 0 rgba(0,0,0,.18);z-index:2;white-space:nowrap}
+#occupied{position:absolute;left:50%;top:18.5%;transform:translateX(-50%);background:#3a3a3a;color:#777;border-radius:999px;
+padding:3px 16px;font-weight:900;font-size:clamp(13px,4vw,18px);z-index:2;white-space:nowrap}
+#occupied.on{background:#5c0d0d;color:#fff;box-shadow:0 0 18px rgba(255,40,40,.95)}
+#doorKnob{position:absolute;right:7%;top:52%;width:34px;height:34px;border-radius:50%;z-index:2;
+background:radial-gradient(circle at 35% 30%,#fff6c9,#d9a93b 55%,#8a6414);box-shadow:0 4px 8px rgba(0,0,0,.35)}
+#doorVent{position:absolute;left:24%;right:24%;bottom:3.5%;height:34px;z-index:2;opacity:.65;
+background:repeating-linear-gradient(180deg,#7a4b28 0 5px,transparent 5px 11px)}
+#waterDrops{position:absolute;left:50%;bottom:7%;transform:translateX(-50%);font-size:34px;z-index:3;display:none;white-space:nowrap;animation:waterSplash .45s ease-in-out infinite alternate}
+#waterDrops.show{display:block}
+@keyframes waterSplash{from{transform:translateX(-54%) translateY(0) rotate(-3deg)}to{transform:translateX(-46%) translateY(-7px) rotate(3deg)}}
+#screamBubble{position:absolute;right:4%;top:12%;z-index:4;background:#fff;border:4px solid #333;border-radius:20px;
+padding:8px 14px;font-weight:900;font-size:clamp(22px,7vw,36px);color:#d40f0f;transform:rotate(5deg) scale(.4);opacity:0;box-shadow:0 5px 0 rgba(0,0,0,.2)}
+#screamBubble.show{opacity:1;transform:rotate(5deg) scale(1);transition:transform .16s ease-out,opacity .12s}
+#toiletCaption{position:absolute;left:50%;bottom:3%;transform:translateX(-50%);z-index:5;background:rgba(30,30,40,.88);color:#fff;
+border-radius:999px;padding:8px 18px;font-weight:900;font-size:clamp(15px,4.6vw,21px);white-space:nowrap;max-width:94%}
 /* ターゲット */
 .target{position:absolute;z-index:5;width:64px;height:64px;margin:-32px 0 0 -32px;border:none;border-radius:50%;cursor:pointer;
 background:radial-gradient(circle at 35% 30%,#fff,#ffeef6 60%,#ffd3e4);border:3px solid #ff9ec4;
@@ -110,13 +188,49 @@ border-radius:999px;padding:7px 13px;font-weight:900;font-family:inherit;cursor:
 <div id="app">
   <div id="hud">
     <div class="hudBox"><div class="lab">ステージ</div><div class="val" id="hudStage">-</div></div>
-    <div class="hudBox"><div class="lab">お片付け</div><div class="val" id="hudLeft">-</div></div>
+    <div class="hudBox"><div class="lab" id="hudLeftLab">お片付け</div><div class="val" id="hudLeft">-</div></div>
     <div class="hudBox"><div class="lab">スコア</div><div class="val" id="hudScore">0</div></div>
   </div>
   <div id="timerWrap"><div id="timerBar"></div></div>
   <div id="stageLine">絶対押しちゃだめボタン</div>
   <div id="scene">
     <div id="toyBoard"></div>
+    <div id="toyPhone" aria-label="恐竜のおもちゃスマホ">
+      <div class="dinoSpike s1"></div><div class="dinoSpike s2"></div><div class="dinoSpike s3"></div>
+      <div class="dinoEye left"></div><div class="dinoEye right"></div>
+      <div class="dinoCheek left"></div><div class="dinoCheek right"></div>
+      <div class="dinoNostril" style="left:45%"></div><div class="dinoNostril" style="right:45%"></div>
+      <div class="dinoMouth"></div>
+      <div id="phoneScreen">
+        <div id="phoneStatus"><span>●●●○○</span><span>12:00</span><span class="battery">▰▰▱</span></div>
+        <div id="phoneGrid">
+          <button class="phoneKey" type="button" data-note="523" style="background:radial-gradient(circle at 35% 28%,#ff8a94,#f43f4e 65%,#c9182e)"><span class="ico">🎵</span><span class="num">1</span></button>
+          <button class="phoneKey" type="button" data-note="587" style="background:radial-gradient(circle at 35% 28%,#ffd28a,#ff9f2e 65%,#e56f00)"><span class="ico">🎹</span><span class="num">2</span></button>
+          <button class="phoneKey" type="button" data-note="659" style="background:radial-gradient(circle at 35% 28%,#7db8ff,#2f6fe4 65%,#1746a8)"><span class="ico">🌙</span><span class="num">3</span></button>
+          <button class="phoneKey" type="button" data-note="784" style="background:radial-gradient(circle at 35% 28%,#7fe6dd,#12b5a5 65%,#078578)"><span class="ico">🚗</span><span class="num">4</span></button>
+          <button class="phoneKey" id="phoneRed" type="button"><span class="ico">ぜったい<br>押すな</span><span class="num">5</span></button>
+          <button class="phoneKey" type="button" data-note="880" style="background:radial-gradient(circle at 35% 28%,#a8dcff,#4aa8e8 65%,#2473b8)"><span class="ico">⛅</span><span class="num">6</span></button>
+          <button class="phoneKey" type="button" data-note="1047" style="background:radial-gradient(circle at 35% 28%,#ffc46b,#ff7a1a 65%,#d94f00)"><span class="ico">🔔</span><span class="num">7</span></button>
+          <button class="phoneKey" type="button" data-note="1175" style="background:radial-gradient(circle at 35% 28%,#b8f28a,#57c92e 65%,#2f9412)"><span class="ico">👻</span><span class="num">8</span></button>
+          <button class="phoneKey" type="button" data-note="1319" style="background:radial-gradient(circle at 35% 28%,#ffc2d1,#ff7d9c 65%,#e84a72)"><span class="ico">👶</span><span class="num">9</span></button>
+          <button class="phoneKey" type="button" data-note="1397" style="background:radial-gradient(circle at 35% 28%,#8ad8ff,#168fd0 65%,#0b5f96)"><span class="ico">📞</span><span class="num">＊</span></button>
+          <button class="phoneKey" type="button" data-note="1568" style="background:radial-gradient(circle at 35% 28%,#fff3a6,#ffd400 65%,#e0a800)"><span class="ico">🔊</span><span class="num">0</span></button>
+          <button class="phoneKey" type="button" data-note="1760" style="background:radial-gradient(circle at 35% 28%,#d8b8ff,#9b5de5 65%,#6d28b8)"><span class="ico">📷</span><span class="num">＃</span></button>
+        </div>
+      </div>
+      <button id="phoneHeart" type="button" aria-label="ハートボタン">♥</button>
+    </div>
+    <div id="toiletScene">
+      <div id="toiletDoor">
+        <div id="toiletSign">🚻 トイレ</div>
+        <div id="occupied">● 使用中</div>
+        <div id="doorKnob"></div>
+        <div id="doorVent"></div>
+      </div>
+      <div id="waterDrops">💦💦💦</div>
+      <div id="screamBubble">きゃーーー！！</div>
+      <div id="toiletCaption">トイレのドアの前…</div>
+    </div>
     <div id="bubble"></div>
     <div id="redBtnWrap">
       <div id="redBase"><button id="redBtn" type="button">ぜったい<br>押すな</button></div>
@@ -131,7 +245,7 @@ border-radius:999px;padding:7px 13px;font-weight:900;font-family:inherit;cursor:
 <!-- タイトル -->
 <div class="overlay" id="ovTitle">
   <div class="card">
-    <div class="ver">Ver.2027.01.01-1</div>
+    <div class="ver">Ver.2027.01.01-2</div>
     <h1>絶対押しちゃ<br>だめボタン</h1>
     <div class="sub">押すなと言われると、押したくなる。</div>
     <div id="titleBtn"><div id="redBaseT" style="width:150px;height:150px;margin:0 auto;border-radius:50%;background:radial-gradient(circle at 50% 42%,#5a5a66,#2c2c34 72%);box-shadow:0 12px 24px rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center">
@@ -151,8 +265,8 @@ border-radius:999px;padding:7px 13px;font-weight:900;font-family:inherit;cursor:
   <div class="card">
     <h1 style="font-size:30px">あそびかた</h1>
     <div class="how">
-      🧸 赤ちゃんのおもちゃから始まって、どんどんヤバい場所へ進みます。全8ステージ。<br>
-      👆 出てくるアイコンをタップして<b>お片付け</b>しよう。全部片付けたら次のステージへ。<br>
+      🦖 最初は恐竜のおもちゃスマホ。そこからどんどんヤバい場所へ進みます。全8ステージ。<br>
+      👆 ステージ1は<b>光っているボタン</b>をタップしよう。ほかのステージは出てくるアイコンをタップして<b>お片付け</b>。全部できたら次のステージへ。<br>
       🔴 まん中の<b>赤いボタンは絶対に押しちゃだめ</b>。押したら即終了です。<br>
       🗯 ボタンは言葉で誘惑してきます。大きくなるし、動くし、小さいボタンも増えます。全部押しちゃだめ。<br>
       ⏰ 時間切れでも終了。空振りタップは<b>−1秒</b>。<br>
@@ -210,10 +324,10 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"
 
 /* ---------- ステージ定義 ---------- */
 const STAGES=[
- {name:"赤ちゃんのおもちゃ",emoji:"🧸",desc:"かわいいおもちゃの、まん中に…？",task:"おもちゃを片付けよう",
-  bg:"linear-gradient(180deg,#ffe9f4,#fff6d9 60%,#d8f6ff)",deco:["🧸","🍼","🎈","⭐","🌈","🧦"],
+ {name:"恐竜のおもちゃスマホ",emoji:"🦖",desc:"かわいいスマホの、まん中に赤いボタン…？",task:"光っているボタンを押して遊ぼう",
+  bg:"radial-gradient(circle at 50% 32%,#fffbe8,#ffe9f4 52%,#cdeffd)",deco:["🧸","🍼","🎈","⭐","🌈","🧦"],
   targets:["⭐","🍼","🧸","🎈","🍓","🐣"],need:6,time:22,btn:158,
-  boom:"おもちゃが大音量で鳴り出して、赤ちゃんが起きました👶💦"},
+  boom:"トイレの中でウォシュレットが作動して、女性の悲鳴が聞こえました🚽💦"},
  {name:"エレベーター",emoji:"🛗",desc:"このボタン、何階に行くんだろう…",task:"落とし物を拾おう",
   bg:"linear-gradient(180deg,#dfe9f5,#f4f8fc 60%,#cfdcea)",deco:["🛗","🔢","🏢","🔔","🪜","🧭"],
   targets:["🔑","🧤","☂️","👜","📱","🎧"],need:7,time:21,btn:166,
@@ -276,6 +390,46 @@ const seMiss=()=>tone(220,.18,"square",.08,140);
 const seClear=()=>[523,659,784,1047].forEach((f,i)=>tone(f,.22,"triangle",.18,null,i*.11));
 const seBoom=()=>{noiseBurst(.7,.55);tone(160,.7,"sawtooth",.25,38);tone(90,.9,"sine",.4,30,.05);};
 const seAlarm=()=>[0,.22,.44].forEach(d=>tone(880,.18,"square",.09,660,d));
+function seWashlet(){
+  if(!soundOn)return;
+  tone(1568,.12,"sine",.12);tone(1568,.12,"sine",.12,null,.18);
+  try{
+    const c=ac(),t=c.currentTime+.32,dur=1.9,len=Math.floor(c.sampleRate*dur);
+    const buf=c.createBuffer(1,len,c.sampleRate),d=buf.getChannelData(0);
+    for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*(0.55+0.45*Math.sin(i/900));
+    const src=c.createBufferSource();src.buffer=buf;
+    const f=c.createBiquadFilter();f.type="bandpass";f.Q.value=.8;
+    f.frequency.setValueAtTime(3200,t);f.frequency.exponentialRampToValueAtTime(1100,t+dur);
+    const g=c.createGain();
+    g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.22,t+.12);
+    g.gain.setValueAtTime(.22,t+dur-.35);g.gain.exponentialRampToValueAtTime(.0001,t+dur);
+    src.connect(f).connect(g).connect(c.destination);src.start(t);src.stop(t+dur+.05);
+  }catch(e){}
+  [0,.28,.57,.86,1.15].forEach((d,i)=>tone(1900-i*130,.16,"sine",.035,1200-i*80,.45+d));
+}
+function seScream(){
+  if(!soundOn)return;
+  try{
+    const c=ac(),t=c.currentTime,dur=1.15;
+    const o=c.createOscillator(),o2=c.createOscillator(),g=c.createGain(),f=c.createBiquadFilter();
+    o.type="sawtooth";o2.type="triangle";
+    o.frequency.setValueAtTime(760,t);
+    o.frequency.exponentialRampToValueAtTime(1520,t+.16);
+    o.frequency.exponentialRampToValueAtTime(1280,t+.55);
+    o.frequency.exponentialRampToValueAtTime(690,t+dur);
+    o2.frequency.setValueAtTime(1520,t);
+    o2.frequency.exponentialRampToValueAtTime(3040,t+.16);
+    o2.frequency.exponentialRampToValueAtTime(1380,t+dur);
+    const lfo=c.createOscillator(),lfoGain=c.createGain();
+    lfo.frequency.value=13;lfoGain.gain.value=55;
+    lfo.connect(lfoGain).connect(o.frequency);
+    f.type="bandpass";f.frequency.value=1450;f.Q.value=1.1;
+    g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.2,t+.07);
+    g.gain.setValueAtTime(.2,t+.72);g.gain.exponentialRampToValueAtTime(.0001,t+dur);
+    o.connect(f);o2.connect(f);f.connect(g).connect(c.destination);
+    o.start(t);o2.start(t);lfo.start(t);o.stop(t+dur+.05);o2.stop(t+dur+.05);lfo.stop(t+dur+.05);
+  }catch(e){}
+}
 function bgmStart(){
   if(bgmTimer||!soundOn)return;
   const notes=[523,587,659,784,659,587,523,440];
@@ -290,7 +444,7 @@ updateSoundBtn();
 
 /* ---------- ゲーム状態 ---------- */
 let state="title", stageIdx=0, score=0, left=0, combo=0, lastTapAt=0, timeLeft=0, stageTime=1;
-let rafId=null, lastFrame=0, bubbleTimer=null, driftT=0, registered=false, finished=false;
+let rafId=null, lastFrame=0, bubbleTimer=null, driftT=0, registered=false, finished=false, lastPhoneKey=null;
 let best=Number(localStorage.getItem("oshicha_best")||0);
 $("bestLine").textContent=best.toLocaleString();
 $("nameInput").value=localStorage.getItem("oshicha_name")||"";
@@ -298,6 +452,7 @@ $("nameInput").value=localStorage.getItem("oshicha_name")||"";
 function toast(msg){const t=$("toast");t.textContent=msg;t.classList.add("show");clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove("show"),2200);}
 function updateHud(){
   $("hudStage").textContent=state==="title"?"-":(stageIdx+1)+" / "+STAGES.length;
+  $("hudLeftLab").textContent=stageIdx===0&&state!=="title"?"光るボタン":"お片付け";
   $("hudLeft").textContent=state==="title"?"-":"あと"+left+"個";
   $("hudScore").textContent=score.toLocaleString();
   const r=Math.max(0,timeLeft/stageTime);
@@ -309,7 +464,24 @@ function btnCenter(){
   const w=$("redBtnWrap").getBoundingClientRect(),s=sceneRect();
   return {x:w.left-s.left+w.width/2,y:w.top-s.top+w.height/2,r:w.width/2};
 }
-function clearTargets(){document.querySelectorAll(".target,.miniRed,.floater,.spark").forEach(e=>e.remove());}
+function clearTargets(){
+  document.querySelectorAll(".target,.miniRed,.floater,.spark").forEach(e=>e.remove());
+  document.querySelectorAll(".phoneKey.lit").forEach(e=>e.classList.remove("lit"));
+}
+function elementCenter(el){
+  const r=el.getBoundingClientRect(),s=sceneRect();
+  return {x:r.left-s.left+r.width/2,y:r.top-s.top+r.height/2};
+}
+function spawnPhoneTarget(){
+  const keys=[...document.querySelectorAll(".phoneKey:not(#phoneRed)")];
+  let next=null;
+  for(let i=0;i<30;i++){
+    next=keys[Math.floor(Math.random()*keys.length)];
+    if(next!==lastPhoneKey)break;
+  }
+  lastPhoneKey=next;
+  next.classList.add("lit");
+}
 function placeDeco(st){
   document.querySelectorAll("#scene .deco").forEach(e=>e.remove());
   const s=sceneRect();
@@ -326,6 +498,7 @@ function showBubble(text){
 }
 function spawnTarget(){
   if(state!=="play")return;
+  if(stageIdx===0){spawnPhoneTarget();return;}
   const st=STAGES[stageIdx],s=sceneRect(),bc=btnCenter();
   let x=0,y=0,ok=false;
   for(let i=0;i<60&&!ok;i++){
@@ -376,7 +549,8 @@ function sparks(x,y){
 }
 function hitTarget(el,x,y){
   if(state!=="play")return;
-  el.remove();
+  if(el.classList.contains("phoneKey"))el.classList.remove("lit");
+  else el.remove();
   const now=performance.now();
   combo=(now-lastTapAt<1600)?combo+1:1;lastTapAt=now;
   const gain=100+Math.min(combo-1,10)*20;
@@ -413,7 +587,17 @@ function showStageIntro(){
   document.documentElement.style.setProperty("--btnSize",st.btn+"px");
   $("redBtnWrap").style.left="50%";$("redBtnWrap").style.top="52%";
   $("boom").style.display="none";
-  clearTargets();placeDeco(st);
+  $("scene").classList.toggle("phoneMode",stageIdx===0);
+  $("toyPhone").classList.toggle("show",stageIdx===0);
+  $("toyPhone").classList.remove("pressed");
+  $("toiletScene").classList.remove("show");
+  $("toiletDoor").classList.remove("rattle");
+  $("waterDrops").classList.remove("show");
+  $("screamBubble").classList.remove("show");
+  $("occupied").classList.remove("on");
+  document.documentElement.style.setProperty("--phoneRedScale","1");
+  lastPhoneKey=null;
+  clearTargets();if(stageIdx!==0)placeDeco(st);else document.querySelectorAll("#scene .deco").forEach(e=>e.remove());
   left=st.need;timeLeft=st.time;stageTime=st.time;combo=0;driftT=Math.random()*10;
   updateHud();
   $("stageEmoji").textContent=st.emoji;
@@ -438,6 +622,7 @@ function loop(now){
   const st=STAGES[stageIdx];
   const grow=1+Math.min(.38,(1-timeLeft/stageTime)*.38);
   document.documentElement.style.setProperty("--btnSize",Math.round(st.btn*grow)+"px");
+  if(stageIdx===0)document.documentElement.style.setProperty("--phoneRedScale",String(1+Math.min(.34,(1-timeLeft/stageTime)*.34)));
   // ステージ3以降はゆっくり動く
   if(stageIdx>=2){
     const amp=stageIdx>=5?17:11;
@@ -466,15 +651,68 @@ function loop(now){
 function pressRed(){
   if(state!=="play")return;
   state="boom";cancelAnimationFrame(rafId);
+  clearTargets();$("bubble").classList.remove("show");
+  if(stageIdx===0){
+    tone(1180,.16,"square",.14,620);tone(1568,.2,"sine",.12,null,.12);
+    if(navigator.vibrate)navigator.vibrate([60,40,90]);
+    $("toyPhone").classList.add("pressed");
+    setTimeout(()=>{
+      $("toiletScene").classList.add("show");
+      $("occupied").classList.add("on");
+      $("toiletCaption").textContent="トイレのドアの前…";
+      noiseBurst(.35,.16);tone(392,.28,"sine",.08,196);
+      if(navigator.vibrate)navigator.vibrate(35);
+    },560);
+    setTimeout(()=>{
+      $("toiletCaption").textContent="中でウォシュレットが作動！💦";
+      $("waterDrops").classList.add("show");
+      $("toiletDoor").classList.add("rattle");
+      seWashlet();
+      if(navigator.vibrate)navigator.vibrate([30,50,30,50,30]);
+    },1320);
+    setTimeout(()=>{
+      $("screamBubble").classList.add("show");
+      $("toiletCaption").textContent="中から女性の悲鳴が…！";
+      seScream();
+      if(navigator.vibrate)navigator.vibrate([90,40,140]);
+    },1980);
+    setTimeout(()=>gameOver(false,"pressed"),3650);
+    return;
+  }
   seBoom();if(navigator.vibrate)navigator.vibrate([80,40,160]);
   $("scene").classList.remove("shake");void $("scene").offsetWidth;$("scene").classList.add("shake");
-  $("boom").style.display="flex";clearTargets();$("bubble").classList.remove("show");
+  $("boom").style.display="flex";
   setTimeout(()=>gameOver(false,"pressed"),950);
 }
 $("redBtn").addEventListener("pointerdown",e=>{e.preventDefault();e.stopPropagation();pressRed();});
+$("phoneRed").addEventListener("pointerdown",e=>{e.preventDefault();e.stopPropagation();pressRed();});
+document.querySelectorAll(".phoneKey:not(#phoneRed)").forEach(key=>{
+  key.addEventListener("pointerdown",e=>{
+    e.preventDefault();e.stopPropagation();
+    if(state!=="play"||stageIdx!==0)return;
+    const note=Number(key.dataset.note||784),pos=elementCenter(key);
+    if(key.classList.contains("lit")){
+      tone(note,.24,"triangle",.18,note*1.5);
+      tone(note*2,.16,"sine",.07,null,.05);
+      hitTarget(key,pos.x,pos.y);
+    }else{
+      combo=0;timeLeft=Math.max(0,timeLeft-1);
+      tone(note*.72,.16,"square",.07,note*.55);seMiss();
+      floater(pos.x,pos.y,"光ってない −1秒","#888");
+      updateHud();
+      if(timeLeft<=0)gameOver(false,"timeout");
+    }
+  });
+});
+$("phoneHeart").addEventListener("pointerdown",e=>{
+  e.preventDefault();e.stopPropagation();
+  if(state!=="play"||stageIdx!==0)return;
+  tone(880,.18,"sine",.13,1320);tone(1320,.22,"sine",.1,null,.1);
+  const pos=elementCenter($("phoneHeart"));floater(pos.x,pos.y,"💚","#2fb457");
+});
 $("scene").addEventListener("pointerdown",e=>{
   if(state!=="play")return;
-  if(e.target.closest(".target,.miniRed,#redBtn"))return;
+  if(e.target.closest(".target,.miniRed,#redBtn,#toyPhone,#toiletScene"))return;
   // 空振り
   combo=0;timeLeft=Math.max(0,timeLeft-1);seMiss();
   const s=sceneRect();
@@ -492,7 +730,7 @@ function gameOver(cleared,reason){
     desc="宇宙の終わりまで、指一本触れなかった。伝説です。";
     seClear();setTimeout(seClear,350);
   }else if(reason==="pressed"){
-    title="押しちゃった！";emoji="💥";desc=st.boom;
+    title="押しちゃった！";emoji=stageIdx===0?"🚽":"💥";desc=st.boom;
   }else{
     title="時間切れ…";emoji="⏰";
     desc="がまんしすぎて、ボタンが拗ねて勝手に押されました。";
@@ -574,7 +812,13 @@ $("btnStart").addEventListener("click",startGame);
 $("btnRetry").addEventListener("click",startGame);
 $("btnTitle").addEventListener("click",()=>{
   state="title";$("ovOver").hidden=true;$("ovTitle").hidden=false;
-  $("stageLine").textContent="絶対押しちゃだめボタン";updateHud();loadStats();
+  $("stageLine").textContent="絶対押しちゃだめボタン";
+  $("scene").style.background=STAGES[0].bg;
+  $("scene").classList.add("phoneMode");
+  $("toyPhone").classList.add("show");$("toyPhone").classList.remove("pressed");
+  $("toiletScene").classList.remove("show");
+  document.querySelectorAll("#scene .deco").forEach(e=>e.remove());
+  clearTargets();updateHud();loadStats();
 });
 $("btnHow").addEventListener("click",()=>{$("ovHow").hidden=false;});
 $("btnRank").addEventListener("click",showRanking);
@@ -585,7 +829,10 @@ $("btnShare").addEventListener("click",()=>{
   window.open("https://twitter.com/intent/tweet?text="+encodeURIComponent(text),"_blank");
 });
 /* タイトル背景に1ステージ目を表示 */
-$("scene").style.background=STAGES[0].bg;placeDeco(STAGES[0]);updateHud();
+$("scene").style.background=STAGES[0].bg;
+$("scene").classList.add("phoneMode");
+$("toyPhone").classList.add("show");
+updateHud();
 </script>
 </body>
 </html>
