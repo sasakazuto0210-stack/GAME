@@ -26,25 +26,27 @@ body::before{content:"";position:fixed;inset:0;z-index:4;pointer-events:none;opa
 background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)'/%3E%3C/svg%3E")}
 .hud{position:fixed;left:0;right:0;top:0;padding:calc(10px + env(safe-area-inset-top)) max(8px,env(safe-area-inset-right)) 0 max(8px,env(safe-area-inset-left));display:flex;justify-content:space-between;align-items:flex-start;pointer-events:none;z-index:5;gap:6px}
 .panel{background:rgba(10,18,38,.66);border:1px solid rgba(160,210,255,.4);border-radius:16px;padding:7px 6px;backdrop-filter:blur(6px);text-align:center;flex:1 1 0;min-width:0;box-shadow:0 8px 24px rgba(0,0,0,.4)}
-.panel .who{font-size:clamp(10px,3vw,11px);letter-spacing:.05em;color:#a8d4ff;font-weight:700;white-space:nowrap}
-.panel .num{font-size:clamp(15px,5.2vw,25px);font-weight:800;line-height:1.15;font-variant-numeric:tabular-nums;white-space:nowrap}
+.panel .who{font-size:clamp(10px,3vw,11px);letter-spacing:.05em;color:#a8d4ff;font-weight:700;line-height:1.3;overflow-wrap:anywhere}
+.panel .num{font-size:clamp(14px,4.8vw,25px);font-weight:800;line-height:1.15;font-variant-numeric:tabular-nums;white-space:nowrap;max-width:100%}
 .panel.danger .num{color:#ff7b7b}
-#thickness{position:fixed;left:50%;top:calc(80px + env(safe-area-inset-top));transform:translateX(-50%);width:max-content;max-width:calc(100vw - 16px);background:rgba(10,18,38,.72);border:1px solid rgba(160,210,255,.55);color:#e8f6ff;padding:6px 12px;border-radius:18px;font-size:clamp(11px,3.4vw,15px);line-height:1.4;font-weight:800;text-align:center;overflow-wrap:anywhere;z-index:5;pointer-events:none;box-shadow:0 8px 24px rgba(0,0,0,.35)}
+#thickness{position:fixed;left:8px;right:8px;margin:0 auto;top:calc(80px + env(safe-area-inset-top));width:fit-content;max-width:calc(100vw - 16px);background:rgba(10,18,38,.72);border:1px solid rgba(160,210,255,.55);color:#e8f6ff;padding:6px 12px;border-radius:18px;font-size:clamp(11px,3.4vw,15px);line-height:1.4;font-weight:800;text-align:center;overflow-wrap:anywhere;z-index:5;pointer-events:none;box-shadow:0 8px 24px rgba(0,0,0,.35)}
 #thickness b{color:#ffe1a0}
-#combo{position:fixed;left:50%;top:calc(148px + env(safe-area-inset-top));transform:translateX(-50%);width:max-content;max-width:calc(100vw - 16px);background:rgba(10,18,38,.7);border:1px solid rgba(255,214,120,.55);color:#ffe1a0;padding:6px 14px;border-radius:18px;font-size:clamp(13px,4vw,16px);line-height:1.35;font-weight:800;text-align:center;overflow-wrap:anywhere;z-index:5;pointer-events:none;opacity:0;transition:opacity .2s}
+#combo{position:fixed;left:8px;right:8px;margin:0 auto;top:calc(158px + env(safe-area-inset-top));width:fit-content;max-width:calc(100vw - 16px);background:rgba(10,18,38,.7);border:1px solid rgba(255,214,120,.55);color:#ffe1a0;padding:6px 14px;border-radius:18px;font-size:clamp(13px,4vw,16px);line-height:1.35;font-weight:800;text-align:center;overflow-wrap:anywhere;z-index:5;pointer-events:none;opacity:0;transition:opacity .2s}
 #combo.show{opacity:1}
-#msg{position:fixed;left:50%;top:38%;transform:translate(-50%,-50%);width:calc(100vw - 24px);max-width:640px;font-size:clamp(25px,8.5vw,44px);line-height:1.3;font-weight:900;color:#fff;text-align:center;overflow-wrap:anywhere;text-shadow:0 0 18px rgba(120,200,255,.9),0 4px 0 rgba(20,60,110,.6);z-index:6;pointer-events:none;opacity:0}
+#arrest{position:fixed;left:8px;right:8px;margin:0 auto;bottom:calc(16px + env(safe-area-inset-bottom));width:fit-content;max-width:calc(100vw - 16px);background:rgba(90,8,20,.82);border:2px solid rgba(255,90,90,.85);color:#ffe3e3;padding:8px 16px;border-radius:18px;font-size:clamp(14px,4.4vw,18px);line-height:1.35;font-weight:900;text-align:center;overflow-wrap:anywhere;z-index:7;pointer-events:none;box-shadow:0 8px 24px rgba(0,0,0,.45)}
+#msg{position:fixed;left:0;right:0;top:32%;width:auto;padding:0 30px;font-size:clamp(23px,7.8vw,42px);line-height:1.3;font-weight:900;color:#fff;text-align:center;overflow-wrap:anywhere;text-shadow:0 0 18px rgba(120,200,255,.9),0 4px 0 rgba(20,60,110,.6);z-index:6;pointer-events:none;opacity:0}
 #msg.pop{animation:pop .8s ease-out}
-@keyframes pop{0%{opacity:0;transform:translate(-50%,-50%) scale(.6)}25%{opacity:1;transform:translate(-50%,-50%) scale(1.15)}60%{opacity:1}100%{opacity:0;transform:translate(-50%,-62%) scale(1)}}
-.float{position:fixed;z-index:6;pointer-events:none;font-weight:900;color:#ffe98a;text-shadow:0 2px 8px rgba(0,0,0,.7);animation:floatUp 1s ease-out forwards;max-width:calc(100vw - 16px);text-align:center;overflow-wrap:anywhere}
-@keyframes floatUp{0%{opacity:0;transform:translate(-50%,0) scale(.7)}20%{opacity:1;transform:translate(-50%,-14px) scale(1.1)}100%{opacity:0;transform:translate(-50%,-70px) scale(1)}}
+@keyframes pop{0%{opacity:0;transform:scale(.7)}25%{opacity:1;transform:scale(1.05)}60%{opacity:1}100%{opacity:0;transform:translateY(-24px) scale(1)}}
+.float{position:fixed;z-index:6;pointer-events:none;font-weight:900;color:#ffe98a;text-shadow:0 2px 8px rgba(0,0,0,.7);max-width:calc(100vw - 28px);text-align:center;overflow-wrap:anywhere;white-space:nowrap}
+.float.fallback{animation:floatUp 1s ease-out forwards}
+@keyframes floatUp{0%{opacity:0;transform:translateY(0) scale(.85)}20%{opacity:1;transform:translateY(-14px) scale(1.06)}100%{opacity:0;transform:translateY(-70px) scale(1)}}
 .overlay{position:fixed;inset:0;z-index:10;display:flex;align-items:center;justify-content:center;padding:12px;background:radial-gradient(ellipse at center,rgba(8,14,30,.25),rgba(8,14,30,.72));overflow-y:auto}
 .overlay[hidden]{display:none}
-.card{background:linear-gradient(160deg,rgba(24,38,70,.92),rgba(12,20,42,.94));border:1px solid rgba(160,210,255,.45);border-radius:26px;padding:clamp(18px,5vw,26px) clamp(14px,5vw,24px);max-width:min(430px,calc(100vw - 24px));width:100%;overflow-wrap:anywhere;text-align:center;box-shadow:0 24px 60px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.25);backdrop-filter:blur(8px);margin:auto}
+.card{background:linear-gradient(160deg,rgba(24,38,70,.92),rgba(12,20,42,.94));border:1px solid rgba(160,210,255,.45);border-radius:26px;padding:clamp(18px,5vw,26px) clamp(14px,5vw,24px);max-width:min(430px,100%);width:100%;overflow-wrap:anywhere;text-align:center;box-shadow:0 24px 60px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.25);backdrop-filter:blur(8px);margin:auto}
 .card .icon{font-size:clamp(38px,12vw,54px);line-height:1;filter:drop-shadow(0 6px 14px rgba(120,200,255,.5))}
 .card h1{margin:10px 0 4px;font-size:clamp(25px,8vw,31px);line-height:1.3;background:linear-gradient(90deg,#bfe6ff,#fff,#ffd98a);-webkit-background-clip:text;background-clip:text;color:transparent}
 .card h2{margin:6px 0 10px;font-size:clamp(20px,6.5vw,24px);line-height:1.35}
-.card .sub{color:#bcd8f5;font-size:14px;line-height:1.8;margin:6px 0}
+.card .sub{color:#bcd8f5;font-size:clamp(13px,3.8vw,14px);line-height:1.8;margin:6px 0;white-space:pre-line;overflow-wrap:anywhere}
 .btn{display:block;width:100%;border:none;cursor:pointer;border-radius:999px;padding:15px 12px;margin:10px 0;font-size:clamp(14px,4.5vw,17px);line-height:1.4;white-space:normal;overflow-wrap:anywhere;font-weight:800;font-family:inherit;color:#0a1a30;background:linear-gradient(180deg,#d8f2ff,#8fd0ff);box-shadow:0 8px 20px rgba(80,170,255,.4),inset 0 1px 0 #fff;transition:transform .1s}
 .btn:active{transform:scale(.97)}
 .btn.primary{background:linear-gradient(180deg,#ffe9a8,#ffb84d);box-shadow:0 8px 22px rgba(255,170,60,.45),inset 0 1px 0 #fff}
@@ -58,17 +60,17 @@ background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/sv
 .rank-list{text-align:left;margin:10px 0;max-height:46vh;overflow-y:auto}
 .rank-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding:8px 10px;border-bottom:1px solid rgba(160,210,255,.18);font-size:15px}
 .rank-row .r{width:44px;font-weight:900;color:#ffd98a}
-.rank-row .n{flex:1 1 80px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.rank-row .s{font-weight:800;font-variant-numeric:tabular-nums}
+.rank-row .n{flex:1 1 60px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rank-row .s{font-weight:800;font-variant-numeric:tabular-nums;min-width:0;overflow-wrap:anywhere}
 .rank-row .c{color:#9fc6ee;font-size:12px}
 input.name{width:100%;padding:13px 16px;border-radius:14px;border:1px solid rgba(160,210,255,.5);background:rgba(255,255,255,.1);color:#fff;font-size:16px;font-family:inherit;text-align:center;margin:8px 0}
 input.name::placeholder{color:#8fb4d8}
-.result-score{font-size:clamp(31px,10.5vw,46px);overflow-wrap:anywhere;font-weight:900;color:#ffe98a;line-height:1.1;text-shadow:0 4px 18px rgba(255,180,60,.4)}
+.result-score{font-size:clamp(29px,9.5vw,46px);overflow-wrap:anywhere;font-weight:900;color:#ffe98a;line-height:1.1;text-shadow:0 4px 18px rgba(255,180,60,.4)}
 .toggles{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:12px}
-.toggles button{background:rgba(255,255,255,.1);border:1px solid rgba(160,210,255,.4);color:#dceeff;border-radius:999px;padding:7px 14px;font-size:12px;font-weight:700;cursor:pointer;font-family:inherit}
+.toggles button{max-width:100%;white-space:normal;overflow-wrap:anywhere;background:rgba(255,255,255,.1);border:1px solid rgba(160,210,255,.4);color:#dceeff;border-radius:999px;padding:7px 14px;font-size:12px;font-weight:700;cursor:pointer;font-family:inherit}
 .home-link{display:inline-block;margin-top:12px;color:#9fc6ee;font-size:13px;text-decoration:none}
 .note{font-size:11.5px;color:#7fa3c8;line-height:1.7;margin-top:10px}
-#skipHint{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));transform:translateX(-50%);width:max-content;max-width:calc(100vw - 16px);z-index:6;background:rgba(10,18,38,.72);border:1px solid rgba(160,210,255,.5);color:#dceeff;padding:7px 14px;border-radius:18px;font-size:13px;line-height:1.4;text-align:center;font-weight:800;pointer-events:none}
+#skipHint{position:fixed;left:8px;right:8px;margin:0 auto;bottom:calc(18px + env(safe-area-inset-bottom));width:fit-content;max-width:calc(100vw - 16px);overflow-wrap:anywhere;z-index:6;background:rgba(10,18,38,.72);border:1px solid rgba(160,210,255,.5);color:#dceeff;padding:7px 14px;border-radius:18px;font-size:13px;line-height:1.4;text-align:center;font-weight:800;pointer-events:none}
 #police{position:fixed;inset:0;z-index:4;pointer-events:none;opacity:0;background:linear-gradient(90deg,rgba(255,30,60,.6),transparent 30%,transparent 70%,rgba(30,90,255,.6))}
 </style>
 </head>
@@ -82,6 +84,7 @@ input.name::placeholder{color:#8fb4d8}
 <div id="thickness" hidden></div>
 <div id="police"></div>
 <div id="combo"></div>
+<div id="arrest" hidden></div>
 <div id="skipHint" hidden>🚚 タップでスキップ</div>
 <div id="msg"></div>
 
@@ -102,6 +105,7 @@ input.name::placeholder{color:#8fb4d8}
       <button id="seBtn">🔊 効果音 ON</button>
     </div>
     <a class="home-link" href="../">🏠 ゲーム置き場へ戻る</a>
+    <p class="note">Ver.2026.12.31-4（文字切れ修正・逮捕・加速）</p>
   </div>
 </div>
 
@@ -111,9 +115,9 @@ input.name::placeholder{color:#8fb4d8}
     <div class="howto">
       🌃 あなたは夜の街の「ガラス割り犯」。でも正体は<b>ガラス屋さん</b>。窓を割れば明日は修理の仕事が増えて<b>売上アップ</b>！<br>
       🏠 家の窓ガラスを<b>タップ</b>すると、そこへ鉄球が飛んでパリーン！<br>
-      🚓 勝負は<b>60秒</b>。警察が<b>前や後ろから</b>追ってきます。警察を<b>タップして鉄球を当てると退治</b>できて、逃走時間が<b>+2秒</b>。ぶつかると<b>-3秒</b>でコンボ終了！<br>
+      🚓 勝負は<b>60秒</b>。警察が<b>前や後ろから</b>追ってきます。警察を<b>タップして鉄球を当てると退治</b>できて、逃走時間が<b>+2秒</b>。一定時間退治できないと<b>逮捕されてゲームオーバー</b>！画面下の「逮捕まであと○秒」が目安です。<br>
       🚚 スタートすると、鉄球をたくさん積んだ軽トラックに乗って走り出します。そのまま本編へ！<br>
-      🏠 家は街に固定されていて、<b>カメラが横にスクロール</b>していきます。家のバリエーションは<b>10種類</b>。窓が通り過ぎる前に狙って当てよう！<br>
+      🏠 家は街に固定されていて、<b>カメラが横にスクロール</b>していきます。家のバリエーションは<b>10種類</b>。窓が通り過ぎる前に狙って当てよう！<b>時間が進むほど軽トラックは加速</b>して、最後の方はハラハラ！<br>
       🔥 続けて割ると<b>コンボ</b>で売上倍率アップ（最大3倍）。はずすとコンボ終了！<br>
       🎯 ガラスの<b>ど真ん中</b>に当てるとボーナス+3,000円。<br>
       💴 売上は本物のガラス屋価格に合わせた計算：<b>基本料金16,000円（出張・施工・処分込み）＋ 面積（㎡）× 厚み単価</b>。単価は1mmで4,000円/㎡、3mmで7,000円/㎡、5mmで10,000円/㎡、12mmで28,000円/㎡。大きい・厚い窓ほど高売上！<br>
@@ -138,7 +142,7 @@ input.name::placeholder{color:#8fb4d8}
 <div class="overlay" id="resultScr" hidden>
   <div class="card">
     <div class="icon">🚓💨</div>
-    <h2>逮捕！…の前に逃げ切った！</h2>
+    <h2 id="resultTitle">逮捕！…の前に逃げ切った！</h2>
     <div class="result-score" id="finalScore">0円</div>
     <p class="sub" id="finalDetail"></p>
     <div id="registerBox">
@@ -1066,10 +1070,13 @@ function updateTruck(dt){
 /* ---------- police pursuit ----------
    Police cars chase from behind (near lane) and approach from the front
    (far lane). Tapping one throws an iron ball at it; a hit defeats it
-   (spin-out + smoke) and buys +2 seconds. Letting one reach the truck
-   costs 3 seconds and ends the combo. */
+   (spin-out + smoke) and buys +2 seconds. If it is not defeated before
+   it reaches the truck (countdown shown at the bottom), the player is
+   arrested and the game is over. */
 const policeCars=[];
 let policeTimer=5,policeDefeated=0,lastPoliceSide="";
+let playElapsed=0,lastSpurt=false;
+function gameProgress(){return clamp(playElapsed/60,0,1)}
 let _policeTex=null;
 function policeTexture(){
   if(_policeTex)return _policeTex;
@@ -1167,9 +1174,10 @@ function spawnPolice(){
   const hw=viewHalfW();
   p.relX=side==="back"?-hw-.85:hw+.85;
   const targetRel=truckRelX()+(side==="back"?.25:-.25);
-  const progress=clamp(1-timeLeft/60,0,1);
-  const duration=rand(5.4,6.1)-progress*1.25; /* seconds until it reaches the truck */
-  p.speed=Math.abs(targetRel-p.relX)/Math.max(3.6,duration);
+  const progress=gameProgress();
+  const duration=rand(6.4,7.2)-progress*2.0; /* seconds to defeat it before arrest */
+  p.arrestIn=duration;
+  p.speed=Math.abs(targetRel-p.relX)/duration;
   p.group.position.set(cameraX+p.relX,FLOOR_Y,side==="back"?1.72:.68);
   scene.add(p.group);policeCars.push(p);
   showMsg(side==="back"?"🚓 後ろから警察！タップで退治！":"🚓 前から警察！タップで退治！");
@@ -1185,6 +1193,7 @@ function removePolice(p){
 function clearPolice(){
   policeCars.forEach(removePolice);
   policeCars.length=0;policeTimer=5;
+  $("arrest").hidden=true;
 }
 function defeatPolice(p){
   if(!p||p.state!=="chase")return false;
@@ -1201,21 +1210,28 @@ function defeatPolice(p){
   return true;
 }
 function policeCollision(p){
+  /* not defeated in time: arrested, game over */
   p.state="crashed";p.t=0;
-  p.spin=rand(3.5,5)*(p.side==="back"?1:-1);
-  timeLeft=Math.max(0,timeLeft-3);combo=0;comboTimer=0;camShake=1;
-  Sound.crash();
-  if(navigator.vibrate)navigator.vibrate([80,40,80]);
-  showMsg("🚓 警察にぶつかった！-3秒");
-  updateHud();
+  combo=0;comboTimer=0;camShake=1;
+  Sound.crash();Sound.siren();
+  if(navigator.vibrate)navigator.vibrate([120,60,160]);
+  showMsg("🚓 逮捕された！");
+  endGame(true);
+}
+function updateArrestBadge(){
+  const el=$("arrest");
+  const p=policeCars.find(c=>c.state==="chase");
+  if(playing&&!introPlaying&&p){
+    el.hidden=false;
+    el.textContent="🚓 逮捕まであと"+Math.max(0,p.arrestIn).toFixed(1)+"秒！タップで退治！";
+  }else el.hidden=true;
 }
 function updatePolice(dt){
   if(playing&&!introPlaying){
     policeTimer-=dt;
     if(policeTimer<=0){
       spawnPolice();
-      const progress=clamp(1-timeLeft/60,0,1);
-      policeTimer=rand(10.5,13.5)-progress*3.5;
+      policeTimer=rand(10.5,13.5)-gameProgress()*4.5;
     }
   }
   for(let i=policeCars.length-1;i>=0;i--){
@@ -1231,10 +1247,14 @@ function updatePolice(dt){
     let bounce=Math.abs(Math.sin(elapsed*10+i*2))*.025;
     if(p.state==="chase"){
       if(playing&&!introPlaying){
+        p.arrestIn-=dt;
         p.relX+=dir*p.speed*dt;
         const truckRel=truckRelX();
         if((p.side==="back"&&p.relX>=truckRel+.25)||
-           (p.side==="front"&&p.relX<=truckRel-.25))policeCollision(p);
+           (p.side==="front"&&p.relX<=truckRel-.25)){
+          policeCollision(p); /* arrested: game over, cars cleared */
+          updateArrestBadge();return;
+        }
       }
       p.wheels.forEach(w=>{w.rotation.z-=(cameraSpeed+dir*p.speed)*dt/.27});
     }else{
@@ -1258,6 +1278,7 @@ function updatePolice(dt){
     p.group.position.x=cameraX+p.relX;
     p.group.position.y=FLOOR_Y+bounce;
   }
+  updateArrestBadge();
 }
 function policeAtRay(ray){
   policeCars.forEach(p=>p.group.updateMatrixWorld(true));
@@ -2085,8 +2106,8 @@ function showMsg(text){
   const el=$("msg");el.textContent=text;
   if(typeof anime!=="undefined"){
     anime.remove(el);
-    anime({targets:el,scale:[.6,1.12,1],opacity:[0,1,1],
-      duration:420,easing:"easeOutBack"});
+    anime({targets:el,scale:[.7,1.05,1],opacity:[0,1,1],
+      duration:420,easing:"easeOutCubic"});
   }else{
     el.classList.remove("pop");void el.offsetWidth;el.classList.add("pop");
   }
@@ -2094,16 +2115,31 @@ function showMsg(text){
 function floatScore(x,y,text,color){
   const el=document.createElement("div");
   el.className="float";el.textContent=text;
-  el.style.left=Math.max(80,Math.min(innerWidth-80,x))+"px";el.style.top=y+"px";el.style.fontSize=Math.min(26,Math.max(18,innerWidth*.065))+"px";
+  el.style.top=y+"px";el.style.fontSize=Math.min(24,Math.max(17,innerWidth*.06))+"px";
   if(color)el.style.color=color;
   document.body.appendChild(el);
+  /* measure the real text width and clamp fully inside the screen;
+     no translate(-50%) centering, which animations can override */
+  const w=el.offsetWidth;
+  el.style.left=Math.max(14,Math.min(innerWidth-w-14,x-w/2))+"px";
   if(typeof anime!=="undefined"){
-    anime({targets:el,translateY:-78,scale:[.8,1.15,1],opacity:[1,1,0],
+    anime({targets:el,translateY:-78,scale:[.85,1.06,1],opacity:[1,1,0],
       duration:1000,easing:"easeOutCubic",complete:()=>el.remove()});
-  }else setTimeout(()=>el.remove(),1000);
+  }else{el.classList.add("fallback");setTimeout(()=>el.remove(),1000)}
+}
+function fitNum(el){
+  const key=el.textContent.length+"/"+innerWidth;
+  if(el.dataset.fitKey===key)return;
+  el.dataset.fitKey=key;
+  el.style.fontSize="";
+  let size=parseFloat(getComputedStyle(el).fontSize);
+  while(el.scrollWidth>el.clientWidth&&size>11){
+    size-=1;el.style.fontSize=size+"px";
+  }
 }
 function updateHud(){
   $("scoreNum").textContent=score.toLocaleString();
+  fitNum($("scoreNum"));fitNum($("timeNum"));fitNum($("brokenNum"));
   $("timeNum").textContent=Math.max(0,Math.ceil(timeLeft));
   $("brokenNum").textContent=broken;
   $("timePanel").classList.toggle("danger",timeLeft<=10&&playing);
@@ -2209,6 +2245,7 @@ if(!window.PointerEvent){ /* very old browsers: touch fallback */
 function startGame(){
   Sound.unlock();
   score=0;broken=0;combo=0;maxCombo=0;comboTimer=0;timeLeft=60;cooldown=0;registered=false;pendingThrow=null;
+  playElapsed=0;lastSpurt=false;$("arrest").hidden=true;
   policeDefeated=0;clearPolice();
   shards.forEach(sh=>{scene.remove(sh.mesh);if(sh.mesh.geometry)sh.mesh.geometry.dispose()});
   shards.length=0;
@@ -2231,14 +2268,15 @@ function finishIntro(skipped){
   refreshBadge(true);updateHud();
   showMsg("割って回れ！🚓💨");Sound.siren();
 }
-function endGame(){
+function endGame(arrested){
   playing=false;introPlaying=false;pendingThrow=null;$("skipHint").hidden=true;clearPolice();
+  $("resultTitle").textContent=arrested?"🚓 逮捕された！ゲームオーバー":"逮捕！…の前に逃げ切った！";
   $("hud").hidden=true;$("thickness").hidden=true;$("combo").classList.remove("show");
   if(score>best){best=score;localStorage.setItem("glass_best",String(best))}
   $("finalScore").textContent=score.toLocaleString()+"円";
-  $("finalDetail").textContent="明日の修理依頼 "+broken+"件 ／ 警察退治 "+policeDefeated+"台 ／ 最大 "+maxCombo+"コンボ"+(score>=best&&score>0?" ／ 🎉 売上自己ベスト！":"")+"\nガラス屋さんの売上は右肩上がり…でも警察が追っている！";
+  $("finalDetail").textContent="明日の修理依頼 "+broken+"件 ／ 警察退治 "+policeDefeated+"台 ／ 最大 "+maxCombo+"コンボ"+(score>=best&&score>0?" ／ 🎉 売上自己ベスト！":"")+"\n"+(arrested?"警察に捕まってしまった…明日の修理依頼は幻に。":"ガラス屋さんの売上は右肩上がり…でも警察が追っている！");
   $("resultScr").hidden=false;
-  Sound.siren();Sound.fanfare();
+  Sound.siren();if(!arrested)Sound.fanfare();
   fetch(SB+"/rest/v1/scores",{method:"POST",
     headers:{apikey:KEY,Authorization:"Bearer "+KEY,"Content-Type":"application/json",Prefer:"return=minimal"},
     body:JSON.stringify({game:STATS,name:"finish",score:score,clears:broken})}).catch(()=>{});
@@ -2341,7 +2379,11 @@ function animate(now){
   const dt=Math.min(.05,(now-last)/1000);last=now;elapsed+=dt;
 
   if(playing&&!introPlaying){
+    playElapsed+=dt;
     timeLeft-=dt;cooldown=Math.max(0,cooldown-dt);
+    if(timeLeft<=10&&timeLeft>0&&!lastSpurt){
+      lastSpurt=true;showMsg("🔥 ラストスパート！加速中！");Sound.siren();
+    }
     if(comboTimer>0&&visibleTarget()){comboTimer-=dt;if(comboTimer<=0){combo=0}}
     if(timeLeft<=0){timeLeft=0;updateHud();endGame()}
     else updateHud();
@@ -2355,8 +2397,10 @@ function animate(now){
     desiredSpeed=introT<.45?0:3.2*Math.sin(clamp((introT-.45)/2.95,0,1)*Math.PI/2); /* rev, then drive off */
     if(introT>=3.4)finishIntro(false);
   }else if(playing){
-    const progress=clamp(1-timeLeft/60,0,1);
-    desiredSpeed=visibleTarget()?(.85+progress*.55):3.2;
+    /* gradually faster and faster: window speed 0.85 -> 2.0,
+       between houses 3.2 -> 4.8, steepening toward the end */
+    const rush=Math.pow(gameProgress(),1.5);
+    desiredSpeed=visibleTarget()?(.85+rush*1.15):(3.2+rush*1.6);
   }
   cameraSpeed+=(desiredSpeed-cameraSpeed)*Math.min(1,dt*(desiredSpeed>cameraSpeed?3.0:3.2));
   cameraX+=cameraSpeed*dt;
