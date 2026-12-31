@@ -14,53 +14,54 @@
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;overflow:hidden;font-family:"Hiragino Maru Gothic ProN","M PLUS Rounded 1c",sans-serif;
-background:#050302;color:#5b3a1e;text-size-adjust:100%;-webkit-text-size-adjust:100%}
+background:#050302;color:#f3d9ae;text-size-adjust:100%;-webkit-text-size-adjust:100%}
 #view{position:fixed;inset:0;touch-action:none}
 #hud{position:fixed;top:0;left:0;right:0;padding:calc(8px + env(safe-area-inset-top)) 10px 0;pointer-events:none;z-index:5}
-#targetCard{margin:0 auto;max-width:520px;background:rgba(255,255,255,.92);border:3px solid #e8a33d;border-radius:18px;
-padding:8px 12px;text-align:center;box-shadow:0 4px 14px rgba(120,70,10,.25)}
-#roundLine{font-size:13px;font-weight:700;color:#a06a2c}
+#targetCard{margin:0 auto;max-width:520px;background:linear-gradient(180deg,rgba(46,28,12,.92),rgba(24,14,6,.92));border:2px solid rgba(232,163,61,.75);border-radius:18px;
+padding:8px 12px;text-align:center;box-shadow:0 4px 22px rgba(0,0,0,.65),0 0 24px rgba(255,170,70,.18),inset 0 1px 0 rgba(255,205,130,.25)}
+#roundLine{font-size:13px;font-weight:700;color:#d9a55c}
 #targetLine{font-size:clamp(22px,6vw,32px);font-weight:900;line-height:1.25}
-#targetLine b{color:#d63c2a}
-#scoreLine{font-size:13px;font-weight:700}
+#targetLine b{color:#ffb84d;text-shadow:0 0 14px rgba(255,170,60,.65)}
+#scoreLine{font-size:13px;font-weight:700;color:#e8c896}
 #bottom{position:fixed;left:0;right:0;bottom:0;z-index:5;padding:6px 10px calc(10px + env(safe-area-inset-bottom));
 display:flex;flex-direction:column;gap:6px;align-items:center;pointer-events:none}
 #chips{min-height:28px;display:flex;gap:5px;flex-wrap:wrap;justify-content:center;max-width:640px}
-.chip{background:rgba(255,255,255,.92);border:2px solid #e8a33d;border-radius:999px;padding:2px 10px;font-size:13px;font-weight:700}
+.chip{background:rgba(38,23,10,.9);border:1.5px solid rgba(232,163,61,.7);color:#f3d9ae;border-radius:999px;padding:2px 10px;font-size:13px;font-weight:700;box-shadow:0 2px 10px rgba(0,0,0,.5)}
 #btnRow{display:flex;gap:8px;pointer-events:auto;flex-wrap:wrap;justify-content:center}
-button{font:inherit;font-weight:800;color:#6b4226;background:rgba(255,255,255,.94);border:2px solid rgba(150,100,50,.45);
-border-radius:999px;padding:10px 18px;cursor:pointer;font-size:15px}
+button{font:inherit;font-weight:800;color:#f3d9ae;background:linear-gradient(180deg,rgba(58,37,17,.95),rgba(32,20,9,.95));border:2px solid rgba(201,144,63,.65);
+border-radius:999px;padding:10px 18px;cursor:pointer;font-size:15px;box-shadow:0 3px 12px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,205,130,.22)}
 button:active{transform:scale(.96)}
 button:disabled{opacity:.45}
-#btnRegister{background:linear-gradient(180deg,#ff8a5c,#f4532e);color:#fff;border-color:#c93a1c;font-size:18px;padding:12px 26px;
-box-shadow:0 5px 0 #a52d12}
-#btnRegister:active{box-shadow:0 2px 0 #a52d12}
+#btnRegister{background:linear-gradient(180deg,#ffd27a,#e88a2e);color:#3a1e05;border-color:#ffca7a;font-size:18px;padding:12px 26px;
+box-shadow:0 5px 0 #8a4d10,0 0 26px rgba(255,170,60,.45)}
+#btnRegister:active{box-shadow:0 2px 0 #8a4d10,0 0 18px rgba(255,170,60,.45)}
 .overlay{position:fixed;inset:0;z-index:10;display:flex;align-items:center;justify-content:center;padding:16px;
-background:rgba(80,45,10,.45)}
+background:radial-gradient(ellipse at 50% 38%,rgba(90,55,15,.42),rgba(5,3,2,.82) 75%)}
 .overlay[hidden]{display:none}
-.card{background:#fffaf0;border:3px solid #e8a33d;border-radius:22px;max-width:520px;width:100%;max-height:92vh;overflow:auto;
-padding:20px 18px;text-align:center;box-shadow:0 12px 32px rgba(0,0,0,.3)}
+.card{background:linear-gradient(180deg,#2b1a0b,#160d05);border:2px solid rgba(201,144,63,.75);border-radius:22px;max-width:520px;width:100%;max-height:92vh;overflow:auto;
+padding:20px 18px;text-align:center;box-shadow:0 12px 40px rgba(0,0,0,.75),0 0 34px rgba(255,170,70,.16),inset 0 1px 0 rgba(255,205,130,.22)}
 .card h1{margin:0 0 4px;font-size:clamp(24px,7vw,36px);line-height:1.3}
-.card h1 .red{color:#d63c2a}
+.card h1 .red{color:#ffb84d;text-shadow:0 0 16px rgba(255,170,60,.55)}
 .card h2{margin:0 0 10px;font-size:24px}
 .card p{margin:8px 0;line-height:1.7;font-size:15px}
-.big{background:linear-gradient(180deg,#ff8a5c,#f4532e);color:#fff;border-color:#c93a1c;font-size:19px;padding:13px 34px;box-shadow:0 5px 0 #a52d12}
-.receipt{background:#fff;border:2px dashed #c9a05e;border-radius:12px;padding:12px 16px;margin:12px auto;max-width:360px;text-align:left;font-size:15px}
+.big{background:linear-gradient(180deg,#ffd27a,#e88a2e);color:#3a1e05;border-color:#ffca7a;font-size:19px;padding:13px 34px;box-shadow:0 5px 0 #8a4d10,0 0 26px rgba(255,170,60,.4)}
+.receipt{background:linear-gradient(180deg,#f7e8c8,#eed9ae);color:#4a2c12;border:2px dashed #b98a45;border-radius:12px;padding:12px 16px;margin:12px auto;max-width:360px;text-align:left;font-size:15px}
 .receipt div{display:flex;justify-content:space-between;padding:2px 0}
-.receipt .total{border-top:2px solid #5b3a1e;margin-top:6px;padding-top:6px;font-weight:900;font-size:18px}
+.receipt .total{border-top:2px solid #4a2c12;margin-top:6px;padding-top:6px;font-weight:900;font-size:18px}
 #rankList{text-align:left;max-width:380px;margin:10px auto;line-height:1.9;font-size:15px}
-#rankList .r1{font-weight:900;color:#d63c2a}
-input{font:inherit;font-size:16px;padding:9px 12px;border:2px solid #e8a33d;border-radius:12px;width:min(240px,80%);text-align:center}
-#ver{position:fixed;right:8px;top:calc(6px + env(safe-area-inset-top));font-size:12px;font-weight:800;color:#5b3a1e;background:rgba(255,255,255,.9);border:2px solid #e8a33d;border-radius:999px;padding:2px 10px;z-index:30}
-.small{font-size:12px;opacity:.75;line-height:1.6}
-#toast{position:fixed;left:50%;bottom:110px;transform:translateX(-50%) translateY(10px);background:rgba(60,35,10,.92);color:#fff;
+#rankList .r1{font-weight:900;color:#ffb84d;text-shadow:0 0 10px rgba(255,170,60,.5)}
+input{font:inherit;font-size:16px;padding:9px 12px;border:2px solid rgba(201,144,63,.75);border-radius:12px;width:min(240px,80%);text-align:center;background:rgba(20,12,5,.9);color:#f3d9ae}
+input::placeholder{color:rgba(217,165,92,.65)}
+#ver{position:fixed;right:8px;top:calc(6px + env(safe-area-inset-top));font-size:12px;font-weight:800;color:#f3d9ae;background:rgba(32,20,9,.92);border:2px solid rgba(201,144,63,.75);border-radius:999px;padding:2px 10px;z-index:30}
+.small{font-size:12px;color:#cfa873;line-height:1.6}
+#toast{position:fixed;left:50%;bottom:110px;transform:translateX(-50%) translateY(10px);background:rgba(38,23,10,.95);color:#ffd9a0;border:1.5px solid rgba(232,163,61,.7);box-shadow:0 4px 18px rgba(0,0,0,.6),0 0 18px rgba(255,170,70,.25);
 padding:9px 18px;border-radius:999px;font-weight:700;font-size:14px;opacity:0;pointer-events:none;transition:.25s;z-index:20;white-space:nowrap;max-width:94vw}
 #toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
 </style>
 </head>
 <body>
 <canvas id="view"></canvas>
-<div id="ver">Ver.2026.12.31-7</div>
+<div id="ver">Ver.2026.12.31-8</div>
 <div id="hud">
   <div id="targetCard">
     <div id="roundLine">第1問 / 5問</div>
@@ -74,6 +75,7 @@ padding:9px 18px;border-radius:999px;font-weight:700;font-size:14px;opacity:0;po
     <button id="btnClear">↩ 全部もどす</button>
     <button id="btnRegister">🧾 レジへ！</button>
     <button id="btnSound">🎵 音 ON</button>
+    <button id="btnCamera">📷 視点リセット</button>
   </div>
 </div>
 <div id="toast"></div>
@@ -84,6 +86,7 @@ padding:9px 18px;border-radius:999px;font-weight:700;font-size:14px;opacity:0;po
     <p>文房具を<b>ドラッグ</b>でレジ前のトレイへ持っていこう。<br>
     合計金額が<b>お題に近いほど高得点</b>！ 全5問。</p>
     <p class="small">タップでもトレイに入れたり戻したりできます。<br>
+    空いている場所をドラッグするとカメラが回り、ピンチ／ホイールで拡大縮小できます。<br>
     お題をオーバーすると少し減点が多めです。値段はレジを通すと分かります。</p>
     <p id="bestLine"></p>
     <p id="statsLine" class="small"></p>
@@ -219,13 +222,27 @@ scene.fog=new THREE.Fog(0x000000,30,52);
   pmrem.dispose();
 }
 const camera=new THREE.PerspectiveCamera(46,1,0.1,100);
+/* Free orbit camera: drag empty space to rotate, pinch / wheel to zoom. */
+const camTarget=new THREE.Vector3(0,-0.4,0.2);
+let camYaw=0,camPitch=null,camZoom=1,camBaseRadius=17,camDefaultPitch=0.54,camUserMoved=false;
+function applyCamera(){
+  const r=camBaseRadius*camZoom,cp=Math.cos(camPitch);
+  camera.position.set(
+    camTarget.x+r*Math.sin(camYaw)*cp,
+    camTarget.y+r*Math.sin(camPitch),
+    camTarget.z+r*Math.cos(camYaw)*cp);
+  camera.lookAt(camTarget);
+}
+function resetCamera(){camYaw=0;camPitch=camDefaultPitch;camZoom=1;camUserMoved=false;applyCamera();}
 function layoutCamera(){
   const w=window.innerWidth,h=window.innerHeight;
   renderer.setSize(w,h);camera.aspect=w/h;
   const portrait=h>w;
   camera.fov=portrait?64:46;
-  camera.position.set(0,portrait?10.0:8.0,portrait?16.5:14.5);
-  camera.lookAt(0,-0.4,0.2);
+  const dy=(portrait?10.0:8.0)-camTarget.y,dz=(portrait?16.5:14.5)-camTarget.z;
+  camBaseRadius=Math.hypot(dy,dz);camDefaultPitch=Math.atan2(dy,dz);
+  if(camPitch===null)camPitch=camDefaultPitch;
+  applyCamera();
   camera.updateProjectionMatrix();
 }
 window.addEventListener('resize',layoutCamera);layoutCamera();
@@ -369,8 +386,8 @@ const regScreen=new THREE.Mesh(new THREE.PlaneGeometry(0.32,0.20),
 regScreen.position.set(0.976,1.08,0.06); /* in front of the monitor face */regScreen.rotation.x=-0.43;reg.add(regScreen);
 function drawRegister(text,sub){
   const g=regCanvas.getContext('2d');
-  g.fillStyle='#10241a';g.fillRect(0,0,256,150);
-  g.fillStyle='#7dffb0';g.textAlign='center';
+  g.fillStyle='#1a0f04';g.fillRect(0,0,256,150);
+  g.fillStyle='#ffc36b';g.textAlign='center';
   g.font='bold 52px monospace';g.fillText(text,128,68);
   g.font='bold 30px sans-serif';g.fillText(sub||'',128,118);
   regTex.needsUpdate=true;
@@ -388,9 +405,9 @@ window.addEventListener('resize',positionRegister);positionRegister();
 {
   const c=document.createElement('canvas');c.width=512;c.height=160;
   const g=c.getContext('2d');
-  g.fillStyle='#ffffff';g.beginPath();g.roundRect(6,6,500,148,36);g.fill();
-  g.strokeStyle='#d63c2a';g.lineWidth=12;g.stroke();
-  g.fillStyle='#d63c2a';g.font='900 92px sans-serif';g.textAlign='center';g.textBaseline='middle';
+  g.fillStyle='#f3dfb8';g.beginPath();g.roundRect(6,6,500,148,36);g.fill();
+  g.strokeStyle='#a8431f';g.lineWidth=12;g.stroke();
+  g.fillStyle='#a8431f';g.font='900 92px sans-serif';g.textAlign='center';g.textBaseline='middle';
   g.fillText('🧾 レジ',256,86);
   const signTex=new THREE.CanvasTexture(c);signTex.encoding=THREE.sRGBEncoding;
   const sign=new THREE.Mesh(new THREE.PlaneGeometry(3.0,0.94),
@@ -408,10 +425,10 @@ function b64ToArray(b64,Type){
 function labelSprite(text){
   const c=document.createElement('canvas');c.width=320;c.height=80;
   const g=c.getContext('2d');
-  g.fillStyle='rgba(255,255,255,0.92)';
+  g.fillStyle='rgba(32,20,9,0.88)';
   g.beginPath();g.roundRect(6,10,308,58,28);g.fill();
-  g.strokeStyle='#e8a33d';g.lineWidth=5;g.stroke();
-  g.fillStyle='#5b3a1e';g.font='bold 34px sans-serif';g.textAlign='center';g.textBaseline='middle';
+  g.strokeStyle='rgba(232,163,61,0.85)';g.lineWidth=5;g.stroke();
+  g.fillStyle='#f3d9ae';g.font='bold 34px sans-serif';g.textAlign='center';g.textBaseline='middle';
   g.fillText(text,160,41);
   const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),transparent:true,depthTest:false,toneMapped:false}));
   sp.scale.set(1.9,0.475,1);sp.renderOrder=5;
@@ -593,16 +610,54 @@ function pickItem(e){
   const hits=ray.intersectObjects(items.map(it=>it.hit));
   return hits.length?items[hits[0].object.userData.itemIndex]:null;
 }
+const activePointers=new Map();
+let camDragId=null,camLastX=0,camLastY=0,pinchDist=0,pinchMidX=0,pinchMidY=0;
+function clampCam(){
+  camPitch=Math.max(-0.15,Math.min(1.35,camPitch));
+  camZoom=Math.max(0.32,Math.min(2.2,camZoom));
+}
 canvas.addEventListener('pointerdown',e=>{
-  if(state!=='play')return;
   ensureAudio();
-  const it=pickItem(e);
-  if(!it)return;
-  dragItem=it;dragMoved=0;dragStartX=e.clientX;dragStartY=e.clientY;dragStartT=Date.now();
+  activePointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
   canvas.setPointerCapture(e.pointerId);
-  sfx.pick();
+  if(activePointers.size===2){
+    /* second finger: switch from item drag / rotate to pinch zoom */
+    if(dragItem){dragItem=null;refreshPositions();}
+    camDragId=null;
+    const pts=[...activePointers.values()];
+    pinchDist=Math.hypot(pts[0].x-pts[1].x,pts[0].y-pts[1].y);
+    pinchMidX=(pts[0].x+pts[1].x)/2;pinchMidY=(pts[0].y+pts[1].y)/2;
+    return;
+  }
+  if(activePointers.size>2)return;
+  const it=state==='play'?pickItem(e):null;
+  if(it){
+    dragItem=it;dragMoved=0;dragStartX=e.clientX;dragStartY=e.clientY;dragStartT=Date.now();
+    sfx.pick();
+  }else{
+    camDragId=e.pointerId;camLastX=e.clientX;camLastY=e.clientY;
+  }
 });
 canvas.addEventListener('pointermove',e=>{
+  if(activePointers.has(e.pointerId))activePointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(activePointers.size>=2){
+    const pts=[...activePointers.values()];
+    const d=Math.hypot(pts[0].x-pts[1].x,pts[0].y-pts[1].y);
+    const mx=(pts[0].x+pts[1].x)/2,my=(pts[0].y+pts[1].y)/2;
+    if(pinchDist>0&&d>0)camZoom*=pinchDist/d;
+    camYaw-=(mx-pinchMidX)*0.0055;
+    camPitch+=(my-pinchMidY)*0.0055;
+    pinchDist=d;pinchMidX=mx;pinchMidY=my;
+    camUserMoved=true;clampCam();applyCamera();
+    return;
+  }
+  if(camDragId===e.pointerId){
+    camYaw-=(e.clientX-camLastX)*0.0055;
+    camPitch+=(e.clientY-camLastY)*0.0055;
+    camLastX=e.clientX;camLastY=e.clientY;
+    camUserMoved=true;clampCam();applyCamera();
+    return;
+  }
   if(!dragItem)return;
   dragMoved=Math.max(dragMoved,Math.hypot(e.clientX-dragStartX,e.clientY-dragStartY));
   pointer.x=(e.clientX/window.innerWidth)*2-1;
@@ -615,6 +670,9 @@ canvas.addEventListener('pointermove',e=>{
   }
 });
 function endDrag(e){
+  activePointers.delete(e.pointerId);
+  if(camDragId===e.pointerId)camDragId=null;
+  if(activePointers.size<2)pinchDist=0;
   if(!dragItem)return;
   const it=dragItem;dragItem=null;
   const isTap=dragMoved<8&&Date.now()-dragStartT<400;
@@ -627,6 +685,12 @@ function endDrag(e){
 }
 canvas.addEventListener('pointerup',endDrag);
 canvas.addEventListener('pointercancel',endDrag);
+canvas.addEventListener('wheel',e=>{
+  e.preventDefault();
+  camZoom*=Math.exp(e.deltaY*0.0012);
+  camUserMoved=true;clampCam();applyCamera();
+},{passive:false});
+$('btnCamera').addEventListener('click',()=>{resetCamera();toast('視点を戻しました📷');});
 
 /* ---------- UI ---------- */
 $('btnStart').addEventListener('click',startGame);
@@ -721,11 +785,10 @@ function animate(now){
     l.bulbMat.emissiveIntensity=2.25*glow;l.haloMat.opacity=0.52*glow;
     l.beamMat.uniforms.uStrength.value=0.16*glow;
   });
-  if(state==='title'){
-    camera.position.x=Math.sin(t*0.25)*1.2;
-    camera.lookAt(0,-0.4,0.2);
-  }else if(camera.position.x!==0){
-    camera.position.x*=0.9;camera.lookAt(0,-0.4,0.2);
+  if(state==='title'&&!camUserMoved){
+    camYaw=Math.sin(t*0.25)*0.07;applyCamera();
+  }else if(state!=='title'&&!camUserMoved&&Math.abs(camYaw)>0.0005){
+    camYaw*=0.9;applyCamera();
   }
   renderer.render(scene,camera);
 }
