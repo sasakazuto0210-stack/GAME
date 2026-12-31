@@ -444,20 +444,21 @@ function cpuTurn(){
   if(!moves.length){nextTurn(BLACK);return;}
   const caps=[...new Set(hands[WHITE])];
   const empties=board.filter(v=>v===0).length;
-  const depth=level===1?1:level===2?3:(empties<=7?7:4);
+  const depth=level===1?1:level===2?2:(empties<=7?7:4);
   const scored=[];
   moves.forEach(pos=>caps.forEach(cap=>{
     const flips=flipsFor(board,pos,WHITE,cap);
     const nb=board.slice();nb[pos]=WHITE;flips.forEach(p=>nb[p]=WHITE);
     const nhW=hands[WHITE].slice();nhW.splice(nhW.indexOf(cap),1);nhW.push(2);
     let v=search(nb,hands[BLACK].slice(),nhW,BLACK,depth-1,-Infinity,Infinity);
-    if(level===1)v+=Math.random()*260-130;
-    if(level===2)v+=Math.random()*36-18;
+    if(level===1)v+=Math.random()*900-450;
+    if(level===2)v+=Math.random()*240-120;
     scored.push({pos,cap,v});
   }));
   scored.sort((a,b)=>b.v-a.v);
   let pick=scored[0];
-  if(level===1&&Math.random()<.4)pick=scored[Math.floor(Math.random()*scored.length)];
+  if(level===1&&Math.random()<.55)pick=scored[Math.floor(Math.random()*scored.length)];
+  if(level===2&&Math.random()<.25)pick=scored[Math.floor(Math.random()*Math.min(3,scored.length))];
   doMove(WHITE,pick.pos,hands[WHITE].indexOf(pick.cap));
 }
 
