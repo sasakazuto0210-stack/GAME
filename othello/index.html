@@ -140,7 +140,7 @@ td,th{padding:6px;border-bottom:1px solid #eee;text-align:left}
     </div>
     <div class="titleRules rankingRules">
       <b>🏆 ランキングのルール</b>
-      <div>64石で完全制覇した人は「👑 殿堂入り」の別枠に入ります。殿堂入りの中では、ズル回数が少ない人ほど上位（同じ回数は先に達成した人が上）。通常ランキングは64石未満の記録で競い、勝った時の石数が多いほど上位です。どちらの枠も、同じ人はベスト記録1つだけ表示されます。名前を変えても、このブラウザに保存したランダムなIDで同じ人として扱い、最新の名前で表示します（別のブラウザ・別の端末は別の人になります。IPアドレスのチェックではありません）。ズルを使いこなして、石を多く取って勝とう！</div>
+      <div>64石で完全制覇した人は「👑 殿堂入り」の別枠に入ります。殿堂入りの順位はズル回数で決まります（ズル0回は全員1位、1回は全員2位、2回は全員3位、3回は全員4位。同じ回数の中では先に達成した順に並びます）。通常ランキングは64石未満の記録で競い、勝った時の石数が多いほど上位です。どちらの枠も、同じ人はベスト記録1つだけ表示されます。名前を変えても、このブラウザに保存したランダムなIDで同じ人として扱い、最新の名前で表示します（別のブラウザ・別の端末は別の人になります。IPアドレスのチェックではありません）。ズルを使いこなして、石を多く取って勝とう！</div>
     </div>
     <a class="sisterLink" href="../zuru-cpu/">🔀 姉妹ゲーム<br>「ズルされても勝つオセロ」で遊ぶ</a>
   </div>
@@ -158,7 +158,7 @@ td,th{padding:6px;border-bottom:1px solid #eee;text-align:left}
 <p>・ズルした1手は、1回目・2回目・3回目で違う演出が出ます。</p>
     <p>・ズルを使わずに勝つと特別な称号が出ます。対局後は「あの手が敗因」も教えてくれます。</p>
     <p>・置ける場所がないときは自動でパスになります。</p>
-    <p>・最後に石が多い方の勝ち。勝つとランキング登録できます。64石で完全制覇すると「👑 殿堂入り」の別枠に入り、ズル回数が少ない人ほど上位になります。通常ランキングは64石未満で競います。どちらの枠も、同じ人はベスト記録1つだけ表示されます。</p>
+    <p>・最後に石が多い方の勝ち。勝つとランキング登録できます。64石で完全制覇すると「👑 殿堂入り」の別枠に入り、ズル0回は全員1位、1回は全員2位、2回は全員3位、3回は全員4位になります。通常ランキングは64石未満で競います。どちらの枠も、同じ人はベスト記録1つだけ表示されます。</p>
     <p>・名前を変えても、このブラウザに保存したランダムなIDで同じ人として扱い、ランキングには最新の名前でベスト記録1つだけ表示されます。ただし別のブラウザ・別の端末（ブラウザのデータを消した場合も含む）は別の人になります。IPアドレスのチェックではありません。</p>
     <p>・対局後はリプレイ再生ができます。リプレイURLを共有すると、開いた人の画面でその対局が再生されます。</p>
     <button class="primary" onclick="document.getElementById('howtoBox').classList.add('hidden')" style="width:100%">閉じる</button>
@@ -1175,15 +1175,17 @@ function parseRankName(n){
   if(i>0)return{name:s.slice(0,i),device:s.slice(i+1)};
   return{name:s,device:null};
 }
-function rankTable(data,cls){
+function rankTable(data,cls,rankFn){
   return "<table"+(cls?' class="'+cls+'"':"")+"><tr><th>#</th><th>なまえ</th><th>石</th><th>ズル</th></tr>"+
-    data.map((d,i)=>"<tr><td>"+(i+1)+"</td><td>"+escapeHtml(d.name)+"</td><td>"+d.score+"</td><td>"+(d.clears??"-")+"回</td></tr>").join("")+"</table>";
+    data.map((d,i)=>"<tr><td>"+(rankFn?rankFn(d,i):(i+1))+"</td><td>"+escapeHtml(d.name)+"</td><td>"+d.score+"</td><td>"+(d.clears??"-")+"回</td></tr>").join("")+"</table>";
 }
+// 殿堂入りの順位はズル回数で決まる（0回=全員1位、1回=全員2位、2回=全員3位、3回=全員4位）
+function hallRank(d){return (d.clears==null)?"-":(d.clears+1)}
 async function loadRank(el){
   el.innerHTML="ランキング読み込み中…";
   try{
     const headers={headers:{apikey:KEY,Authorization:"Bearer "+KEY}};
-    // 64石は殿堂入りの別枠（ズル回数が少ない順・同回数は先着順）、通常ランキングは64石未満
+    // 64石は殿堂入りの別枠（ズル回数で順位付け: 0回=全員1位、1回=全員2位、2回=全員3位、3回=全員4位。同回数は先着順に並ぶ）、通常ランキングは64石未満
     // どちらの枠も同じ人はベスト記録1つだけ表示する（重複を除いてから上位10件を取るため多めに取得）
     // 同一人物の判定はブラウザ保存のランダムID（名前変更でも同じ人）。表示名は最新の登録名にする
     const [hallRes,rankRes]=await Promise.all([
@@ -1228,8 +1230,8 @@ async function loadRank(el){
     data=dedupeByUser(data).slice(0,10);
     let html="";
     html+='<div class="rankHead hall">👑 64石 殿堂入り</div>';
-    html+='<p class="rankNote">完全制覇した人の別枠。ズル回数が少ない人ほど上位（同じ回数は先に達成した人が上）。同じ人はベスト記録1つだけ表示（名前を変えても同じブラウザなら同じ人として、最新の名前で表示）。</p>';
-    html+=hall.length?rankTable(hall,"hallTable"):"<p>まだ殿堂入りはいません。最初の完全制覇を目指そう！</p>";
+    html+='<p class="rankNote">完全制覇した人の別枠。順位はズル回数で決まります（ズル0回は全員1位、1回は全員2位、2回は全員3位、3回は全員4位。同じ回数の中では先に達成した順に並びます）。同じ人はベスト記録1つだけ表示（名前を変えても同じブラウザなら同じ人として、最新の名前で表示）。</p>';
+    html+=hall.length?rankTable(hall,"hallTable",hallRank):"<p>まだ殿堂入りはいません。最初の完全制覇を目指そう！</p>";
     html+='<div class="rankHead">🏆 ランキング</div>';
     html+='<p class="rankNote">64石未満の記録。石数が多いほど上位。同じ人はベスト記録1つだけ表示（名前を変えても同じブラウザなら同じ人として、最新の名前で表示）。</p>';
     html+=data.length?rankTable(data):"<p>まだ記録がありません。1位になろう！</p>";
