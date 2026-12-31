@@ -749,7 +749,7 @@ footer .note{margin-top:8px;font-size:12.5px;color:var(--ink-faint);line-height:
   const CLAW_CENTER={x:-0.239,z:-0.19}; // クレーン部品の中心（モデル座標）
   const DROP_POINT={x:-0.21,z:0.30};    // 景品口の上
   const DROP_ORDER=[1,0,2,4,3,5];       // 前列から順に
-  let drop=null,dropCount=0;
+  let drop=null,dropCount=0,lastFailCount=0; // 最後の1体は2回失敗して3回目で取れる
   const hint=document.getElementById('clawHint');
   const getEl=document.getElementById('clawGet');
   const getSub=document.getElementById('clawGetSub');
@@ -800,14 +800,15 @@ footer .note{margin-top:8px;font-size:12.5px;color:var(--ink-faint);line-height:
     const rest=DROP_ORDER.filter(function(i){return plushies[i]&&!plushies[i].userData.got;});
     if(!rest.length)return; // 全部ゲット済み
     const plush=plushies[rest[0]];
-    plush.userData.got=true;
+    const fail=rest.length===1&&lastFailCount<2; // 最後の1体だけ2回失敗する
+    if(fail)lastFailCount++;else plush.userData.got=true;
     dropCount++;
     drop={
       plush:plush,
       start:clock.getElapsedTime(),
       fromX:claw.position.x,fromY:claw.position.y,fromZ:claw.position.z,
       fromRot:root.rotation.y,
-      soundedDrop:false,soundedLand:false,showedGet:false
+      soundedDrop:false,soundedLand:false,showedGet:false,fail:fail
     };
     if(getEl)getEl.classList.remove('show');
     if(hint)hint.textContent='つかめるかな…？🧸';
@@ -823,6 +824,50 @@ footer .note{margin-top:8px;font-size:12.5px;color:var(--ink-faint);line-height:
     root.rotation.y=lerp(drop.fromRot,dragOffset,ease(e/0.5));
     plush.rotation.set(0,0,0);
     plush.scale.set(1,1,1);
+    if(drop.fail){        // 最後の1体の失敗演出：持ち上げ途中で滑り落ちる
+      if(e<0.5){          // ぬいぐるみの上へ移動
+        const u=ease(e/0.5);
+        claw.position.set(lerp(drop.fromX,targetX,u),lerp(drop.fromY,0,u),lerp(drop.fromZ,targetZ,u));
+      }else if(e<1.0){    // 下がってつかむ
+        const u=ease((e-0.5)/0.5);
+        claw.position.set(targetX,lerp(0,-0.30,u),targetZ);
+        if(e>0.92)plush.scale.set(1.06,0.92,1.06);
+      }else if(e<1.2){    // ひと呼吸
+        claw.position.set(targetX,-0.30,targetZ);
+        plush.scale.set(1.06,0.92,1.06);
+      }else if(e<1.75){   // 持ち上げるけど、ぐらぐらする
+        const u=ease((e-1.2)/0.55);
+        claw.position.set(targetX,lerp(-0.30,-0.08,u),targetZ);
+        plush.position.set(home.x+Math.sin(u*Math.PI*5)*0.02*u,home.y+Math.max(0,claw.position.y+0.30),home.z);
+        plush.rotation.z=Math.sin(u*Math.PI*5)*0.22*u;
+        plush.rotation.x=Math.sin(u*Math.PI*4)*0.12*u;
+      }else if(e<2.45){   // 滑り落ちて元の場所へ（バウンド）
+        if(!drop.soundedDrop){drop.soundedDrop=true;plushSound('drop');if(hint)hint.textContent='あーっ！落ちちゃった…💦';if(navigator.vibrate)navigator.vibrate(60);}
+        const u=(e-1.75)/0.7;
+        claw.position.set(lerp(targetX,0,ease(u)),lerp(-0.08,0,ease(u)),lerp(targetZ,0,ease(u)));
+        const fallY=home.y+0.22;
+        let y;
+        if(u<0.45){
+          const v=u/0.45;
+          y=lerp(fallY,home.y,v*v);
+        }else{
+          if(!drop.soundedLand){drop.soundedLand=true;plushSound('land');}
+          const v=(u-0.45)/0.55;
+          y=home.y+Math.sin(v*Math.PI)*0.07*(1-v);
+          if(v<0.3)plush.scale.set(1.12,0.84,1.12);
+          else if(v<0.55)plush.scale.set(0.95,1.06,0.95);
+        }
+        plush.position.set(home.x,y,home.z);
+        plush.rotation.z=lerp(0.22,0,ease(u));
+      }else{
+        plush.position.set(home.x,home.y,home.z);
+        plush.rotation.set(0,0,0);
+        plush.scale.set(1,1,1);
+        if(hint)hint.textContent=lastFailCount<2?'もう一回クリックしてね🧸':'次こそ取れるはず…！🧸';
+        return true;
+      }
+      return false;
+    }
     if(e<0.5){            // ぬいぐるみの上へ移動
       const u=ease(e/0.5);
       claw.position.set(lerp(drop.fromX,targetX,u),lerp(drop.fromY,0,u),lerp(drop.fromZ,targetZ,u));
