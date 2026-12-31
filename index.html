@@ -477,8 +477,10 @@ footer .note{margin-top:8px;font-size:12.5px;color:var(--ink-faint);line-height:
 
   const scene=new THREE.Scene();
   const camera=new THREE.PerspectiveCamera(37,1,0.1,50);
-  camera.position.set(0,1.85,5.6);
-  camera.lookAt(0,1.42,0);
+  // モデルは中心（高さ約3.0）を原点に置いているので、カメラも原点を見る。
+  // 以前は上を見ていたため下半分が見切れていた。
+  camera.position.set(0,0.45,6.4);
+  camera.lookAt(0,-0.02,0);
 
   scene.add(new THREE.HemisphereLight(0xfff6e8,0xd8b48f,0.95));
   const sun=new THREE.DirectionalLight(0xffffff,1.05);
@@ -573,7 +575,13 @@ footer .note{margin-top:8px;font-size:12.5px;color:var(--ink-faint);line-height:
     if(!w||!h)return;
     renderer.setSize(w,h);
     camera.aspect=w/h;
-    camera.position.z=w<h?6.1:5.6;
+    // 上下左右に余白が残る距離を画面比率から計算する。
+    // 高さ約3.0・回転時の幅約1.8のモデル全体（手前の面と影を含む）が収まるようにする。
+    const halfFov=Math.tan(THREE.MathUtils.degToRad(camera.fov/2));
+    const fitHeight=1.78/halfFov;
+    const fitWidth=1.08/(halfFov*camera.aspect);
+    camera.position.set(0,0.45,Math.max(fitHeight,fitWidth)+0.85);
+    camera.lookAt(0,-0.02,0);
     camera.updateProjectionMatrix();
   }
   resize();
