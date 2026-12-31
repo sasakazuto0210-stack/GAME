@@ -80,11 +80,20 @@ input::placeholder{color:rgba(217,165,92,.65)}
 #toast{position:fixed;left:50%;bottom:110px;transform:translateX(-50%) translateY(10px);background:rgba(38,23,10,.95);color:#ffd9a0;border:1.5px solid rgba(232,163,61,.7);box-shadow:0 4px 18px rgba(0,0,0,.6),0 0 18px rgba(255,170,70,.25);
 padding:9px 18px;border-radius:999px;font-weight:700;font-size:14px;opacity:0;pointer-events:none;transition:.25s;z-index:20;white-space:nowrap;max-width:94vw}
 #toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+#ovDetail{z-index:12;background:radial-gradient(ellipse at 50% 36%,rgba(90,55,15,.05),rgba(3,2,1,.88) 76%);flex-direction:column;justify-content:flex-end;padding:0}
+#detailStage{flex:1;width:100%;touch-action:none;position:relative}
+#detailHint{position:absolute;top:calc(14px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);background:rgba(38,23,10,.88);border:1.5px solid rgba(232,163,61,.7);border-radius:999px;padding:7px 16px;font-weight:800;font-size:14px;white-space:nowrap;pointer-events:none}
+#detailCard{width:100%;max-width:560px;margin:0 auto;background:linear-gradient(180deg,rgba(43,26,11,.97),rgba(22,13,5,.97));border-top:2px solid rgba(232,163,61,.8);border-radius:24px 24px 0 0;padding:16px 18px calc(18px + env(safe-area-inset-bottom));text-align:center;box-shadow:0 -10px 36px rgba(0,0,0,.7)}
+#detailName{font-size:clamp(24px,7vw,34px);font-weight:900;line-height:1.25}
+#detailDesc{margin:7px 0 4px;line-height:1.65;font-size:15px;color:#f3d9ae}
+#detailMeta{margin:2px 0 13px;font-size:13px;font-weight:700;color:#d9a55c}
+#detailBtns{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+#btnBuy{background:linear-gradient(180deg,#ffd27a,#e88a2e);color:#3a1e05;border-color:#ffca7a;font-size:18px;padding:13px 30px;box-shadow:0 5px 0 #8a4d10,0 0 24px rgba(255,170,60,.4)}
 </style>
 </head>
 <body>
 <canvas id="view"></canvas>
-<div id="ver">Ver.2026.12.31-10</div>
+<div id="ver">Ver.2026.12.31-11</div>
 <div id="hud">
   <div id="targetCard">
     <div id="roundLine">第1問 / 5問</div>
@@ -108,7 +117,7 @@ padding:9px 18px;border-radius:999px;font-weight:700;font-size:14px;opacity:0;po
     <h1>レジ前ぴったり！<br><span class="red">文房具の値段当て</span></h1>
     <p>文房具を<b>ドラッグ</b>でレジ前のトレイへ持っていこう。<br>
     合計金額が<b>お題に近いほど高得点</b>！ 全5問。</p>
-    <p class="small">タップでもトレイに入れたり戻したりできます。<br>
+    <p class="small">商品をタップすると詳しく見られます。「買う」でトレイへ、「キャンセル」で戻ります。<br>詳しく見る画面ではドラッグで回転、ピンチで拡大できます。<br>
     空いている場所をドラッグするとカメラが回り、ピンチ／ホイールで拡大縮小できます。<br>
     お題をオーバーすると少し減点が多めです。値段はレジを通すと分かります。</p>
     <p id="bestLine"></p>
@@ -151,6 +160,19 @@ padding:9px 18px;border-radius:999px;font-weight:700;font-size:14px;opacity:0;po
     <h2>🏆 ランキング</h2>
     <div id="rankList">読み込み中…</div>
     <button data-close="ovRank">とじる</button>
+  </div>
+</div>
+
+<div class="overlay" id="ovDetail" hidden>
+  <div id="detailStage"><div id="detailHint">🔍 ドラッグで回転 ・ ピンチで拡大</div></div>
+  <div id="detailCard">
+    <div id="detailName"></div>
+    <p id="detailDesc"></p>
+    <p id="detailMeta"></p>
+    <div id="detailBtns">
+      <button id="btnBuy">🛒 買う</button>
+      <button id="btnCancelDetail">キャンセル</button>
+    </div>
   </div>
 </div>
 
@@ -516,7 +538,7 @@ const items=ITEMS.map((d,i)=>{
   const shelf=SHELF[i];
   group.position.set(shelf.x,shelf.y,shelf.z);
   scene.add(group);
-  return {...d,index:i,group,mesh,label,hit,shelf,
+  return {...d,index:i,group,mesh,label,hit,blob,shelf,
     inTray:false,targetPos:group.position.clone(),targetScale:1,baseRotY:(i%3-1)*0.14};
 });
 items.forEach(it=>{it.group.rotation.y=it.baseRotY;});
@@ -693,6 +715,119 @@ function finishGame(){
   drawRegister(yen(score),'おつかれさま！');
 }
 
+/* ---------- item detail (tap to inspect, buy / cancel) ---------- */
+const DETAIL_DESC={
+  sticky6:'6色入りの付箋セット。色分けしてメモを貼るのに便利そう。',
+  sticky1:'定番の黄色い付箋。ちょっとしたメモや目印に。',
+  clip:'書類をしっかりはさめるダブルクリップ。金属の光り方がきれい。',
+  scissors:'よく切れそうなハサミ。紙も袋もすぱっと切れそう。',
+  thumbtack:'掲示板に紙を留める画鋲。小さいけど存在感あり。',
+  matchbox:'昔ながらのマッチ箱。箱のデザインが味わい深い。',
+  marker:'ホワイトボード用のマーカー。太い字が書けそう。',
+  pen:'なめらかに書けそうなボールペン。毎日使う定番品。',
+  pencil:'木の香りがしそうなえんぴつ。削りたてで書きやすそう。',
+  craftmat:'カッターの下に敷くマット。机を傷つけずに切れる。',
+};
+let detailItem=null,detailScale=2,detailRotX=0.18,detailRotY=0,detailAuto=true;
+/* pendant lamp that lights only the inspected item, dark room around it */
+const detailLamp=new THREE.Group();detailLamp.visible=false;scene.add(detailLamp);
+let detailLampLevel=0,detailSpot,detailBeamMat,detailBulbMat,detailHaloMat;
+{
+  const brass=new THREE.MeshPhysicalMaterial({color:0xb08a45,roughness:0.27,metalness:0.88,clearcoat:0.35,envMapIntensity:1.45});
+  const cord=new THREE.Mesh(new THREE.CylinderGeometry(0.025,0.025,3.2,10),
+    new THREE.MeshStandardMaterial({color:0x4a3421,roughness:0.65}));
+  cord.position.set(0,6.6,4.0);detailLamp.add(cord);
+  const socket=new THREE.Mesh(new THREE.CylinderGeometry(0.17,0.20,0.34,24),brass);
+  socket.position.set(0,4.92,4.0);detailLamp.add(socket);
+  const shadeGeo=new THREE.CylinderGeometry(0.34,0.98,0.82,48,1,true);
+  const shade=new THREE.Mesh(shadeGeo,new THREE.MeshPhysicalMaterial({color:0x2f6f5e,
+    roughness:0.32,metalness:0.28,clearcoat:0.7,envMapIntensity:1.15}));
+  shade.position.set(0,4.48,4.0);detailLamp.add(shade);
+  const shadeInner=new THREE.Mesh(shadeGeo,new THREE.MeshStandardMaterial({color:0xfff0cf,
+    roughness:0.55,side:THREE.BackSide,emissive:0xffb45e,emissiveIntensity:0.5}));
+  shadeInner.position.copy(shade.position);detailLamp.add(shadeInner);
+  const rim=new THREE.Mesh(new THREE.TorusGeometry(0.98,0.035,12,56),brass);
+  rim.rotation.x=Math.PI/2;rim.position.set(0,4.07,4.0);detailLamp.add(rim);
+  detailBulbMat=new THREE.MeshPhysicalMaterial({color:0xfff3d2,roughness:0.14,clearcoat:1,
+    emissive:0xffc36b,emissiveIntensity:0,transparent:true,opacity:0.97});
+  const bulb=new THREE.Mesh(new THREE.SphereGeometry(0.29,28,20),detailBulbMat);
+  bulb.position.set(0,3.92,4.0);detailLamp.add(bulb);
+  detailHaloMat=new THREE.SpriteMaterial({map:haloTex,transparent:true,opacity:0,
+    blending:THREE.AdditiveBlending,depthWrite:false,toneMapped:false});
+  const halo=new THREE.Sprite(detailHaloMat);halo.scale.set(3.1,3.1,1);
+  halo.position.copy(bulb.position);halo.renderOrder=6;detailLamp.add(halo);
+  detailBeamMat=new THREE.MeshBasicMaterial({color:0xffbe78,transparent:true,opacity:0,
+    blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide});
+  const beam=new THREE.Mesh(new THREE.CylinderGeometry(0.62,2.15,3.1,48,1,true),detailBeamMat);
+  beam.position.set(0,2.45,4.0);beam.renderOrder=5;detailLamp.add(beam);
+  detailSpot=new THREE.SpotLight(0xffc37a,0,14,0.58,0.92,1.15);
+  detailSpot.position.set(0,3.9,4.0);
+  detailSpot.target.position.set(0,1.1,4.0);
+  detailLamp.add(detailSpot);detailLamp.add(detailSpot.target);
+}
+const detailPointers=new Map();
+let detailPinchDist=0,detailLastX=0,detailLastY=0;
+function openDetail(it){
+  detailItem=it;detailAuto=true;
+  detailScale=Math.max(1.8,Math.min(3.2,4.2/it.disp));
+  detailRotX=0.18;detailRotY=it.group.rotation.y;
+  it.label.visible=false;it.blob.visible=false;
+  $('detailName').textContent=it.name;
+  $('detailDesc').textContent=DETAIL_DESC[it.id]||'じっくり見てみよう。';
+  $('detailMeta').textContent=(it.inTray?'いまトレイに入っています':'いま棚にあります')+' ／ 値段はレジを通すまで分かりません';
+  $('btnBuy').textContent=it.inTray?'↩ 棚に戻す':'🛒 買う';
+  $('ovDetail').hidden=false;
+  detailLamp.visible=true;detailLampLevel=0;
+  sfx.pick();
+}
+function closeDetail(buy){
+  const it=detailItem;if(!it)return;
+  detailItem=null;detailPointers.clear();detailPinchDist=0;
+  $('ovDetail').hidden=true;
+  detailLamp.visible=false;detailLampLevel=0;
+  it.group.rotation.x=0;it.blob.visible=true;
+  if(buy)setInTray(it,!it.inTray);
+  refreshPositions();
+}
+$('btnBuy').addEventListener('click',()=>closeDetail(true));
+$('btnCancelDetail').addEventListener('click',()=>{sfx.back();closeDetail(false);});
+const detailStage=$('detailStage');
+detailStage.addEventListener('pointerdown',e=>{
+  ensureAudio();detailAuto=false;
+  detailPointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  detailStage.setPointerCapture(e.pointerId);
+  detailLastX=e.clientX;detailLastY=e.clientY;
+  if(detailPointers.size===2){
+    const pts=[...detailPointers.values()];
+    detailPinchDist=Math.hypot(pts[0].x-pts[1].x,pts[0].y-pts[1].y);
+  }
+});
+detailStage.addEventListener('pointermove',e=>{
+  if(!detailPointers.has(e.pointerId))return;
+  detailPointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(detailPointers.size>=2){
+    const pts=[...detailPointers.values()];
+    const d=Math.hypot(pts[0].x-pts[1].x,pts[0].y-pts[1].y);
+    if(detailPinchDist>0&&d>0)detailScale=Math.max(1.1,Math.min(4.6,detailScale*d/detailPinchDist));
+    detailPinchDist=d;return;
+  }
+  detailRotY+=(e.clientX-detailLastX)*0.012;
+  detailRotX=Math.max(-0.95,Math.min(0.95,detailRotX+(e.clientY-detailLastY)*0.008));
+  detailLastX=e.clientX;detailLastY=e.clientY;
+});
+function endDetailPointer(e){
+  detailPointers.delete(e.pointerId);
+  if(detailPointers.size<2)detailPinchDist=0;
+  const rest=[...detailPointers.values()][0];
+  if(rest){detailLastX=rest.x;detailLastY=rest.y;}
+}
+detailStage.addEventListener('pointerup',endDetailPointer);
+detailStage.addEventListener('pointercancel',endDetailPointer);
+detailStage.addEventListener('wheel',e=>{
+  e.preventDefault();detailAuto=false;
+  detailScale=Math.max(1.1,Math.min(4.6,detailScale*Math.exp(-e.deltaY*0.0012)));
+},{passive:false});
+
 /* ---------- drag ---------- */
 const ray=new THREE.Raycaster(),pointer=new THREE.Vector2();
 const dragPlane=new THREE.Plane(new THREE.Vector3(0,1,0),-1.4);
@@ -771,11 +906,9 @@ function endDrag(e){
   if(!dragItem)return;
   const it=dragItem;dragItem=null;
   const isTap=dragMoved<8&&Date.now()-dragStartT<400;
-  if(isTap){setInTray(it,!it.inTray);}
-  else{
-    const z=it.group.position.z;
-    setInTray(it,z>1.55);
-  }
+  if(isTap){refreshPositions();openDetail(it);return;}
+  const z=it.group.position.z;
+  setInTray(it,z>1.55);
   refreshPositions();
 }
 canvas.addEventListener('pointerup',endDrag);
@@ -865,7 +998,20 @@ function animate(now){
   requestAnimationFrame(animate);
   const t=(now-t0)/1000;
   items.forEach(it=>{
-    if(it!==dragItem){
+    if(it===detailItem){
+      it.group.position.lerp(new THREE.Vector3(0,1.05,4.0),0.14);
+      const ds=it.group.scale.x+(detailScale-it.group.scale.x)*0.16;
+      it.group.scale.setScalar(ds);
+      if(detailAuto)detailRotY+=0.008;
+      it.group.rotation.y=detailRotY;
+      it.group.rotation.x+=(detailRotX-it.group.rotation.x)*0.2;
+      detailLampLevel+=(1-detailLampLevel)*0.07;
+      const flick=1+Math.sin(t*9.1)*0.015+Math.sin(t*15.3)*0.01;
+      detailSpot.intensity=2.6*detailLampLevel*flick;
+      detailBeamMat.opacity=0.13*detailLampLevel*flick;
+      detailBulbMat.emissiveIntensity=2.6*detailLampLevel*flick;
+      detailHaloMat.opacity=0.6*detailLampLevel*flick;
+    }else if(it!==dragItem){
       it.group.position.lerp(it.targetPos,0.16);
       const s=it.group.scale.x+(it.targetScale-it.group.scale.x)*0.16;
       it.group.scale.setScalar(s);
