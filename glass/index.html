@@ -16,7 +16,7 @@
 <meta name="twitter:image" content="https://macsgame.vercel.app/api/ogp-glass">
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;padding:0;height:100%;overflow:hidden;background:#10182e;font-family:"Hiragino Maru Gothic ProN","M PLUS Rounded 1c",system-ui,sans-serif;color:#f2f7ff}
+html,body{margin:0;padding:0;height:100%;overflow:hidden;touch-action:manipulation;background:#10182e;font-family:"Hiragino Maru Gothic ProN","M PLUS Rounded 1c",system-ui,sans-serif;color:#f2f7ff}
 #scene{position:fixed;inset:0;touch-action:none}
 #scene canvas{display:block}
 body::after{content:"";position:fixed;inset:0;z-index:3;pointer-events:none;
@@ -29,7 +29,9 @@ background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/sv
 .panel .who{font-size:11px;letter-spacing:.1em;color:#a8d4ff;font-weight:700}
 .panel .num{font-size:25px;font-weight:800;line-height:1.15;font-variant-numeric:tabular-nums}
 .panel.danger .num{color:#ff7b7b}
-#combo{position:fixed;left:50%;top:calc(84px + env(safe-area-inset-top));transform:translateX(-50%);background:rgba(10,18,38,.7);border:1px solid rgba(255,214,120,.55);color:#ffe1a0;padding:6px 18px;border-radius:999px;font-size:16px;font-weight:800;white-space:nowrap;z-index:5;pointer-events:none;opacity:0;transition:opacity .2s}
+#thickness{position:fixed;left:50%;top:calc(84px + env(safe-area-inset-top));transform:translateX(-50%);background:rgba(10,18,38,.72);border:1px solid rgba(160,210,255,.55);color:#e8f6ff;padding:6px 16px;border-radius:999px;font-size:15px;font-weight:800;white-space:nowrap;z-index:5;pointer-events:none;box-shadow:0 8px 24px rgba(0,0,0,.35)}
+#thickness b{color:#ffe1a0}
+#combo{position:fixed;left:50%;top:calc(126px + env(safe-area-inset-top));transform:translateX(-50%);background:rgba(10,18,38,.7);border:1px solid rgba(255,214,120,.55);color:#ffe1a0;padding:6px 18px;border-radius:999px;font-size:16px;font-weight:800;white-space:nowrap;z-index:5;pointer-events:none;opacity:0;transition:opacity .2s}
 #combo.show{opacity:1}
 #msg{position:fixed;left:50%;top:38%;transform:translate(-50%,-50%);font-size:44px;font-weight:900;color:#fff;text-shadow:0 0 18px rgba(120,200,255,.9),0 4px 0 rgba(20,60,110,.6);z-index:6;pointer-events:none;opacity:0;white-space:nowrap}
 #msg.pop{animation:pop .8s ease-out}
@@ -75,6 +77,7 @@ input.name::placeholder{color:#8fb4d8}
   <div class="panel" id="timePanel"><div class="who">のこり</div><div class="num" id="timeNum">60</div></div>
   <div class="panel"><div class="who">割った枚数</div><div class="num" id="brokenNum">0</div></div>
 </div>
+<div id="thickness" hidden></div>
 <div id="combo"></div>
 <div id="msg"></div>
 
@@ -106,8 +109,10 @@ input.name::placeholder{color:#8fb4d8}
       ⏱ 制限時間は<b>60秒</b>。割るほど次のガラスが出てきます。<br>
       🔥 続けて割ると<b>コンボ</b>でスコア倍率アップ（最大3倍）。はずすとコンボ終了！<br>
       🎯 ガラスの<b>ど真ん中</b>に当てるとボーナス+50点。<br>
-      🛡 <b>強化ガラス</b>（銀の枠）は2〜3回当てないと割れません。ヒビが入ったらもう一発！<br>
-      🌈 <b>色ガラス</b>は200点、✨<b>金縁ガラス</b>は500点＋時間+2秒。<br>
+      📏 ガラスの厚さは<b>1・2・3・4・5・6・8・10・12mm</b>の9種類。画面上の表示で確認できます。<br>
+      💪 厚いほど割れにくく高得点：<b>1〜3mmは1回、4〜6mmは2回、8・10mmは3回、12mmは4回</b>当てると割れます。ヒビが入ったらもう一発！<br>
+      🛡 <b>強化ガラス</b>（銀の枠）は厚さの回数に<b>さらに+1回</b>必要です。<br>
+      🌈 <b>色ガラス</b>は基本200点、✨<b>金縁ガラス</b>は基本500点＋時間+2秒。どちらも厚さの分だけ得点が増えます。<br>
       🏆 ランキングはスコア順。同点は先に登録した人が上位。同じ人はベスト記録1つだけ表示され、名前を変えても同じブラウザなら同じ人として数えます（別のブラウザ・端末は別の人になります。IPアドレスのチェックではありません）。
     </div>
     <button class="btn" data-close="howScr">とじる</button>
@@ -930,7 +935,23 @@ const TYPES={
   gold:{hp:1,pts:500,tint:0xffe9a8,frame:0xd9a441,label:"金縁ガラス"}
 };
 let paneGroup=null,glassMesh=null,crackMesh=null,crackCanvas=null,crackCtx=null;
-let pane={w:3.4,h:2.6,x:0,y:.35,hp:1,maxHp:1,type:"normal",pts:100,moveAmp:0,moveSpeed:0,phase:0,baseX:0,intro:0,shake:0};
+const THICKNESSES=[1,2,3,4,5,6,8,10,12]; /* mm */
+function thicknessHp(mm){return mm>=12?4:mm>=8?3:mm>=4?2:1}
+function pickThickness(elapsed){
+  /* thin panes first; the full 1-12mm range opens up as time passes */
+  const pool=elapsed<8?[1,1,2,2,3,3,4]:
+    elapsed<20?[1,2,2,3,3,4,4,5,6]:
+    elapsed<35?[2,3,3,4,4,5,5,6,6,8]:
+    elapsed<50?[3,4,4,5,5,6,6,8,8,10]:
+               [4,5,6,6,8,8,10,10,12];
+  return pool[Math.floor(Math.random()*pool.length)];
+}
+const thicknessDepth=mm=>.018+mm*.009; /* scene units, exaggerated so 1mm vs 12mm reads on screen */
+let pane={w:3.4,h:2.6,x:0,y:.35,hp:1,maxHp:1,type:"normal",pts:100,thickness:3,depth:thicknessDepth(3),moveAmp:0,moveSpeed:0,phase:0,baseX:0,intro:0,shake:0};
+function updateThicknessBadge(){
+  const el=$("thickness");
+  el.innerHTML="📏 厚さ <b>"+pane.thickness+"mm</b> ・ あと"+Math.max(0,pane.hp)+"回 ・ "+pane.pts+"点";
+}
 
 const smudgeTex=(function(){
   const c=document.createElement("canvas");c.width=c.height=256;
@@ -953,17 +974,17 @@ const smudgeTex=(function(){
   tex.wrapS=tex.wrapT=THREE.RepeatWrapping;
   return tex;
 })();
-function glassMaterial(tint){
+function glassMaterial(tint,mm=3){
   const m=new THREE.MeshPhysicalMaterial({
     color:tint,metalness:0,roughness:1,roughnessMap:smudgeTex,
-    transmission:.94,ior:1.52,
+    transmission:clamp(.968-mm*.004,.905,.968),ior:1.52,
     clearcoat:1,clearcoatRoughness:.05,
     envMapIntensity:2.0,
-    transparent:true,opacity:.97
+    transparent:true,opacity:clamp(.94+mm*.004,.94,.99)
   });
   if("attenuationColor" in m){ /* real glass absorbs toward a green-blue edge tint */
     m.attenuationColor=new THREE.Color(tint).lerp(new THREE.Color(0x9fd8c8),.55);
-    m.attenuationDistance=1.4;
+    m.attenuationDistance=clamp(2.25-mm*.13,.65,2.1); /* thicker glass absorbs more light */
   }
   return m;
 }
@@ -1000,14 +1021,18 @@ function spawnPane(){
   pane.h=(type==="gold"?2.0:2.65-shrink*.7)*rand(.92,1.05);
   pane.baseX=rand(-.55,.55);pane.x=pane.baseX;
   pane.y=rand(.05,.6);
-  pane.type=type;pane.pts=t.pts;
-  pane.maxHp=pane.hp=(type==="strong"&&(elapsed>35&&Math.random()<.5)?3:t.hp);
+  pane.type=type;
+  pane.thickness=pickThickness(elapsed);
+  pane.depth=thicknessDepth(pane.thickness);
+  pane.pts=t.pts+(pane.thickness-1)*35; /* thicker = harder and worth more */
+  pane.maxHp=pane.hp=thicknessHp(pane.thickness)+(type==="strong"?1:0);
+  updateThicknessBadge();
   pane.moveAmp=elapsed>25&&Math.random()<.55?rand(.5,1.0):0;
   pane.moveSpeed=rand(.9,1.5);pane.phase=rand(0,6.28);
   pane.intro=0;pane.shake=0;
   if(typeof anime!=="undefined"){
     anime.remove(pane);
-    anime({targets:pane,intro:1,duration:430,easing:"easeOutCubic"});
+    anime({targets:pane,intro:1,duration:210,easing:"easeOutCubic"});
   }
 
   paneGroup=new THREE.Group();
@@ -1015,7 +1040,7 @@ function spawnPane(){
   const frameMat=new THREE.MeshStandardMaterial({
     color:t.frame,map:type==="normal"?woodTex:metalTex,
     roughness:type==="gold"?.28:.5,metalness:type==="normal"?.04:.8,envMapIntensity:1.15});
-  const ft=.14,fd=.16;
+  const ft=.14,fd=Math.max(.16,pane.depth+.075);
   const mkBar=(w,h,x,y)=>{
     const b=new THREE.Mesh(new THREE.BoxGeometry(w,h,fd),frameMat);
     b.position.set(x,y,0);b.castShadow=true;b.receiveShadow=true;paneGroup.add(b);
@@ -1035,8 +1060,8 @@ function spawnPane(){
   /* rubber gasket sealing the glass into the frame */
   const gasketMat=new THREE.MeshStandardMaterial({color:0x15181f,roughness:.92});
   const mkGasket=(w,h,x,y)=>{
-    const b=new THREE.Mesh(new THREE.BoxGeometry(w,h,.075),gasketMat);
-    b.position.set(x,y,.028);paneGroup.add(b);
+    const b=new THREE.Mesh(new THREE.BoxGeometry(w,h,Math.max(.075,pane.depth*.72)),gasketMat);
+    b.position.set(x,y,pane.depth*.18);paneGroup.add(b);
   };
   mkGasket(pane.w+.05,.055,0,pane.h/2+.012);
   mkGasket(pane.w+.05,.055,0,-pane.h/2-.012);
@@ -1057,24 +1082,25 @@ function spawnPane(){
     slot.rotation.z=rand(0,3.14);paneGroup.add(slot);
   });
 
-  glassMesh=new THREE.Mesh(new THREE.BoxGeometry(pane.w,pane.h,.055),glassMaterial(t.tint));
+  glassMesh=new THREE.Mesh(new THREE.BoxGeometry(pane.w,pane.h,pane.depth),glassMaterial(t.tint,pane.thickness));
   glassMesh.name="glassPane";
   /* no castShadow: real glass would not throw a solid shadow; contact shadow fakes the rest */
   paneGroup.add(glassMesh);
   /* green-tinted polished edge of the thick glass sheet */
   const edgeMat=new THREE.MeshPhysicalMaterial({
-    color:new THREE.Color(t.tint).lerp(new THREE.Color(0x63c9a8),.6),
-    roughness:.12,metalness:0,transparent:true,opacity:.62,
+    color:new THREE.Color(t.tint).lerp(new THREE.Color(0x63c9a8),clamp(.35+pane.thickness*.035,.35,.8)),
+    roughness:.12,metalness:0,transparent:true,opacity:clamp(.42+pane.thickness*.025,.45,.72),
     clearcoat:1,envMapIntensity:2.2});
   const mkEdge=(w,h,x,y)=>{
-    const e=new THREE.Mesh(new THREE.BoxGeometry(w,h,.058),edgeMat);
+    const e=new THREE.Mesh(new THREE.BoxGeometry(w,h,pane.depth+.004),edgeMat);
     e.name="glassEdge";
     e.position.set(x,y,0);paneGroup.add(e);
   };
-  mkEdge(pane.w,.035,0,pane.h/2-.017);
-  mkEdge(pane.w,.035,0,-pane.h/2+.017);
-  mkEdge(.035,pane.h,-pane.w/2+.017,0);
-  mkEdge(.035,pane.h,pane.w/2-.017,0);
+  const ew=.018+pane.thickness*.0045; /* polished edge band grows with thickness */
+  mkEdge(pane.w,ew,0,pane.h/2-ew/2);
+  mkEdge(pane.w,ew,0,-pane.h/2+ew/2);
+  mkEdge(ew,pane.h,-pane.w/2+ew/2,0);
+  mkEdge(ew,pane.h,pane.w/2-ew/2,0);
 
   /* fresnel sheen overlay (light streaks) */
   const sheen=new THREE.Mesh(new THREE.PlaneGeometry(pane.w,pane.h),new THREE.ShaderMaterial({
@@ -1095,7 +1121,7 @@ function spawnPane(){
       "col+=vec3(.05,.02,-.04)*band(p,.63,.06);"+ /* faint chromatic fringe */
       "gl_FragColor=vec4(col,a*.6);}"
   }));
-  sheen.position.z=.045;
+  sheen.position.z=pane.depth/2+.018;
   sheen.name="sheen";
   paneGroup.add(sheen);
 
@@ -1107,12 +1133,17 @@ function spawnPane(){
   crackMesh=new THREE.Mesh(new THREE.PlaneGeometry(pane.w,pane.h),
     new THREE.MeshBasicMaterial({map:crackTex,transparent:true,depthWrite:false,opacity:.95}));
   crackMesh.name="crackOverlay";
-  crackMesh.position.z=.06;
+  crackMesh.position.z=pane.depth/2+.032;
   paneGroup.add(crackMesh);
 
-  paneGroup.scale.setScalar(.6);
+  paneGroup.scale.setScalar(.82);
   scene.add(paneGroup);
-  if(playing&&type!=="normal")showMsg(type==="gold"?"✨ 金縁ガラス！":type==="strong"?"🛡 強化ガラス！":"🌈 色ガラス！");
+  awaitingPane=false;
+  if(playing&&pendingThrow){const pt=pendingThrow;pendingThrow=null;executeThrow(pt)}
+  if(playing){
+    if(pane.thickness>=10)showMsg("🧱 "+pane.thickness+"mm！分厚い！");
+    else if(type!=="normal")showMsg(type==="gold"?"✨ 金縁ガラス！":type==="strong"?"🛡 強化ガラス！":"🌈 色ガラス！");
+  }
 }
 function disposeGroup(gr){
   gr.traverse(o=>{
@@ -1225,9 +1256,10 @@ function shatter(ix,iy){
     poly.forEach((p,i)=>i===0?shape.moveTo(p[0]-cx,p[1]-cy):shape.lineTo(p[0]-cx,p[1]-cy));
     shape.closePath();
     /* real thickness with a tiny bevel so edges catch the light */
+    const shardDepth=.010+pane.thickness*.006; /* 1mm slivers vs chunky 12mm shards */
     const geo=new THREE.ExtrudeGeometry(shape,{
-      depth:.03,bevelEnabled:true,bevelThickness:.005,bevelSize:.005,bevelSegments:1,steps:1});
-    geo.translate(0,0,-.015);
+      depth:shardDepth,bevelEnabled:true,bevelThickness:.004,bevelSize:.004,bevelSegments:1,steps:1});
+    geo.translate(0,0,-shardDepth/2);
     const mat=makeShardMaterial(tint);
     const mesh=new THREE.Mesh(geo,mat);
     mesh.position.set(pane.x+cx,pane.y+cy,rand(-.015,.015));
@@ -1245,15 +1277,16 @@ function shatter(ix,iy){
     const dx=cx-ix,dy=cy-iy,dist=Math.hypot(dx,dy)+.001;
     /* small shards fly faster; most momentum goes through the pane, away from camera */
     const sizeK=clamp(.34/(radius+.12),.55,1.65);
-    const power=clamp(2.7-dist*1.15,.45,2.9)*sizeK;
+    const massK=clamp(1.12-pane.thickness*.035,.68,1.08); /* thick shards are heavier and fly slower */
+    const power=clamp(2.7-dist*1.15,.45,2.9)*sizeK*massK;
     shards.push({
       mesh,edgeMat,age:0,settled:false,bounces:0,radius,
-      restY:FLOOR_Y+.028+radius*.10,
+      restY:FLOOR_Y+.02+shardDepth*.45+radius*.10,
       vel:new THREE.Vector3(
         dx/dist*power*rand(.65,1.25),
         dy/dist*power*.72+rand(.35,1.7)*sizeK,
-        rand(-4.4,-1.7)+(Math.random()<.14?rand(2.2,3.8):0)),
-      angVel:new THREE.Vector3(rand(-8,8),rand(-8,8),rand(-8,8))
+        (rand(-4.4,-1.7)+(Math.random()<.14?rand(2.2,3.8):0))*massK),
+      angVel:new THREE.Vector3(rand(-8,8)*massK,rand(-8,8)*massK,rand(-8,8)*massK)
     });
   });
   /* impact flash + expanding shock ring */
@@ -1373,11 +1406,14 @@ for(let i=0;i<7;i++){
 }
 let trailTimer=0;
 let ballAnim=null;
+let pendingThrow=null;   /* one tap remembered while the ball is flying / next pane is coming */
+let awaitingPane=false;  /* true between shattering and the next pane spawning */
 function throwBall(target,hit){
   Sound.throwBall();
-  ball.visible=true;
+  ball.visible=true;ball.scale.set(1,1,1);
+  ballTrail.forEach(g=>{g.visible=false;g.material.opacity=0});
   ballAnim={
-    t:0,dur:.27,hit,target:target.clone(),
+    t:0,dur:.15,hit,target:target.clone(),
     from:new THREE.Vector3(target.x*.25,-2.1,4.6),
     falling:false,vel:new THREE.Vector3()
   };
@@ -1432,7 +1468,9 @@ function impact(point){
     drawCracks(u,v);
     Sound.crack(false);
     showMsg("ヒビが入った！あと"+pane.hp+"回");
-    score+=30;floatScore(innerWidth/2,innerHeight*.42,"+30");
+    const crackPts=10+pane.thickness*5;
+    score+=crackPts;floatScore(innerWidth/2,innerHeight*.42,"+"+crackPts);
+    updateThicknessBadge();
     if(navigator.vibrate)navigator.vibrate(40);
     updateHud();return;
   }
@@ -1455,33 +1493,57 @@ function impact(point){
   floatScore(innerWidth/2+lx*90,innerHeight*.4-ly*70,"+"+gained.toLocaleString(),pane.type==="gold"?"#ffd94d":null);
   if(centerBonus)showMsg("🎯 ど真ん中！");
   else if(pane.type==="gold"){showMsg("✨ 金縁ガラス！ +2秒");timeLeft+=2}
+  else if(pane.thickness>=12)showMsg("🧱 12mm制覇！");
   else if(combo>=5)showMsg("🔥 "+combo+"コンボ！");
   else showMsg("パリーン！💥");
   updateHud();
-  setTimeout(()=>{if(playing)spawnPane()},420);
+  awaitingPane=true;setTimeout(()=>{if(playing)spawnPane()},130);
 }
 
-renderer.domElement.addEventListener("pointerdown",e=>{
-  Sound.unlock();
-  if(!playing||cooldown>0||ballAnim)return;
-  const ndc=new THREE.Vector2((e.clientX/innerWidth)*2-1,-(e.clientY/innerHeight)*2+1);
-  const ray=new THREE.Raycaster();
-  ray.setFromCamera(ndc,camera);
-  const t=-ray.ray.origin.z/ray.ray.direction.z;
-  const point=ray.ray.origin.clone().addScaledVector(ray.ray.direction,t);
-  cooldown=.34;
+function executeThrow(point){
   const lx=point.x-pane.x,ly=point.y-pane.y;
   const hit=Math.abs(lx)<=pane.w/2&&Math.abs(ly)<=pane.h/2;
   throwBall(point,hit);
-});
+}
+function queueThrow(point){
+  if(!playing)return;
+  /* While the ball is still flying to the pane, or the next pane has not
+     spawned yet, remember the tap instead of dropping it. Once the ball
+     has hit (falling phase) a new tap throws again immediately. */
+  if((ballAnim&&!ballAnim.falling)||awaitingPane){pendingThrow=point.clone();return}
+  executeThrow(point);
+}
+function onTap(clientX,clientY){
+  Sound.unlock();
+  if(!playing)return;
+  const ndc=new THREE.Vector2((clientX/innerWidth)*2-1,-(clientY/innerHeight)*2+1);
+  const ray=new THREE.Raycaster();
+  ray.setFromCamera(ndc,camera);
+  const t=-ray.ray.origin.z/ray.ray.direction.z;
+  if(!isFinite(t))return;
+  queueThrow(ray.ray.origin.clone().addScaledVector(ray.ray.direction,t));
+}
+/* Listen on the whole document (not just the canvas) so taps on the HUD,
+   badges or letterboxed edges are never swallowed. Buttons/overlays keep
+   their own taps. */
+document.addEventListener("pointerdown",e=>{
+  if(e.target&&e.target.closest&&e.target.closest("button,input,a,.overlay"))return;
+  onTap(e.clientX,e.clientY);
+},{passive:true});
+if(!window.PointerEvent){ /* very old browsers: touch fallback */
+  document.addEventListener("touchstart",e=>{
+    if(e.target&&e.target.closest&&e.target.closest("button,input,a,.overlay"))return;
+    const t=e.changedTouches[0];if(t)onTap(t.clientX,t.clientY);
+  },{passive:true});
+}
 
 /* ---------- flow ---------- */
 function startGame(){
   Sound.unlock();
-  score=0;broken=0;combo=0;maxCombo=0;comboTimer=0;timeLeft=60;cooldown=0;registered=false;
+  score=0;broken=0;combo=0;maxCombo=0;comboTimer=0;timeLeft=60;cooldown=0;registered=false;pendingThrow=null;awaitingPane=false;
   shards.forEach(s=>{scene.remove(s.mesh);if(s.mesh.geometry)s.mesh.geometry.dispose()});
   shards.length=0;
-  $("titleScr").hidden=true;$("resultScr").hidden=true;$("hud").hidden=false;
+  $("titleScr").hidden=true;$("resultScr").hidden=true;$("hud").hidden=false;$("thickness").hidden=false;
   $("registerBox").style.display="";$("registerMsg").textContent="";
   playing=true;
   spawnPane();
@@ -1489,8 +1551,8 @@ function startGame(){
   showMsg("割れ！💥");
 }
 function endGame(){
-  playing=false;
-  $("hud").hidden=true;$("combo").classList.remove("show");
+  playing=false;pendingThrow=null;awaitingPane=false;
+  $("hud").hidden=true;$("thickness").hidden=true;$("combo").classList.remove("show");
   if(score>best){best=score;localStorage.setItem("glass_best",String(best))}
   $("finalScore").textContent=score.toLocaleString()+"点";
   $("finalDetail").textContent="割ったガラス "+broken+"枚 ／ 最大 "+maxCombo+"コンボ"+(score>=best&&score>0?" ／ 🎉 自己ベスト！":"");
@@ -1605,16 +1667,16 @@ function animate(now){
   }
   /* pane motion */
   if(paneGroup){
-    if(typeof anime==="undefined")pane.intro=Math.min(1,pane.intro+dt*2.6);
+    if(typeof anime==="undefined")pane.intro=Math.min(1,pane.intro+dt*5.2);
     const ease=1-Math.pow(1-pane.intro,3);
-    paneGroup.scale.setScalar(.6+.4*ease);
+    paneGroup.scale.setScalar(.82+.18*ease);
     if(pane.moveAmp>0&&playing)
       pane.x=pane.baseX+Math.sin(elapsed*pane.moveSpeed+pane.phase)*pane.moveAmp;
     pane.shake=Math.max(0,pane.shake-dt*3.2);
     const sh=pane.shake*.045;
     paneGroup.position.set(
       pane.x+rand(-sh,sh),
-      pane.y+(1-ease)*.9+rand(-sh,sh),
+      pane.y+(1-ease)*.35+rand(-sh,sh),
       0);
     paneGroup.rotation.y=playing?Math.sin(elapsed*.6)*.045:Math.sin(elapsed*.5)*.22;
     const sheen=paneGroup.getObjectByName("sheen");
@@ -1627,7 +1689,7 @@ function animate(now){
       b.t+=dt/b.dur;
       const k=Math.min(1,b.t);
       ball.position.lerpVectors(b.from,b.target,k);
-      ball.position.y+=Math.sin(k*Math.PI)*.55; /* arc under gravity feel */
+      ball.position.y+=Math.sin(k*Math.PI)*.34; /* flatter, faster arc */
       ball.rotation.x-=dt*18;
       trailTimer-=dt;
       if(trailTimer<=0){
@@ -1644,6 +1706,9 @@ function animate(now){
         ball.scale.set(1.14,1.14,.78); /* brief squash on impact */
         impact(b.target);
         b.falling=true;
+        if(playing&&pendingThrow&&!awaitingPane){
+          const pt=pendingThrow;pendingThrow=null;executeThrow(pt);
+        }
         b.vel.set(rand(-.6,.6),rand(.4,1.2),b.hit?rand(-2.2,-1.2):rand(-.5,.5));
       }
     }else{
