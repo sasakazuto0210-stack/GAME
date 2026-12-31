@@ -85,8 +85,8 @@ h1{
   content:"";position:absolute;left:50%;top:44%;width:330px;height:330px;
   transform:translate(-50%,-50%) scale(.4);border-radius:50%;
   background:
-    radial-gradient(circle,rgba(255,255,255,.95) 0 26%,rgba(255,236,170,.55) 42%,transparent 68%),
-    repeating-conic-gradient(from 0deg,rgba(255,193,7,.5) 0 9deg,transparent 9deg 20deg);
+    radial-gradient(circle,rgba(255,255,255,.16) 0 18%,rgba(255,236,170,.16) 38%,transparent 62%),
+    repeating-conic-gradient(from 0deg,rgba(255,193,7,.16) 0 9deg,transparent 9deg 20deg);
   -webkit-mask-image:radial-gradient(circle,#000 0 58%,transparent 72%);
           mask-image:radial-gradient(circle,#000 0 58%,transparent 72%);
 }
@@ -286,7 +286,7 @@ footer .note{margin-top:8px;font-size:12.5px;color:var(--ink-faint);line-height:
 <div class="wrap">
 <header>
   <h1>まっくすの<br>ゲーム置き場</h1>
-  <div class="claw-stage" id="clawStage" role="img" aria-label="クレーンゲーム機の3Dモデル。クリックするとぬいぐるみが落ちてきます"><div class="claw-get" id="clawGet" aria-hidden="true"><span class="claw-spark">✨</span><span class="claw-spark">⭐</span><span class="claw-spark">✨</span><span class="claw-spark">🎉</span><span class="claw-spark">✨</span><span class="claw-spark">⭐</span><span class="claw-get-text">GET!</span><span class="claw-get-sub">ぬいぐるみゲット！</span></div></div>
+  <div class="claw-stage" id="clawStage" role="img" aria-label="クレーンゲーム機の3Dモデル。クリックするとぬいぐるみが落ちてきます"><div class="claw-get" id="clawGet" aria-hidden="true"><span class="claw-spark">✨</span><span class="claw-spark">⭐</span><span class="claw-spark">✨</span><span class="claw-spark">🎉</span><span class="claw-spark">✨</span><span class="claw-spark">⭐</span><span class="claw-get-text">GET!</span><span class="claw-get-sub" id="clawGetSub">くまゲット！</span></div></div>
   <p class="claw-hint" id="clawHint">クレーンをクリックすると、ぬいぐるみが落ちてくるよ🧸</p>
   <div class="claw-colors" role="group" aria-label="クレーンゲーム機の筐体の色">
     <span class="claw-colors-label">筐体の色</span>
@@ -610,6 +610,7 @@ footer .note{margin-top:8px;font-size:12.5px;color:var(--ink-faint);line-height:
       });
       buckets[best].push(idx[t],idx[t+1],idx[t+2]);
     }
+    const plushNames=['ぱんだ','ひよこ','ぺんぎん','くま','ねこ','うさぎ'];
     buckets.forEach(function(bucket,i){
       const g=geo.clone();
       g.setIndex(bucket);
@@ -621,6 +622,7 @@ footer .note{margin-top:8px;font-size:12.5px;color:var(--ink-faint);line-height:
       group.add(mesh);
       group.position.set(home.x,home.y,home.z);
       group.userData.home=home;
+      group.userData.name=plushNames[i];
       plushies.push(group);
     });
     geo.dispose();
@@ -721,6 +723,7 @@ footer .note{margin-top:8px;font-size:12.5px;color:var(--ink-faint);line-height:
   let drop=null,dropCount=0;
   const hint=document.getElementById('clawHint');
   const getEl=document.getElementById('clawGet');
+  const getSub=document.getElementById('clawGetSub');
   function plushSound(kind){
     try{
       const AC=window.AudioContext||window.webkitAudioContext;
@@ -837,10 +840,11 @@ footer .note{margin-top:8px;font-size:12.5px;color:var(--ink-faint);line-height:
       plush.scale.set(sc,sc,sc);
       if(u>0.55&&!drop.showedGet){
         drop.showedGet=true;
+        if(getSub)getSub.textContent=(plush.userData.name||'ぬいぐるみ')+'ゲット！';
         if(getEl)getEl.classList.add('show');
         plushSound('get');
         if(navigator.vibrate)navigator.vibrate([40,40,80]);
-        if(hint)hint.textContent='GET! 🎉';
+        if(hint)hint.textContent=(plush.userData.name||'ぬいぐるみ')+'ゲット！ 🎉';
       }
     }else if(e<5.15){     // アップのまま、GET!でお祝い（ゆらゆら回って見せる）
       const u=(e-3.65)/1.5;
