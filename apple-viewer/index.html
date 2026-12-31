@@ -26,7 +26,7 @@ button:active{transform:scale(.96)}
 </head>
 <body>
 <canvas id="view"></canvas>
-<header><h1>🍎 りんごと人物3Dビューア</h1><p>ドラッグで360度回転 ／ ピンチ・ホイールで拡大縮小</p></header>
+<header><h1>🍎 りんごと人物3Dビューア</h1><p>ドラッグで回転 ／ 2本指で移動・拡大縮小</p></header>
 <div id="bar">
  <div class="row" id="vars">
   <button data-v="gala" class="on">ガラ</button>
@@ -34,12 +34,17 @@ button:active{transform:scale(.96)}
   <button data-v="cameo">カメオ</button>
   <button data-v="jona">ジョナゴールド</button>
  </div>
+ <div class="row" id="focus">
+  <button data-f="apple" class="on">🍎 りんごを中心</button>
+  <button data-f="person">🧍 人物を中心</button>
+  <button data-f="all">🖼 全体</button>
+ </div>
  <div class="row">
   <button id="spin" class="on">🔄 自動回転 ON</button>
   <button id="reset">視点リセット</button>
  </div>
 </div>
-<div id="ver">Ver.2026.12.31-2</div>
+<div id="ver">Ver.2026.12.31-3</div>
 <script>
 /**
  * @license
@@ -114,15 +119,44 @@ function show(variety){
 }
 document.getElementById('vars').addEventListener('click',e=>{const b=e.target.closest('button');if(b)show(b.dataset.v);});
 show('gala');
-let theta=0.5,phi=1.15,radius=4.15,autoSpin=true,lastTouch=0;
-const target=new THREE.Vector3(0,0.68,0);
-function fitRadius(){return camera.aspect<1?Math.min(10,Math.max(4.15,1.48/(Math.tan(THREE.MathUtils.degToRad(camera.fov/2))*camera.aspect))):4.15;}
-function resetView(){theta=0.5;phi=1.15;radius=fitRadius();}
+let theta=0.5,phi=1.15,radius=3.55,autoSpin=true,lastTouch=0,focusMode='apple';
+// りんご（丸ごと＋半分）の中心を初期の注視点にして、画面端に寄らないようにする
+const target=new THREE.Vector3(-0.37,0.62,0);
+const desiredTarget=target.clone();
+function fitFor(halfWidth,base){
+ const fit=halfWidth/(Math.tan(THREE.MathUtils.degToRad(camera.fov/2))*Math.max(0.2,camera.aspect));
+ return Math.min(11,Math.max(base,fit));
+}
+function focusView(mode,instant){
+ focusMode=mode;
+ document.querySelectorAll('#focus button').forEach(b=>b.classList.toggle('on',b.dataset.f===mode));
+ if(mode==='person'){desiredTarget.set(1.07,0.78,0);radius=fitFor(0.48,2.7);}
+ else if(mode==='all'){desiredTarget.set(0,0.68,0);radius=fitFor(1.48,4.15);}
+ else{desiredTarget.set(-0.37,0.62,0);radius=fitFor(1.12,3.55);}
+ if(instant)target.copy(desiredTarget);
+}
+document.getElementById('focus').addEventListener('click',e=>{
+ const b=e.target.closest('button');if(b){lastTouch=performance.now();focusView(b.dataset.f);}});
+function resetView(){theta=0.5;phi=1.15;focusView(focusMode==='free'?'apple':focusMode);}
 document.getElementById('reset').addEventListener('click',resetView);
+function panBy(dx,dy){
+ // 画面のドラッグ量を、その距離でのワールド単位に換算して注視点を動かす
+ const wpp=2*radius*Math.tan(THREE.MathUtils.degToRad(camera.fov/2))/Math.max(1,innerHeight);
+ const right=new THREE.Vector3().setFromMatrixColumn(camera.matrix,0);
+ const up=new THREE.Vector3().setFromMatrixColumn(camera.matrix,1);
+ desiredTarget.addScaledVector(right,-dx*wpp).addScaledVector(up,dy*wpp);
+ desiredTarget.x=Math.max(-1.7,Math.min(1.9,desiredTarget.x));
+ desiredTarget.y=Math.max(0.05,Math.min(1.7,desiredTarget.y));
+ desiredTarget.z=Math.max(-1.2,Math.min(1.2,desiredTarget.z));
+ target.copy(desiredTarget);
+ if(focusMode!=='free'){focusMode='free';
+  document.querySelectorAll('#focus button').forEach(b=>b.classList.remove('on'));}
+}
 const spinBtn=document.getElementById('spin');
 spinBtn.addEventListener('click',()=>{autoSpin=!autoSpin;spinBtn.classList.toggle('on',autoSpin);
  spinBtn.textContent=autoSpin?'🔄 自動回転 ON':'🔄 自動回転 OFF';});
-const pointers=new Map();let pinchDist=0;
+const pointers=new Map();let pinchDist=0,pinchMid=null;
+canvas.addEventListener('contextmenu',e=>e.preventDefault());
 canvas.addEventListener('pointerdown',e=>{canvas.setPointerCapture(e.pointerId);
  pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});lastTouch=performance.now();});
 canvas.addEventListener('pointermove',e=>{
@@ -130,28 +164,39 @@ canvas.addEventListener('pointermove',e=>{
  const prev=pointers.get(e.pointerId);pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
  lastTouch=performance.now();
  if(pointers.size===1){
-  theta-=(e.clientX-prev.x)*0.008;
-  phi-=(e.clientY-prev.y)*0.008;
-  phi=Math.max(0.12,Math.min(Math.PI-0.12,phi));
+  const dx=e.clientX-prev.x,dy=e.clientY-prev.y;
+  if(e.shiftKey||(e.buttons&6)){panBy(dx,dy);} // Shift／右・中ドラッグは移動
+  else{
+   theta-=dx*0.008;
+   phi-=dy*0.008;
+   phi=Math.max(0.12,Math.min(Math.PI-0.12,phi));
+  }
  }else if(pointers.size===2){
   const pts=[...pointers.values()];
   const d=Math.hypot(pts[0].x-pts[1].x,pts[0].y-pts[1].y);
-  if(pinchDist>0)radius=Math.max(1.6,Math.min(11,radius*pinchDist/d));
-  pinchDist=d;
+  const mid={x:(pts[0].x+pts[1].x)/2,y:(pts[0].y+pts[1].y)/2};
+  if(pinchDist>0&&d>0)radius=Math.max(1.2,Math.min(11,radius*pinchDist/d));
+  if(pinchMid)panBy(mid.x-pinchMid.x,mid.y-pinchMid.y); // 2本指ドラッグで移動
+  pinchDist=d;pinchMid=mid;
  }});
-function endPointer(e){pointers.delete(e.pointerId);pinchDist=0;lastTouch=performance.now();}
+function endPointer(e){pointers.delete(e.pointerId);pinchDist=0;pinchMid=null;lastTouch=performance.now();}
 canvas.addEventListener('pointerup',endPointer);canvas.addEventListener('pointercancel',endPointer);
 canvas.addEventListener('wheel',e=>{e.preventDefault();lastTouch=performance.now();
- radius=Math.max(1.6,Math.min(11,radius*(e.deltaY>0?1.09:0.92)));},{passive:false});
+ radius=Math.max(1.2,Math.min(11,radius*(e.deltaY>0?1.09:0.92)));},{passive:false});
 canvas.addEventListener('dblclick',resetView);
+let lastAspect=0;
 function resize(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h,false);
- camera.aspect=w/h;camera.updateProjectionMatrix();radius=Math.max(radius,fitRadius());}
-addEventListener('resize',resize);resize();
+ camera.aspect=w/h;camera.updateProjectionMatrix();
+ // 向きが大きく変わった時だけ、今の中心が収まる距離に合わせ直す
+ if(lastAspect&&Math.abs(Math.log(camera.aspect/lastAspect))>0.35&&focusMode!=='free')focusView(focusMode,true);
+ lastAspect=camera.aspect;}
+addEventListener('resize',resize);resize();focusView('apple',true);
 let prevT=performance.now();
 function tick(now){
  requestAnimationFrame(tick);
  const dt=Math.min(0.05,(now-prevT)/1000);prevT=now;
  if(autoSpin&&pointers.size===0&&now-lastTouch>2500)theta+=dt*0.45;
+ target.lerp(desiredTarget,1-Math.exp(-dt*7)); // 中心の切り替えを滑らかに
  camera.position.set(
   target.x+radius*Math.sin(phi)*Math.sin(theta),
   target.y+radius*Math.cos(phi),
