@@ -1201,7 +1201,7 @@ async function loadRank(el){
   try{
     const headers={headers:{apikey:KEY,Authorization:"Bearer "+KEY}};
     // 64石は殿堂入りの別枠（ズル回数で順位付け: 0回=全員1位、1回=全員2位、2回=全員3位、3回=全員4位。同回数は先着順に並ぶ）、通常ランキングは64石未満
-    // どちらの枠も同じ人はベスト記録1つだけ表示する（重複を除いてから上位20件を取るため多めに取得）。殿堂入りした人は通常ランキングに出さない
+    // どちらの枠も同じ人はベスト記録1つだけ表示する（重複を除いてから上位50件を取るため多めに取得）。殿堂入りした人は通常ランキングに出さない
     // 同一人物の判定はブラウザ保存のランダムID（名前変更でも同じ人）。表示名は最新の登録名にする
     const [hallRes,rankRes]=await Promise.all([
       fetch(SB+"/rest/v1/scores?game=eq.othello&score=eq.64&select=name,score,clears,created_at&order=created_at.asc&limit=1000",headers),
@@ -1244,7 +1244,7 @@ async function loadRank(el){
       return String(a.created_at||"").localeCompare(String(b.created_at||""));
     });
     hall=dedupeByUser(hall);
-    data=dedupeByUser(data.filter(d=>!hallUserKeys.has(rankKey(d)))).slice(0,20);
+    data=dedupeByUser(data.filter(d=>!hallUserKeys.has(rankKey(d)))).slice(0,50);
     let html="";
     html+='<div class="rankHead hall">👑 64石 殿堂入り</div>';
     html+='<p class="rankNote">完全制覇した人の別枠。順位はズル回数で決まります。同じ人はベスト記録1つだけ表示（名前を変えても同じブラウザなら同じ人として、最新の名前で表示）。</p>';
