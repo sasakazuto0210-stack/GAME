@@ -3,10 +3,10 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no">
-<title>ガラスを割るゲーム | まっくすのゲーム置き場</title>
-<meta name="description" content="リアルなガラスを鉄球でパリーン！光の反射・屈折と、物理計算で飛び散る破片。60秒スコアアタック、ランキング付き、無料・登録不要。">
-<meta property="og:title" content="ガラスを割るゲーム">
-<meta property="og:description" content="リアルなガラスを鉄球でパリーン！破片が物理計算で飛び散る60秒スコアアタック。">
+<title>ガラス割り犯 〜ガラス屋の売上アップ作戦〜 | まっくすのゲーム置き場</title>
+<meta name="description" content="夜の街で窓ガラスを割って回る「ガラス割り犯」の正体はガラス屋さん！警察に追われながら修理売上を稼ぐ60秒ゲーム。ランキング付き、無料・登録不要。">
+<meta property="og:title" content="ガラス割り犯 〜ガラス屋の売上アップ作戦〜">
+<meta property="og:description" content="割れば修理の仕事が増える！警察に追われながら売上を稼ぐ、ガラス屋さんの夜の副業60秒。">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://macsgame.vercel.app/glass/">
 <meta property="og:image" content="https://macsgame.vercel.app/api/ogp-glass">
@@ -68,25 +68,27 @@ input.name::placeholder{color:#8fb4d8}
 .toggles button{background:rgba(255,255,255,.1);border:1px solid rgba(160,210,255,.4);color:#dceeff;border-radius:999px;padding:7px 14px;font-size:12px;font-weight:700;cursor:pointer;font-family:inherit}
 .home-link{display:inline-block;margin-top:12px;color:#9fc6ee;font-size:13px;text-decoration:none}
 .note{font-size:11.5px;color:#7fa3c8;line-height:1.7;margin-top:10px}
+#police{position:fixed;inset:0;z-index:4;pointer-events:none;opacity:0;background:linear-gradient(90deg,rgba(255,30,60,.6),transparent 30%,transparent 70%,rgba(30,90,255,.6))}
 </style>
 </head>
 <body>
 <div id="scene"></div>
 <div class="hud" id="hud" hidden>
-  <div class="panel"><div class="who">スコア</div><div class="num" id="scoreNum">0</div></div>
+  <div class="panel"><div class="who">売上（円）</div><div class="num" id="scoreNum">0</div></div>
   <div class="panel" id="timePanel"><div class="who">のこり</div><div class="num" id="timeNum">60</div></div>
-  <div class="panel"><div class="who">割った枚数</div><div class="num" id="brokenNum">0</div></div>
+  <div class="panel"><div class="who">修理依頼</div><div class="num" id="brokenNum">0</div></div>
 </div>
 <div id="thickness" hidden></div>
+<div id="police"></div>
 <div id="combo"></div>
 <div id="msg"></div>
 
 <div class="overlay" id="titleScr">
   <div class="card">
-    <div class="icon">🪟💥</div>
-    <h1>ガラスを割るゲーム</h1>
-    <p class="sub">リアルなガラスを鉄球でパリーン！<br>60秒で何枚割れる？</p>
-    <button class="btn primary" id="startBtn">▶ スタート！（無料・登録不要）</button>
+    <div class="icon">🌃🪟💥🚓</div>
+    <h1>ガラス割り犯</h1>
+    <p class="sub">夜の街で窓ガラスを割って回る犯人…<br>その正体は<b>ガラス屋さん</b>！<br>割れば修理の仕事が増えて売上アップ！<br>警察に捕まるまでの60秒、稼ぎまくれ！</p>
+    <button class="btn primary" id="startBtn">▶ 夜の街へ出発！（無料・登録不要）</button>
     <div class="row">
       <button class="btn ghost small" id="howBtn">📖 遊び方</button>
       <button class="btn ghost small" id="rankBtn">🏆 ランキング</button>
@@ -105,15 +107,18 @@ input.name::placeholder{color:#8fb4d8}
   <div class="card">
     <h2>📖 遊び方</h2>
     <div class="howto">
-      🪟 ガラスを<b>タップ</b>すると、そこへ鉄球が飛んでパリーン！<br>
-      ⏱ 制限時間は<b>60秒</b>。割るほど次のガラスが出てきます。<br>
-      🔥 続けて割ると<b>コンボ</b>でスコア倍率アップ（最大3倍）。はずすとコンボ終了！<br>
-      🎯 ガラスの<b>ど真ん中</b>に当てるとボーナス+50点。<br>
+      🌃 あなたは夜の街の「ガラス割り犯」。でも正体は<b>ガラス屋さん</b>。窓を割れば明日は修理の仕事が増えて<b>売上アップ</b>！<br>
+      🪟 窓ガラスを<b>タップ</b>すると、そこへ鉄球が飛んでパリーン！<br>
+      🚓 警察が追ってくるまでの<b>60秒</b>が勝負。時間が進むほどパトランプが近づいてきます。<br>
+      🪟 窓は<b>小さめで、端や上下に現れて動きます</b>。真ん中を連打しても当たりません。狙って当てよう！<br>
+      🔥 続けて割ると<b>コンボ</b>で売上倍率アップ（最大3倍）。はずすとコンボ終了！<br>
+      🎯 ガラスの<b>ど真ん中</b>に当てるとボーナス+3,000円。<br>
+      💴 売上は本物のガラス屋価格に合わせた計算：<b>基本料金16,000円（出張・施工・処分込み）＋ 面積（㎡）× 厚み単価</b>。単価は1mmで4,000円/㎡、3mmで7,000円/㎡、5mmで10,000円/㎡、12mmで28,000円/㎡。大きい・厚い窓ほど高売上！<br>
       📏 ガラスの厚さは<b>1・2・3・4・5・6・8・10・12mm</b>の9種類。画面上の表示で確認できます。<br>
-      💪 厚いほど割れにくく高得点：<b>1〜3mmは1回、4〜6mmは2回、8・10mmは3回、12mmは4回</b>当てると割れます。ヒビが入ったらもう一発！<br>
+      💪 厚いほど割れにくく高売上：<b>1〜3mmは1回、4〜6mmは2回、8・10mmは3回、12mmは4回</b>当てると割れます。ヒビが入ったらもう一発！<br>
       🛡 <b>強化ガラス</b>（銀の枠）は厚さの回数に<b>さらに+1回</b>必要です。<br>
-      🌈 <b>色ガラス</b>は基本200点、✨<b>金縁ガラス</b>は基本500点＋時間+2秒。どちらも厚さの分だけ得点が増えます。<br>
-      🏆 ランキングはスコア順。同点は先に登録した人が上位。同じ人はベスト記録1つだけ表示され、名前を変えても同じブラウザなら同じ人として数えます（別のブラウザ・端末は別の人になります。IPアドレスのチェックではありません）。
+      🌈 <b>色ガラス</b>はガラス代1.3倍、🛡<b>強化ガラス</b>は1.8倍、✨<b>金縁ガラス</b>は2.5倍＋逃走時間+2秒。<br>
+      🏆 ランキングは売上（円）順。同点は先に登録した人が上位。同じ人はベスト記録1つだけ表示され、名前を変えても同じブラウザなら同じ人として数えます（別のブラウザ・端末は別の人になります。IPアドレスのチェックではありません）。
     </div>
     <button class="btn" data-close="howScr">とじる</button>
   </div>
@@ -129,9 +134,9 @@ input.name::placeholder{color:#8fb4d8}
 
 <div class="overlay" id="resultScr" hidden>
   <div class="card">
-    <div class="icon">💥</div>
-    <h2>タイムアップ！</h2>
-    <div class="result-score" id="finalScore">0点</div>
+    <div class="icon">🚓💨</div>
+    <h2>逮捕！…の前に逃げ切った！</h2>
+    <div class="result-score" id="finalScore">0円</div>
     <p class="sub" id="finalDetail"></p>
     <div id="registerBox">
       <input class="name" id="nameInput" maxlength="12" placeholder="名前を入れてランキング登録">
@@ -140,7 +145,7 @@ input.name::placeholder{color:#8fb4d8}
     <p class="stats" id="registerMsg"></p>
     <button class="btn" id="shareBtn">𝕏 で結果をシェア</button>
     <div class="row">
-      <button class="btn ghost small" id="retryBtn">🔁 もう一回</button>
+      <button class="btn ghost small" id="retryBtn">🔁 明日の夜も割る</button>
       <button class="btn ghost small" id="resultRankBtn">🏆 ランキング</button>
     </div>
     <button class="btn ghost small" id="toTitleBtn">🏠 タイトルに戻る</button>
@@ -377,6 +382,9 @@ const Sound=(function(){
       zzfx(.16,.2,rand(3000,6200),.001,.01,.12,0,1,-6)},
     miss(){if(!seOn||!ensure())return;
       zzfx(.55,0,220,.01,.10,.24,1,1,-4.5)},
+    siren(){if(!seOn||!ensure())return;
+      [660,880,660,880].forEach((f,i)=>
+        setTimeout(()=>zzfx(.28,0,f,.01,.09,.10,1,1),i*170))}, /* police siren, two-tone */
     fanfare(){if(!seOn||!ensure())return;
       [523.25,659.25,783.99,1046.5].forEach((f,i)=>
         setTimeout(()=>zzfx(.65,0,f,.01,.14,.30,1,1),i*110))}
@@ -404,7 +412,7 @@ renderer.toneMappingExposure=1.06;
 container.appendChild(renderer.domElement);
 
 const scene=new THREE.Scene();
-scene.fog=new THREE.Fog(0x574a6e,13,54); /* atmospheric haze: distant rows melt into the sunset */
+scene.fog=new THREE.Fog(0x33294d,13,54); /* atmospheric haze: distant rows melt into the sunset */
 const camera=new THREE.PerspectiveCamera(52,innerWidth/innerHeight,.1,100);
 camera.position.set(0,.55,7.6);
 camera.lookAt(0,.15,0);
@@ -929,11 +937,19 @@ scene.add(caustic);
 
 /* ---------- glass pane ---------- */
 const TYPES={
-  normal:{hp:1,pts:100,tint:0xdff2ff,frame:0x8a5a33,label:"ガラス"},
-  color:{hp:1,pts:200,tint:0x7fe3ff,frame:0x3a6ea8,label:"色ガラス"},
-  strong:{hp:2,pts:300,tint:0xcfe8d8,frame:0x9aa7b4,label:"強化ガラス"},
-  gold:{hp:1,pts:500,tint:0xffe9a8,frame:0xd9a441,label:"金縁ガラス"}
+  normal:{hp:1,priceMult:1,tint:0xdff2ff,frame:0x8a5a33,label:"ガラス"},
+  color:{hp:1,priceMult:1.3,tint:0x7fe3ff,frame:0x3a6ea8,label:"色ガラス"},
+  strong:{hp:2,priceMult:1.8,tint:0xcfe8d8,frame:0x9aa7b4,label:"強化ガラス"},
+  gold:{hp:1,priceMult:2.5,tint:0xffe9a8,frame:0xd9a441,label:"金縁ガラス"}
 };
+/* Real glass-shop pricing (yen): base call-out/install/disposal fee
+   + pane area (m2) x per-m2 glass price for its thickness.
+   Unit prices follow market ranges (float glass ~3,000-6,000 yen/m2 at
+   2-3mm, 6,000-12,000 at 5-6mm, 12,000-22,000 at 8-10mm,
+   25,000+ at 12mm); a 90x90cm 2mm pane totals ~19,000 yen, in line
+   with real repair quotes of roughly 15,000-25,000 yen. */
+const BASE_FEE=16000;
+const UNIT_PRICE={1:4000,2:5500,3:7000,4:8500,5:10000,6:12000,8:16000,10:21000,12:28000};
 let paneGroup=null,glassMesh=null,crackMesh=null,crackCanvas=null,crackCtx=null;
 const THICKNESSES=[1,2,3,4,5,6,8,10,12]; /* mm */
 function thicknessHp(mm){return mm>=12?4:mm>=8?3:mm>=4?2:1}
@@ -947,10 +963,11 @@ function pickThickness(elapsed){
   return pool[Math.floor(Math.random()*pool.length)];
 }
 const thicknessDepth=mm=>.018+mm*.009; /* scene units, exaggerated so 1mm vs 12mm reads on screen */
-let pane={w:3.4,h:2.6,x:0,y:.35,hp:1,maxHp:1,type:"normal",pts:100,thickness:3,depth:thicknessDepth(3),moveAmp:0,moveSpeed:0,phase:0,baseX:0,intro:0,shake:0};
+let pane={w:1.3,h:1.0,x:.9,y:.35,hp:1,maxHp:1,type:"normal",pts:19000,thickness:3,depth:thicknessDepth(3),moveAmp:0,moveSpeed:0,phase:0,baseX:.9,baseY:.35,moveAmpY:0,moveSpeedY:0,phaseY:0,widthCm:91,heightCm:70,intro:0,shake:0};
+let lastSide=0,sideStreak=0; /* avoid spawning on the same side over and over */
 function updateThicknessBadge(){
   const el=$("thickness");
-  el.innerHTML="📏 厚さ <b>"+pane.thickness+"mm</b> ・ あと"+Math.max(0,pane.hp)+"回 ・ "+pane.pts+"点";
+  el.innerHTML="📏 <b>"+pane.thickness+"mm</b>・"+pane.widthCm+"×"+pane.heightCm+"cm・あと"+Math.max(0,pane.hp)+"回・売上 <b>"+pane.pts.toLocaleString()+"円</b>";
 }
 
 const smudgeTex=(function(){
@@ -1016,19 +1033,38 @@ function spawnPane(){
   else if(elapsed>12&&r<.34)type="strong";
   else if(r<.58)type="color";
   const t=TYPES[type];
-  const shrink=clamp(elapsed/60,0,1)*.55;
-  pane.w=(type==="gold"?2.5:3.5-shrink)*rand(.92,1.05);
-  pane.h=(type==="gold"?2.0:2.65-shrink*.7)*rand(.92,1.05);
-  pane.baseX=rand(-.55,.55);pane.x=pane.baseX;
-  pane.y=rand(.05,.6);
+  const progress=clamp(elapsed/60,0,1);
+  /* Smaller panes, placed toward the edges (never covering the screen
+     centre, so centre-tapping cannot hit) and always moving. */
+  const viewHalfH=Math.tan(camera.fov*Math.PI/360)*7.6;
+  const viewHalfW=viewHalfH*innerWidth/innerHeight;
+  const playHalfW=Math.min(viewHalfW,3.4);
+  const widthFrac=(type==="gold"?.27:.34-progress*.07)*rand(.92,1.02);
+  pane.w=clamp(viewHalfW*2*widthFrac,.95,1.65);
+  pane.h=pane.w*rand(.68,.85);
+  let side=Math.random()<.5?-1:1;
+  if(side===lastSide&&sideStreak>=2)side=-side;
+  sideStreak=side===lastSide?sideStreak+1:1;lastSide=side;
+  const minCenterDist=pane.w/2+.28; /* inner edge stays clear of centre */
+  const maxX=Math.max(minCenterDist,playHalfW-pane.w/2-.16);
+  pane.baseX=side*rand(minCenterDist,Math.min(maxX,minCenterDist+.75));
+  pane.x=pane.baseX;
+  pane.baseY=pane.y=rand(-1.35,1.55);
   pane.type=type;
   pane.thickness=pickThickness(elapsed);
   pane.depth=thicknessDepth(pane.thickness);
-  pane.pts=t.pts+(pane.thickness-1)*35; /* thicker = harder and worth more */
+  /* real size: scene unit = 70cm; price = base fee + area x unit price */
+  pane.widthCm=Math.round(pane.w*70);pane.heightCm=Math.round(pane.h*70);
+  const areaM2=(pane.widthCm/100)*(pane.heightCm/100);
+  pane.pts=Math.round((BASE_FEE+areaM2*UNIT_PRICE[pane.thickness]*t.priceMult)/100)*100;
   pane.maxHp=pane.hp=thicknessHp(pane.thickness)+(type==="strong"?1:0);
   updateThicknessBadge();
-  pane.moveAmp=elapsed>25&&Math.random()<.55?rand(.5,1.0):0;
-  pane.moveSpeed=rand(.9,1.5);pane.phase=rand(0,6.28);
+  const speedK=1+progress*1.15; /* faster as the police close in */
+  pane.moveAmp=Math.min(rand(.10,.22)+progress*.16,
+    Math.max(.04,Math.abs(pane.baseX)-pane.w/2-.14)); /* never drifts over centre */
+  pane.moveSpeed=rand(1.1,1.7)*speedK;pane.phase=rand(0,6.28);
+  pane.moveAmpY=rand(.08,.20)+progress*.14;
+  pane.moveSpeedY=rand(1.3,2.1)*speedK;pane.phaseY=rand(0,6.28);
   pane.intro=0;pane.shake=0;
   if(typeof anime!=="undefined"){
     anime.remove(pane);
@@ -1141,7 +1177,7 @@ function spawnPane(){
   awaitingPane=false;
   if(playing&&pendingThrow){const pt=pendingThrow;pendingThrow=null;executeThrow(pt)}
   if(playing){
-    if(pane.thickness>=10)showMsg("🧱 "+pane.thickness+"mm！分厚い！");
+    if(pane.thickness>=10)showMsg("🧱 "+pane.thickness+"mm！高売上！");
     else if(type!=="normal")showMsg(type==="gold"?"✨ 金縁ガラス！":type==="strong"?"🛡 強化ガラス！":"🌈 色ガラス！");
   }
 }
@@ -1457,7 +1493,7 @@ function impact(point){
   const lx=point.x-pane.x,ly=point.y-pane.y;
   const inside=Math.abs(lx)<=pane.w/2&&Math.abs(ly)<=pane.h/2;
   if(!inside){
-    combo=0;comboTimer=0;Sound.miss();showMsg("はずれ！");
+    combo=0;comboTimer=0;Sound.miss();showMsg("はずれ！🚓見つかる！");
     if(navigator.vibrate)navigator.vibrate(30);
     updateHud();return;
   }
@@ -1467,9 +1503,9 @@ function impact(point){
   if(pane.hp>0){
     drawCracks(u,v);
     Sound.crack(false);
-    showMsg("ヒビが入った！あと"+pane.hp+"回");
-    const crackPts=10+pane.thickness*5;
-    score+=crackPts;floatScore(innerWidth/2,innerHeight*.42,"+"+crackPts);
+    showMsg("ヒビ！あと"+pane.hp+"回で修理依頼！");
+    const crackPts=1000; /* call-out estimate fee */
+    score+=crackPts;floatScore(innerWidth/2,innerHeight*.42,"+"+crackPts.toLocaleString()+"円");
     updateThicknessBadge();
     if(navigator.vibrate)navigator.vibrate(40);
     updateHud();return;
@@ -1487,15 +1523,15 @@ function impact(point){
   shatter(lx,ly);
   broken++;combo++;comboTimer=4;maxCombo=Math.max(maxCombo,combo);
   const centerDist=Math.hypot(lx/(pane.w/2),ly/(pane.h/2));
-  const centerBonus=centerDist<.32?50:0;
+  const centerBonus=centerDist<.32?3000:0;
   const gained=Math.round(pane.pts*mult())+centerBonus;
   score+=gained;
-  floatScore(innerWidth/2+lx*90,innerHeight*.4-ly*70,"+"+gained.toLocaleString(),pane.type==="gold"?"#ffd94d":null);
-  if(centerBonus)showMsg("🎯 ど真ん中！");
-  else if(pane.type==="gold"){showMsg("✨ 金縁ガラス！ +2秒");timeLeft+=2}
-  else if(pane.thickness>=12)showMsg("🧱 12mm制覇！");
-  else if(combo>=5)showMsg("🔥 "+combo+"コンボ！");
-  else showMsg("パリーン！💥");
+  floatScore(innerWidth/2+lx*90,innerHeight*.4-ly*70,"+"+gained.toLocaleString()+"円",pane.type==="gold"?"#ffd94d":null);
+  if(centerBonus)showMsg("🎯 ど真ん中！+3,000円");
+  else if(pane.type==="gold"){showMsg("✨ 金縁ガラス！逃走+2秒");timeLeft+=2}
+  else if(pane.thickness>=12)showMsg("🧱 12mm制覇！大売上！");
+  else if(combo>=5){showMsg("🚓 警察が近い！"+combo+"コンボ！");if(combo%5===0)Sound.siren()}
+  else showMsg("パリーン！修理依頼ゲット💴");
   updateHud();
   awaitingPane=true;setTimeout(()=>{if(playing)spawnPane()},130);
 }
@@ -1548,16 +1584,16 @@ function startGame(){
   playing=true;
   spawnPane();
   updateHud();
-  showMsg("割れ！💥");
+  showMsg("割って回れ！🚓💨");Sound.siren();
 }
 function endGame(){
   playing=false;pendingThrow=null;awaitingPane=false;
   $("hud").hidden=true;$("thickness").hidden=true;$("combo").classList.remove("show");
   if(score>best){best=score;localStorage.setItem("glass_best",String(best))}
-  $("finalScore").textContent=score.toLocaleString()+"点";
-  $("finalDetail").textContent="割ったガラス "+broken+"枚 ／ 最大 "+maxCombo+"コンボ"+(score>=best&&score>0?" ／ 🎉 自己ベスト！":"");
+  $("finalScore").textContent=score.toLocaleString()+"円";
+  $("finalDetail").textContent="明日の修理依頼 "+broken+"件 ／ 最大 "+maxCombo+"コンボ"+(score>=best&&score>0?" ／ 🎉 売上自己ベスト！":"")+"\nガラス屋さんの売上は右肩上がり…でも警察が追っている！";
   $("resultScr").hidden=false;
-  Sound.fanfare();
+  Sound.siren();Sound.fanfare();
   fetch(SB+"/rest/v1/scores",{method:"POST",
     headers:{apikey:KEY,Authorization:"Bearer "+KEY,"Content-Type":"application/json",Prefer:"return=minimal"},
     body:JSON.stringify({game:STATS,name:"finish",score:score,clears:broken})}).catch(()=>{});
@@ -1570,7 +1606,7 @@ $("toTitleBtn").onclick=()=>{
   spawnPane();refreshBest();
 };
 function refreshBest(){
-  $("titleBest").textContent=best>0?"自己ベスト "+best.toLocaleString()+"点":"";
+  $("titleBest").textContent=best>0?"売上自己ベスト "+best.toLocaleString()+"円":"";
 }
 refreshBest();
 
@@ -1606,7 +1642,7 @@ async function showRanking(){
     if(!list.length){$("rankList").textContent="まだ記録がありません。最初の1人になろう！";return}
     $("rankList").innerHTML=list.map((r,i)=>
       '<div class="rank-row"><span class="r">'+(i+1)+'位</span><span class="n"></span>'+
-      '<span class="c">'+(r.clears||0)+'枚</span><span class="s">'+r.score.toLocaleString()+'点</span></div>'
+      '<span class="c">'+(r.clears||0)+'件</span><span class="s">'+r.score.toLocaleString()+'円</span></div>'
     ).join("");
     [...$("rankList").querySelectorAll(".n")].forEach((el,i)=>el.textContent=list[i].name);
   }catch(e){$("rankList").textContent="読み込めませんでした。通信を確認してください。"}
@@ -1635,8 +1671,8 @@ $("registerBtn").onclick=async()=>{
   $("registerBtn").disabled=false;
 };
 $("shareBtn").onclick=()=>{
-  const text="ガラスを割るゲームで "+score.toLocaleString()+"点！ガラス "+broken+"枚をパリーン💥\n"+
-    "https://macsgame.vercel.app/glass/\n#ガラスを割るゲーム #個人開発 #ブラウザゲーム";
+  const text="🌃ガラス割り犯（正体はガラス屋さん）で売上 "+score.toLocaleString()+"円！修理依頼 "+broken+"件ゲット💴🚓\n"+
+    "https://macsgame.vercel.app/glass/\n#ガラス割り犯 #個人開発 #ブラウザゲーム";
   window.open("https://twitter.com/intent/tweet?text="+encodeURIComponent(text),"_blank","noopener");
 };
 
@@ -1670,8 +1706,10 @@ function animate(now){
     if(typeof anime==="undefined")pane.intro=Math.min(1,pane.intro+dt*5.2);
     const ease=1-Math.pow(1-pane.intro,3);
     paneGroup.scale.setScalar(.82+.18*ease);
-    if(pane.moveAmp>0&&playing)
+    if(playing){
       pane.x=pane.baseX+Math.sin(elapsed*pane.moveSpeed+pane.phase)*pane.moveAmp;
+      pane.y=pane.baseY+Math.sin(elapsed*pane.moveSpeedY+pane.phaseY)*pane.moveAmpY;
+    }
     pane.shake=Math.max(0,pane.shake-dt*3.2);
     const sh=pane.shake*.045;
     paneGroup.position.set(
@@ -1732,6 +1770,10 @@ function animate(now){
   caustic.position.x=pane.x+.75+Math.sin(elapsed*.7)*.08;
   caustic.scale.set(pane.w*1.05,pane.h*.8,1);
   caustic.material.opacity=.16+Math.sin(elapsed*1.3)*.035;
+  /* police lights close in as time runs out */
+  const danger=playing?clamp(1-timeLeft/60,0,1):0;
+  $("police").style.opacity=playing?
+    String((.10+danger*.5)*(Math.sin(elapsed*(6+danger*9))>0?1:.2)):"0";
   /* camera */
   camShake=Math.max(0,camShake-dt*2.6);
   const cs=camShake*.05;
