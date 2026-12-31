@@ -265,6 +265,7 @@ h1{
 .esiritori{--accent:#e06a1e;--tint:linear-gradient(145deg,#fdeeda,#fbdcc4)}
 .ukkari{--accent:#7c3aed;--tint:linear-gradient(145deg,#f0e7fd,#ddd0fb)}
 .genkai{--accent:#0f766e;--tint:linear-gradient(145deg,#d7f5ee,#a7e8dc)}
+.real3d{--accent:#92400e;--tint:linear-gradient(145deg,#fdeeda,#f3d9ae)}
 
 /* ---------- footer ---------- */
 footer{text-align:center;margin-top:44px;animation:rise .7s .46s cubic-bezier(.2,.7,.2,1) both}
@@ -312,6 +313,7 @@ footer .note{margin-top:8px;font-size:12.5px;color:var(--ink-faint);line-height:
 <p class="label">News</p>
 <section class="news">
   <ul>
+    <li><span class="date">12/31</span><span>新作<a href="./othello-3d/">「リアル3Dオセロ」</a>公開！Three.jsで光と影の立体盤面🪵</span></li>
     <li><span class="date">12/31</span><span>新作<a href="./genkai/">「限界オセロ 5×5」</a>公開！手持ちの石でひっくり返せる枚数が決まってる🖐️</span></li>
     <li><span class="date">12/31</span><span>新作<a href="./ukkari/">「うっかりオセロ」</a>公開！何手かに1回、相手の色を置いちゃう💦</span></li>
     <li><span class="date">12/30</span><span>ゲーム置き場がオープン！4つのゲームをまとめました🥐</span></li>
@@ -364,6 +366,17 @@ footer .note{margin-top:8px;font-size:12.5px;color:var(--ink-faint);line-height:
       <h2>限界オセロ 5×5</h2>
       <p>手持ちの石でひっくり返せる枚数が決まってる！強い石を今使うか、温存するか。</p>
       <p class="live" data-live="genkai">📣 実況を読み込み中…</p>
+      <span class="play">▶ 遊ぶ</span>
+    </div>
+  </a>
+
+  <a class="card real3d" href="./othello-3d/">
+    <div class="tile">🪵⚫</div>
+    <div class="body">
+      <p class="genre">Othello <span class="tag new">✨ 新作！</span></p>
+      <h2>リアル3Dオセロ</h2>
+      <p>Three.jsの光と影で、石が立体的にくるんと裏返る！ドラッグで視点も回せる。</p>
+      <p class="live" data-live="real3d">📣 実況を読み込み中…</p>
       <span class="play">▶ 遊ぶ</span>
     </div>
   </a>
@@ -488,6 +501,15 @@ footer .note{margin-top:8px;font-size:12.5px;color:var(--ink-faint);line-height:
     ]);
     set("genkai",g>0?"📣 挑戦 "+fmt(g)+"対局・CPUに勝ったのは "+fmt(w)+"回🖐️":"📣 まだ挑戦者なし。最初の1人になろう！🖐️");
   }catch(e){hide("genkai")}
+
+  // リアル3Dオセロ: 挑戦対局数と勝利数
+  try{
+    const [g,w]=await Promise.all([
+      count("game=eq.othello3d_stats"),
+      count("game=eq.othello3d_stats&name=eq.win")
+    ]);
+    set("real3d",g>0?"📣 挑戦 "+fmt(g)+"対局・CPUに勝ったのは "+fmt(w)+"回🪵":"📣 まだ挑戦者なし。最初の1人になろう！🪵");
+  }catch(e){hide("real3d")}
   // ドパガキ: ランキング件数と最高スコア
   try{
     const [n,top]=await Promise.all([
