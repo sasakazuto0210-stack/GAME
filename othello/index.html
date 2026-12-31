@@ -136,7 +136,7 @@ td,th{padding:6px;border-bottom:1px solid #eee;text-align:left}
   <div class="titleWrap">
     <div class="gameTitle"><span class="materialize">ズルしても</span><br>勝てない<br><span class="accent">オセロ</span></div>
     <button id="start">▶ スタート！</button>
-    <div class="statsLine" id="titleStats">挑戦者数を集計中…</div>
+    <div class="statsLine" id="titleStats">挑戦数を集計中…</div>
     <div class="titleRules">
       <b>🤫 ズルのルール</b>
       <ul>
@@ -191,7 +191,7 @@ td,th{padding:6px;border-bottom:1px solid #eee;text-align:left}
     <button class="primary" id="replayBtn" style="width:100%;margin-top:10px;background:#38bdf8;color:#082f49">▶ リプレイ再生</button>
     <button class="ghost" id="copyReplay" style="width:100%;margin-top:10px;background:#e0f2fe;color:#075985">🔗 リプレイURLをコピー</button>
     <a class="zuruLink" href="../zuru-cpu/">🔀 次はズルされる方に挑戦！<small>「ズルされても勝つオセロ」CPUがズルしてくるよ</small></a>
-    <a class="crossLink crossPurple" href="../ukkari/">🔀 うっかりオセロにも挑戦！<small>数手に1回うっかり相手の色を置いちゃうよ</small></a>
+    <a class="crossLink crossPurple" href="../ukkari/">🔀 うっかりオセロにも挑戦！<small>数手に1回、自分が相手の色を置いちゃうよ</small></a>
     <button class="ghost" id="again" style="width:100%;margin-top:10px;background:#e5e7eb;color:#111">もう一回</button>
     <button class="ghost" id="backTitleEnd" style="width:100%;margin-top:10px;background:#dcfce7;color:#14532d">🏠 タイトルに戻る</button>
     <a class="crossLink crossHome" href="https://macsgame.vercel.app/">他のゲームで遊ぶ🥐</a>
@@ -1150,9 +1150,9 @@ async function loadStats(){
   const wins=await fetchStatsCount("&name=eq.win");
   if(seq!==statsSeq)return; // より新しい取得が始まっていたら古い結果は捨てる
   let text;
-  if(total===null||wins===null)text="挑戦者数を集計できませんでした";
+  if(total===null||wins===null)text="挑戦数を集計できませんでした";
   else if(total===0)text="まだ挑戦者はいません。最初の1人になろう！";
-  else text="これまでの挑戦 "+total+"人（対局）／勝てたのは "+wins+"人（"+(Math.round(wins/total*1000)/10)+"%）";
+  else text="これまでの挑戦 "+total+"対局／勝てたのは "+wins+"回（"+(Math.round(wins/total*1000)/10)+"%）";
   for(const id of ['titleStats','endStats']){
     const el=document.getElementById(id);
     // タイトル画面・結果画面とも「／」のところで確実に改行する（<br>使用）

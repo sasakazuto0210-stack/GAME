@@ -124,7 +124,7 @@ td,th{padding:6px;border-bottom:1px solid #eee;text-align:left}
     <div class="diffRow" id="diffRow"></div>
     <div id="diffDesc"></div>
     <button id="start">▶ スタート！</button>
-    <div class="statsLine" id="titleStats">挑戦者数を集計中…</div>
+    <div class="statsLine" id="titleStats">挑戦数を集計中…</div>
     <div class="titleRules">
       <b>💦 うっかりのルール</b>
       <ul>
@@ -642,7 +642,7 @@ function statsText(code,total,wins){
   const label=CODE_DIFF[code];
   if(total===null||wins===null)return label+"：集計できませんでした";
   if(total===0)return label+"：まだ挑戦者はいません";
-  return label+"：挑戦 "+total+"人（対局）／勝てたのは "+wins+"人（"+(Math.round(wins/total*1000)/10)+"%）";
+  return label+"：挑戦 "+total+"対局／勝てたのは "+wins+"回（"+(Math.round(wins/total*1000)/10)+"%）";
 }
 let statsSeq=0;
 async function loadStats(){

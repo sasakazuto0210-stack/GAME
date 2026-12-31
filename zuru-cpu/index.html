@@ -140,7 +140,7 @@ td,th{padding:6px;border-bottom:1px solid #eee;text-align:left}
     <div class="diffRow" id="diffRow"></div>
     <div id="diffDesc"></div>
     <button id="start">▶ スタート！</button>
-    <div class="statsLine" id="titleStats">挑戦者数を集計中…</div>
+    <div class="statsLine" id="titleStats">挑戦数を集計中…</div>
     <div class="titleRules">
       <b>🤫 CPUのズルのルール</b>
       <ul>
@@ -202,7 +202,7 @@ td,th{padding:6px;border-bottom:1px solid #eee;text-align:left}
     <div id="rankList"></div>
     <a class="shareX" id="shareX" href="#" target="_blank" rel="noopener noreferrer">𝕏 で結果をシェア</a>
     <a class="crossLink crossGreen" href="../othello/">🔀 ズルしても勝てない方にも挑戦！<small>「ズルしても勝てないオセロ」ズル3回使えるのに勝てないよ</small></a>
-    <a class="crossLink crossPurple" href="../ukkari/">🔀 うっかりオセロにも挑戦！<small>数手に1回うっかり相手の色を置いちゃうよ</small></a>
+    <a class="crossLink crossPurple" href="../ukkari/">🔀 うっかりオセロにも挑戦！<small>数手に1回、自分が相手の色を置いちゃうよ</small></a>
     <button class="ghost" id="again" style="width:100%;margin-top:10px;background:#e5e7eb;color:#111">もう一回</button>
     <button class="ghost" id="backTitleEnd" style="width:100%;margin-top:10px;background:#fee2e2;color:#7f1d1d">🏠 タイトルに戻る</button>
     <a class="crossLink crossHome" href="https://macsgame.vercel.app/">他のゲームで遊ぶ🥐</a>
@@ -1157,7 +1157,7 @@ function statsText(code,total,wins){
   const label=CODE_DIFF[code];
   if(total===null||wins===null)return label+"：集計できませんでした";
   if(total===0)return label+"：まだ挑戦者はいません";
-  return label+"：挑戦 "+total+"人（対局）／勝てたのは "+wins+"人（"+(Math.round(wins/total*1000)/10)+"%）";
+  return label+"：挑戦 "+total+"対局／勝てたのは "+wins+"回（"+(Math.round(wins/total*1000)/10)+"%）";
 }
 let statsSeq=0;
 async function loadStats(){
@@ -1205,13 +1205,13 @@ async function loadRank(el,selDiff){
     // 集計リセット(zuru-cpu_stats2)に合わせ、ランキングも新しい記録先 zuru-cpu2 だけ表示する（旧記録 zuru-cpu は表示しない）
     // 旧データ(clears=難易度)と新データ(clears=難易度×10+結果)の両方を取得
     const codes=[sel,sel*10+1,sel*10+2,sel*10+3].join(",");
-    const res=await fetch(SB+"/rest/v1/scores?game=eq.zuru-cpu2&clears=in.("+codes+")&select=name,score,clears&order=score.desc&limit=1000",{headers:{apikey:KEY,Authorization:"Bearer "+KEY}});
+    const res=await fetch(SB+"/rest/v1/scores?game=eq.zuru-cpu2&clears=in.("+codes+")&select=name,score,clears,created_at&order=score.desc,created_at.asc&limit=1000",{headers:{apikey:KEY,Authorization:"Bearer "+KEY}});
     const data=await res.json();
     if(!Array.isArray(data)||!data.length){el.innerHTML=tabs+"<p>"+CODE_DIFF[sel]+"の記録はまだありません。1位になろう！</p>";
       el.querySelectorAll('.rankTab').forEach(b=>b.onclick=()=>loadRank(el,+b.dataset.diff));return}
-    const rows=data.map(d=>{const p=parseRankName(d.name);return{name:p.name,device:p.device,score:+d.score||0,result:decodeClears(d.clears).result}});
-    // 石数降順、同点なら勝ち＞引き分け＞負け
-    rows.sort((a,b)=>b.score-a.score||a.result-b.result);
+    const rows=data.map(d=>{const p=parseRankName(d.name);return{name:p.name,device:p.device,score:+d.score||0,result:decodeClears(d.clears).result,created:d.created_at||""}});
+    // 石数降順、同点なら勝ち＞引き分け＞負け、それも同点なら先に登録した人
+    rows.sort((a,b)=>b.score-a.score||a.result-b.result||String(a.created).localeCompare(String(b.created)));
     // 同じ人（同じ端末ID、または同じ名前）は一番良い記録だけ表示する
     const seenName=new Set(),seenDevice=new Set(),uniq=[];
     for(const r of rows){
