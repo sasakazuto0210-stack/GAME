@@ -105,7 +105,7 @@ input.name::placeholder{color:#8fb4d8}
       <button id="seBtn">🔊 効果音 ON</button>
     </div>
     <a class="home-link" href="../">🏠 ゲーム置き場へ戻る</a>
-    <p class="note">Ver.2026.12.31-7（警察車両を本物のパトカーモデルに置き換え）</p>
+    <p class="note">Ver.2026.12.31-8（窓をガラス窓モデルに置き換え）</p>
   </div>
 </div>
 
@@ -125,7 +125,7 @@ input.name::placeholder{color:#8fb4d8}
       💪 厚いほど割れにくく高売上：<b>1〜3mmは1回、4〜6mmは2回、8・10mmは3回、12mmは4回</b>当てると割れます。ヒビが入ったらもう一発！<br>
       🛡 <b>強化ガラス</b>（銀の枠）は厚さの回数に<b>さらに+1回</b>必要です。<br>
       🌈 <b>色ガラス</b>はガラス代1.3倍、🛡<b>強化ガラス</b>は1.8倍、✨<b>金縁ガラス</b>は2.5倍＋逃走時間+2秒。<br>
-      🚓 追ってくるパトカーのモデルは「Source Engine Vehicles」by Leafia dev.（CC-BY-4.0）です。<br>
+      🚓 追ってくるパトカーのモデルは「Source Engine Vehicles」by Leafia dev.（CC-BY-4.0）、🪟 窓のモデルは「glass window」by Noboa（CC-BY-4.0）です。<br>
       🏆 ランキングは売上（円）順。同点は先に登録した人が上位。同じ人はベスト記録1つだけ表示され、名前を変えても同じブラウザなら同じ人として数えます（別のブラウザ・端末は別の人になります。IPアドレスのチェックではありません）。
     </div>
     <button class="btn" data-close="howScr">とじる</button>
@@ -3018,25 +3018,83 @@ function glassMaterial(tint,mm=3){
   }
   return m;
 }
-/* frame surface: wood grain for the wooden frame, brushed lines for metal */
-function frameTexture(wood){
-  const c=document.createElement("canvas");c.width=256;c.height=64;
-  const g=c.getContext("2d");
-  g.fillStyle=wood?"#8a5a33":"#aeb9c6";g.fillRect(0,0,256,64);
-  for(let i=0;i<(wood?70:420);i++){
-    const y=Math.random()*64;
-    g.strokeStyle=wood?
-      "rgba("+(52+Math.random()*40|0)+","+(30+Math.random()*24|0)+",14,"+(.16+Math.random()*.3)+")":
-      "rgba("+(120+Math.random()*110|0)+","+(130+Math.random()*110|0)+","+(145+Math.random()*110|0)+",.35)";
-    g.lineWidth=wood?rand(.7,2.4):.7;
-    g.beginPath();g.moveTo(0,y);
-    g.bezierCurveTo(80,y+rand(-3,3),170,y+rand(-3,3),256,y+rand(-2,2));g.stroke();
-  }
-  const tex=new THREE.CanvasTexture(c);
-  tex.wrapS=tex.wrapT=THREE.RepeatWrapping;tex.encoding=THREE.sRGBEncoding;
-  return tex;
+/* Window model: "glass window" by Noboa (https://sketchfab.com/Genaro21),
+   CC-BY-4.0, uploaded by the user as a .glb (14.7KB). The frame (lower and
+   upper halves) and the 2x2 glass panes are embedded here in optimized form:
+   geometry quantized (int16 positions / int8 normals / uint16 index), no
+   textures. Local axes are normalized to -0.5..0.5 on every axis
+   (x = width, y = height, z = depth); each house scales the shared
+   geometries to its window size. The model's width/height aspect is 0.705.
+   Breaking still uses the existing shard physics: only the glass mesh is
+   hidden on shatter, the model frame stays. */
+let _winGeos=null;
+function windowModelGeometries(){
+  if(_winGeos)return _winGeos;
+  const bin=str=>{const b=atob(str),u=new Uint8Array(b.length);
+    for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u.buffer};
+  const make=(qp,qn,qi)=>{
+    const q=new Int16Array(bin(qp)),pos=new Float32Array(q.length);
+    for(let i=0;i<q.length;i++)pos[i]=q[i]/32767;
+    const nq=new Int8Array(bin(qn)),nrm=new Float32Array(nq.length);
+    for(let i=0;i<nq.length;i++)nrm[i]=nq[i]/127;
+    const geo=new THREE.BufferGeometry();
+    geo.setAttribute("position",new THREE.BufferAttribute(pos,3));
+    geo.setAttribute("normal",new THREE.BufferAttribute(nrm,3));
+    geo.setIndex(new THREE.BufferAttribute(new Uint16Array(bin(qi)),1));
+    return geo;
+  };
+  _winGeos=[
+    {kind:"frame",roughness:.3,geo:make(
+      "AAABwABA/z8AwABA/z8AwADAAAABwADAAMABwABAAMABwADA/z8AwADA/z8AwABA/z8AAABA/z8AAADAAMABwABAAMABwADAAcAAAADAAcAAAABAAMABwADA"
+      +"AAABwADAs/xUwgDATcNUwgDAAAABwADAAAAAAADAs/ys/QDAs/xUwgDAAAAAAADAAcAAAADATcOs/QDAs/ys/QDAAcAAAADAAMABwADATcNUwgDATcOs/QDA"
+      +"/z8AwABAAAABwABATQNUwgBAszxUwgBAAAAAAABATQOs/QBA/z8AAABAszys/QBAAMABwABATcNUwgBAs/xUwgBAAcAAAABATcOs/QBAs/ys/QBA/z8AwADA"
+      +"szxUwgDATQNUwgDA/z8AwADA/z8AAADAszys/QDAszxUwgDA/z8AAADATQOs/QDAszys/QDAAAAAAADAAAABwADATQNUwgDATQOs/QDAs/xUwgDAs/xUwqXd"
+      +"TcNUwqXdTcNUwgDAs/ys/QDAs/ys/aXds/xUwqXds/xUwgDATcOs/QDATcOs/aXds/ys/aXds/ys/QDATcNUwgDATcNUwqXdTcOs/aXdTcOs/QDATQNUwgBA"
+      +"TQNUwlsiszxUwlsiszxUwgBATQOs/QBATQOs/VsiTQNUwlsiTQNUwgBAszys/QBAszys/VsiTQOs/VsiTQOs/QBAszxUwgBAszxUwlsiszys/Vsiszys/QBA"
+      +"TcNUwgBATcNUwlsis/xUwlsis/xUwgBATcOs/QBATcOs/VsiTcNUwlsiTcNUwgBAs/ys/QBAs/ys/VsiTcOs/VsiTcOs/QBAs/xUwgBAs/xUwlsis/ys/Vsi"
+      +"s/ys/QBAszxUwgDAszxUwqXdTQNUwqXdTQNUwgDAszys/QDAszys/aXdszxUwqXdszxUwgDATQOs/QDATQOs/aXdszys/aXdszys/QDATQNUwgDATQNUwqXd"
+      +"TQOs/aXdTQOs/QDA",
+      "AIEAAIEAAIEAAIEAAIEAAIEAfwAAfwAAfwAAfwAAgQAAgQAAgQAAgQAAAACBAACBAACBAACBAACBAACBAACBAACBAACBAACBAACBAACBAACBAACBAACBAACB"
+      +"AAB/AAB/AAB/AAB/AAB/AAB/AAB/AAB/AAB/AAB/AAB/AAB/AAB/AAB/AACBAACBAACBAACBAACBAACBAACBAACBAACBAACBAACBAACBAACBAACBAH8AAH8A"
+      +"AH8AAH8AgQAAgQAAgQAAgQAAAIEAAIEAAIEAAIEAfwAAfwAAfwAAfwAAAH8AAH8AAH8AAH8AfwAAfwAAfwAAfwAAAIEAAIEAAIEAAIEAgQAAgQAAgQAAgQAA"
+      +"AH8AAH8AAH8AAH8AfwAAfwAAfwAAfwAAAIEAAIEAAIEAAIEAgQAAgQAAgQAAgQAAAH8AAH8AAH8AAH8AgQAAgQAAgQAAgQAAAIEAAIEAAIEAAIEAfwAAfwAA"
+      +"fwAAfwAA",
+      "AAACAAEAAAADAAIABAADAAAABAAFAAMABgAIAAcABgAJAAgACgAMAAsACgANAAwADgAQAA8ADgARABAAEgAUABMAEgAVABQAFgAYABcAFgAZABgAGgAcABsA"
+      +"GgAdABwAHgAgAB8AHgAhACAAHwAjACIAHwAgACMAIgAlACQAIgAjACUAJAAhAB4AJAAlACEAHwAnACYAHwAoACcAJgAqACkAJgAnACoAKQArACIAKQAqACsA"
+      +"IgAoAB8AIgArACgADwAtACwADwAuAC0ALwAxADAALwAyADEAMwA0ABYAMwA1ADQANgA4ADcANgA5ADgAOgA8ADsAOgA9ADwAPgBAAD8APgBBAEAAQgBEAEMA"
+      +"QgBFAEQARgBIAEcARgBJAEgASgBMAEsASgBNAEwATgBQAE8ATgBRAFAAUgBUAFMAUgBVAFQAVgBYAFcAVgBZAFgAWgBcAFsAWgBdAFwAXgBgAF8AXgBhAGAA"
+      +"YgBkAGMAYgBlAGQAZgBoAGcAZgBpAGgAagBsAGsAagBtAGwAbgBwAG8AbgBxAHAAcgB0AHMAcgB1AHQAdgB4AHcAdgB5AHgA")},
+    {kind:"glass",roughness:0,geo:make(
+      "TQNUAqXdszxUAqXdszysPaXdTQOsPaXds/xUAlsiTcNUAlsiTcOsPVsis/ysPVsiszxUAlsiTQNUAlsiTQOsPVsiszysPVsiTcNUAqXds/xUAqXds/ysPaXd"
+      +"TcOsPaXdTcNUwqXds/xUwqXds/ys/aXdTcOs/aXdszxUwlsiTQNUwlsiTQOs/Vsiszys/Vsis/xUwlsiTcNUwlsiTcOs/Vsis/ys/VsiTQNUwqXdszxUwqXd"
+      +"szys/aXdTQOs/aXd",
+      "AACBAACBAACBAACBAAB/AAB/AAB/AAB/AAB/AAB/AAB/AAB/AACBAACBAACBAACBAACBAACBAACBAACBAAB/AAB/AAB/AAB/AAB/AAB/AAB/AAB/AACBAACB"
+      +"AACBAACB",
+      "AAACAAEAAAADAAIABAAGAAUABAAHAAYACAAKAAkACAALAAoADAAOAA0ADAAPAA4AEAASABEAEAATABIAFAAWABUAFAAXABYAGAAaABkAGAAbABoAHAAeAB0A"
+      +"HAAfAB4A")},
+    {kind:"frame",roughness:.7,geo:make(
+      "AAD/PwBAAAD/PwDAAED/PwDAAED/PwBAAcAAAABAAcAAAADAAcAAQADAAcAAQABA/z8AAADA/z8AAABAAED/PwBAAED/PwDAAcAAQABAAcAAQADAAAAAAADA"
+      +"/z8AAADAszxUAgDATQNUAgDA/z8AAADAAED/PwDAszysPQDAszxUAgDAAED/PwDAAAD/PwDATQOsPQDAszysPQDAAAD/PwDAAAAAAADATQNUAgDATQOsPQDA"
+      +"AAAAAABAAcAAAABATcNUAgBAs/xUAgBAAcAAQABATcOsPQBAAAD/PwBAs/ysPQBA/z8AAABATQNUAgBAszxUAgBATQOsPQBAAED/PwBAszysPQBAAcAAAADA"
+      +"s/xUAgDATcNUAgDAAAAAAADAAAD/PwDAs/ysPQDAs/xUAgDAAcAAQADATcOsPQDAs/ysPQDAAcAAQADAAcAAAADATcNUAgDATcOsPQDAszxUAgDAszxUAqXd"
+      +"TQNUAqXdTQNUAgDAszysPQDAszysPaXdszxUAqXdszxUAgDATQOsPQDATQOsPaXdszysPaXdszysPQDATQNUAgDATQNUAqXdTQOsPaXdTQOsPQDATcNUAgBA"
+      +"TcNUAlsis/xUAlsis/xUAgBATcOsPQBATcOsPVsiTcNUAlsiTcNUAgBAs/ysPQBAs/ysPVsiTcOsPVsiTcOsPQBAs/xUAgBAs/xUAlsis/ysPVsis/ysPQBA"
+      +"TQNUAgBATQNUAlsiszxUAlsiszxUAgBATQOsPQBATQOsPVsiTQNUAlsiTQNUAgBAszysPQBAszysPVsiTQOsPVsiTQOsPQBAszxUAgBAszxUAlsiszysPVsi"
+      +"szysPQBAs/xUAgDAs/xUAqXdTcNUAqXdTcNUAgDAs/ysPQDAs/ysPaXds/xUAqXds/xUAgDATcOsPQDATcOsPaXds/ysPaXds/ysPQDATcNUAgDATcNUAqXd"
+      +"TcOsPaXdTcOsPQDA",
+      "AH8AAH8AAH8AAH8AgQAAgQAAgQAAgQAAfwAAfwAAfwAAfwAAAH8AAH8AAACBAACBAACBAACBAACBAACBAACBAACBAACBAACBAACBAACBAACBAACBAACBAACB"
+      +"AAB/AAB/AAB/AAB/AAB/AAB/AAB/AAB/AAB/AAB/AAB/AAB/AAB/AAB/AACBAACBAACBAACBAACBAACBAACBAACBAACBAACBAACBAACBAACBAACBAH8AAH8A"
+      +"AH8AAH8AgQAAgQAAgQAAgQAAAIEAAIEAAIEAAIEAfwAAfwAAfwAAfwAAAH8AAH8AAH8AAH8AfwAAfwAAfwAAfwAAAIEAAIEAAIEAAIEAgQAAgQAAgQAAgQAA"
+      +"AH8AAH8AAH8AAH8AfwAAfwAAfwAAfwAAAIEAAIEAAIEAAIEAgQAAgQAAgQAAgQAAAH8AAH8AAH8AAH8AgQAAgQAAgQAAgQAAAIEAAIEAAIEAAIEAfwAAfwAA"
+      +"fwAAfwAA",
+      "AAACAAEAAAADAAIABAAGAAUABAAHAAYACAAKAAkACAALAAoADAABAA0ADAAAAAEADgAQAA8ADgARABAAEgAUABMAEgAVABQAFgAYABcAFgAZABgAGgAcABsA"
+      +"GgAdABwAHgAgAB8AHgAhACAAHwAjACIAHwAgACMAIgAlACQAIgAjACUAJAAhAB4AJAAlACEAJgAnAB4AJgAoACcAHgApACQAHgAnACkAJAArACoAJAApACsA"
+      +"KgAoACYAKgArACgALAAtAA4ALAAuAC0ALwAxADAALwAyADEAFwA0ADMAFwA1ADQANgA4ADcANgA5ADgAOgA8ADsAOgA9ADwAPgBAAD8APgBBAEAAQgBEAEMA"
+      +"QgBFAEQARgBIAEcARgBJAEgASgBMAEsASgBNAEwATgBQAE8ATgBRAFAAUgBUAFMAUgBVAFQAVgBYAFcAVgBZAFgAWgBcAFsAWgBdAFwAXgBgAF8AXgBhAGAA"
+      +"YgBkAGMAYgBlAGQAZgBoAGcAZgBpAGgAagBsAGsAagBtAGwAbgBwAG8AbgBxAHAAcgB0AHMAcgB1AHQAdgB4AHcAdgB5AHgA")}
+  ];
+  return _winGeos;
 }
-const woodTex=frameTexture(true),metalTex=frameTexture(false);
 
 /* ---------- houses (Three.js, 10 variations) ----------
    Houses are fixed along the street; the camera scrolls past them.
@@ -3144,7 +3202,7 @@ function buildHouse(t){
   const wallTop=Math.max(winY+t.h/2+.62,v.floors===2?1.62:0);
   const wallBottom=FLOOR_Y-.02;
   const wallH=wallTop-wallBottom;
-  const openW=t.w+.30,openH=t.h+.30;
+  const openW=t.w/.9484+.06,openH=t.h/.9636+.06; /* model outer size + a small gap */
   const ox1=winX-openW/2,ox2=winX+openW/2,oy1=winY-openH/2,oy2=winY+openH/2;
   const wallMat=new THREE.MeshStandardMaterial({map:wallTexture(v.wall,v.pattern),
     roughness:.86,metalness:0,envMapIntensity:.55});
@@ -3308,59 +3366,29 @@ function buildHouse(t){
       bush.castShadow=true;house.add(bush);
     }
   });
-  /* ----- target window frame / glass / sheen / cracks ----- */
+  /* ----- target window: uploaded glass-window model + sheen / cracks ----- */
   const type=TYPES[t.type];
-  const frameMat=new THREE.MeshStandardMaterial({
-    color:type.frame,map:t.type==="normal"?woodTex:metalTex,
-    roughness:t.type==="gold"?.28:.5,metalness:t.type==="normal"?.04:.8,envMapIntensity:1.15});
-  const ft=.14,fd=Math.max(.16,t.depth+.075);
-  const mkBar=(w,h,x,y)=>{
-    const b=new THREE.Mesh(new THREE.BoxGeometry(w,h,fd),frameMat);
-    b.position.set(x,y,0);b.castShadow=true;b.receiveShadow=true;house.add(b);
-  };
-  mkBar(t.w+ft*2,ft,winX,winY+t.h/2+ft/2);
-  mkBar(t.w+ft*2,ft,winX,winY-t.h/2-ft/2);
-  mkBar(ft,t.h,winX-t.w/2-ft/2,winY);
-  mkBar(ft,t.h,winX+t.w/2+ft/2,winY);
-  const gasketMat=new THREE.MeshStandardMaterial({color:0x15181f,roughness:.92});
-  const mkGasket=(w,h,x,y)=>{
-    const b=new THREE.Mesh(new THREE.BoxGeometry(w,h,Math.max(.075,t.depth*.72)),gasketMat);
-    b.position.set(x,y,t.depth*.18);house.add(b);
-  };
-  mkGasket(t.w+.05,.055,winX,winY+t.h/2+.012);
-  mkGasket(t.w+.05,.055,winX,winY-t.h/2-.012);
-  mkGasket(.055,t.h,winX-t.w/2-.012,winY);
-  mkGasket(.055,t.h,winX+t.w/2+.012,winY);
-  const screwGeo=new THREE.CylinderGeometry(.032,.032,.02,14);
-  const screwMat=new THREE.MeshStandardMaterial({color:0xd7dee8,roughness:.28,metalness:.95,envMapIntensity:1.4});
-  [[-1,-1],[1,-1],[-1,1],[1,1],[0,-1],[0,1]].forEach(pt=>{
-    const sc=new THREE.Mesh(screwGeo,screwMat);
-    sc.rotation.x=Math.PI/2;
-    sc.position.set(winX+pt[0]*(t.w/2+ft/2),winY+pt[1]*(t.h/2+ft/2),fd/2+.006);
-    house.add(sc);
-    const slot=new THREE.Mesh(new THREE.BoxGeometry(.042,.008,.006),
-      new THREE.MeshBasicMaterial({color:0x39424f}));
-    slot.position.copy(sc.position);slot.position.z+=.011;
-    slot.rotation.z=rand(0,3.14);house.add(slot);
+  const fd=Math.max(.16,t.depth+.075);
+  /* keep the model frame near-white, tinted just enough that the glass
+     type still reads at a glance (silver = strong, gold = gold) */
+  const frameTint=new THREE.Color(0xffffff).lerp(new THREE.Color(type.frame),
+    t.type==="normal"?.16:t.type==="color"?.42:.72);
+  const glassMat=glassMaterial(type.tint,t.thickness);
+  glassMat.side=THREE.DoubleSide;
+  windowModelGeometries().forEach(part=>{
+    const mat=part.kind==="glass"?glassMat:new THREE.MeshStandardMaterial({
+      color:frameTint,roughness:part.roughness,metalness:.2,
+      envMapIntensity:1.15,side:THREE.DoubleSide});
+    const mesh=new THREE.Mesh(part.geo,mat);
+    mesh.name=part.kind==="glass"?"glassPane":"windowFrameModel";
+    mesh.userData.sharedGeo=true; /* shared geometry: never dispose */
+    /* t.w/t.h are the glass area (hit test + pricing); the model frame
+       extends a little beyond it, like the old procedural frame did */
+    mesh.scale.set(t.w/.9484,t.h/.9636,fd);
+    mesh.position.set(winX,winY,0);
+    mesh.castShadow=part.kind==="frame";mesh.receiveShadow=true;
+    house.add(mesh);
   });
-  const glassMesh=new THREE.Mesh(new THREE.BoxGeometry(t.w,t.h,t.depth),
-    glassMaterial(type.tint,t.thickness));
-  glassMesh.name="glassPane";
-  glassMesh.position.set(winX,winY,0);
-  house.add(glassMesh);
-  const edgeMat=new THREE.MeshPhysicalMaterial({
-    color:new THREE.Color(type.tint).lerp(new THREE.Color(0x63c9a8),clamp(.35+t.thickness*.035,.35,.8)),
-    roughness:.12,metalness:0,transparent:true,opacity:clamp(.42+t.thickness*.025,.45,.72),
-    clearcoat:1,envMapIntensity:2.2});
-  const mkEdge=(w,h,x,y)=>{
-    const e=new THREE.Mesh(new THREE.BoxGeometry(w,h,t.depth+.004),edgeMat);
-    e.name="glassEdge";e.position.set(x,y,0);house.add(e);
-  };
-  const ew=.018+t.thickness*.0045;
-  mkEdge(t.w,ew,winX,winY+t.h/2-ew/2);
-  mkEdge(t.w,ew,winX,winY-t.h/2+ew/2);
-  mkEdge(ew,t.h,winX-t.w/2+ew/2,winY);
-  mkEdge(ew,t.h,winX+t.w/2-ew/2,winY);
   const sheen=new THREE.Mesh(new THREE.PlaneGeometry(t.w,t.h),new THREE.ShaderMaterial({
     transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide,
     uniforms:{uTime:{value:0}},
@@ -3379,7 +3407,7 @@ function buildHouse(t){
       "col+=vec3(.05,.02,-.04)*band(p,.63,.06);"+
       "gl_FragColor=vec4(col,a*.6);}"
   }));
-  sheen.position.set(winX,winY,t.depth/2+.018);
+  sheen.position.set(winX,winY,fd/2+.018);
   sheen.name="sheen";
   house.add(sheen);t.sheen=sheen;
   t.crackCanvas=document.createElement("canvas");
@@ -3389,7 +3417,7 @@ function buildHouse(t){
   t.crackMesh=new THREE.Mesh(new THREE.PlaneGeometry(t.w,t.h),
     new THREE.MeshBasicMaterial({map:crackTex,transparent:true,depthWrite:false,opacity:.95}));
   t.crackMesh.name="crackOverlay";
-  t.crackMesh.position.set(winX,winY,t.depth/2+.032);
+  t.crackMesh.position.set(winX,winY,fd/2+.032);
   house.add(t.crackMesh);
   return house;
 }
@@ -3415,8 +3443,12 @@ function spawnHouse(houseX){
   const t={houseX:houseX,variant:variant,type:type,broken:false,passed:false,
     announced:false,shake:0};
   t.houseW=clamp(variant.width*rand(.96,1.05),3.4,4.4);
-  t.w=clamp((type==="gold"?1.08:1.38-progress*.30)*rand(.92,1.06),.92,1.52);
-  t.h=t.w*rand(.68,.86);
+  const baseW=clamp((type==="gold"?1.08:1.38-progress*.30)*rand(.92,1.06),.92,1.52);
+  const baseH=baseW*rand(.68,.86);
+  /* the window model is tall (aspect 0.705): keep the same pane area and
+     pricing, reshaped to the model's proportions */
+  t.h=Math.sqrt(baseW*baseH/.705);
+  t.w=t.h*.705;
   t.winX=clamp(variant.winSide*rand(.55,.85),-(t.houseW/2-t.w/2-.42),t.houseW/2-t.w/2-.42);
   t.winY=variant.winY+rand(-.07,.07);
   t.x=houseX+t.winX;t.y=t.winY;
@@ -3463,9 +3495,9 @@ function targetAtPoint(point){
   return best;
 }
 function disposeGroup(gr){
-  const shared=[woodTex,metalTex,smudgeTex,glowTex()];
+  const shared=[smudgeTex,glowTex()];
   gr.traverse(o=>{
-    if(o.geometry)o.geometry.dispose();
+    if(o.geometry&&!(o.userData&&o.userData.sharedGeo))o.geometry.dispose();
     if(o.material){(Array.isArray(o.material)?o.material:[o.material]).forEach(m=>{
       if(m.map&&shared.indexOf(m.map)<0)m.map.dispose();
       m.dispose()})}
