@@ -14,7 +14,7 @@
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;overflow:hidden;font-family:"Hiragino Maru Gothic ProN","M PLUS Rounded 1c",sans-serif;
-background:linear-gradient(180deg,#fff3d6 0%,#ffe3ae 55%,#f7c98b 100%);color:#5b3a1e;text-size-adjust:100%;-webkit-text-size-adjust:100%}
+background:#050302;color:#5b3a1e;text-size-adjust:100%;-webkit-text-size-adjust:100%}
 #view{position:fixed;inset:0;touch-action:none}
 #hud{position:fixed;top:0;left:0;right:0;padding:calc(8px + env(safe-area-inset-top)) 10px 0;pointer-events:none;z-index:5}
 #targetCard{margin:0 auto;max-width:520px;background:rgba(255,255,255,.92);border:3px solid #e8a33d;border-radius:18px;
@@ -60,7 +60,7 @@ padding:9px 18px;border-radius:999px;font-weight:700;font-size:14px;opacity:0;po
 </head>
 <body>
 <canvas id="view"></canvas>
-<div id="ver">Ver.2026.12.31-6</div>
+<div id="ver">Ver.2026.12.31-7</div>
 <div id="hud">
   <div id="targetCard">
     <div id="roundLine">第1問 / 5問</div>
@@ -196,27 +196,17 @@ renderer.outputEncoding=THREE.sRGBEncoding;
 renderer.toneMapping=THREE.ACESFilmicToneMapping; /* filmic light rolloff, like a camera */
 renderer.toneMappingExposure=1.02;
 const scene=new THREE.Scene();
-{ /* warm shop-wall gradient backdrop instead of a flat colour */
-  const c=document.createElement('canvas');c.width=16;c.height=256;
-  const g=c.getContext('2d'),gr=g.createLinearGradient(0,0,0,256);
-  gr.addColorStop(0,'#ffe9c2');gr.addColorStop(0.55,'#ffd49b');gr.addColorStop(1,'#eaa96e');
-  g.fillStyle=gr;g.fillRect(0,0,16,256);
-  const bg=new THREE.CanvasTexture(c);bg.encoding=THREE.sRGBEncoding;scene.background=bg;
-}
-scene.fog=new THREE.Fog(0xf4c98d,30,52);
-/* Image-based lighting: a tiny virtual room (bright ceiling panel, cool window
-   on the left, warm bounce on the right) is prefiltered with PMREM and used as
-   the environment map, so every surface picks up realistic reflections. */
+/* No brightness except the pendant lamps: black backdrop and fog. */
+scene.background=new THREE.Color(0x000000);
+scene.fog=new THREE.Fog(0x000000,30,52);
+/* Image-based lighting from the lamps only: a black room holding just the
+   three pendant-lamp globes is prefiltered with PMREM, so surfaces reflect
+   the lamps and nothing else (no ceiling panel, window or wall bounce). */
 {
   const env=new THREE.Scene();
   const room=new THREE.Mesh(new THREE.BoxGeometry(24,14,24),
-    new THREE.MeshBasicMaterial({side:THREE.BackSide,color:new THREE.Color(0.32,0.24,0.16)}));
+    new THREE.MeshBasicMaterial({side:THREE.BackSide,color:new THREE.Color(0,0,0)}));
   env.add(room);
-  function panel(w,h,color,x,y,z,rx,ry){
-    const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({color}));
-    m.position.set(x,y,z);m.rotation.set(rx||0,ry||0,0);env.add(m);
-  }
-  panel(14,8,new THREE.Color(0.75,0.58,0.36),0,6.9,0,Math.PI/2);         /* dim ceiling */
   /* three warm pendant-lamp globes: these become the distinct highlights
      reflected by metal, plastic, polished wood and the register screen */
   [[-4.6,4.8,-2.2],[0,5.4,-3.2],[4.6,4.8,-2.2]].forEach(([x,y,z])=>{
@@ -224,10 +214,6 @@ scene.fog=new THREE.Fog(0xf4c98d,30,52);
       new THREE.MeshBasicMaterial({color:new THREE.Color(5.2,3.15,1.25)}));
     globe.position.set(x,y,z);env.add(globe);
   });
-  panel(10,7,new THREE.Color(0.35,0.55,0.9),-11.9,1.5,0,0,Math.PI/2);     /* cool window */
-  panel(10,6,new THREE.Color(1.15,0.58,0.24),11.9,0.5,0,0,-Math.PI/2);    /* warm wall bounce */
-  panel(16,10,new THREE.Color(0.62,0.4,0.2),0,-6.9,0,-Math.PI/2);         /* wooden floor bounce */
-  panel(12,5,new THREE.Color(0.65,0.46,0.28),0,2,-11.9);                  /* back wall glow */
   const pmrem=new THREE.PMREMGenerator(renderer);
   scene.environment=pmrem.fromScene(env,0.035).texture;
   pmrem.dispose();
@@ -243,9 +229,7 @@ function layoutCamera(){
   camera.updateProjectionMatrix();
 }
 window.addEventListener('resize',layoutCamera);layoutCamera();
-scene.add(new THREE.HemisphereLight(0xffe9c4,0x8a5a2e,0.16));
-const fill=new THREE.DirectionalLight(0xcfe4ff,0.12); /* faint cool window fill, lamps do the work */
-fill.position.set(-8,5,5);scene.add(fill);
+/* No hemisphere/ambient/directional fill: the lamps below are the only lights. */
 
 /* Visible pendant lamps are the real light sources. Each lamp has:
    - a downward SpotLight (distance falloff + its own shadow map)
@@ -303,7 +287,7 @@ function makeLamp(x,z,phase){
   const beam=new THREE.Mesh(new THREE.CylinderGeometry(0.72,2.35,4.65,48,1,true),beamMat);
   beam.position.y=-5.80;beam.renderOrder=3;group.add(beam);
 
-  const spot=new THREE.SpotLight(0xffc37a,1.02,26,0.74,0.92,1.35);
+  const spot=new THREE.SpotLight(0xffc37a,1.45,26,0.74,0.92,1.35);
   spot.position.copy(bulb.position);spot.castShadow=true;
   const shadowRes=(window.innerWidth<700||window.devicePixelRatio>2)?1024:1280;
   spot.shadow.mapSize.set(shadowRes,shadowRes);
@@ -311,7 +295,7 @@ function makeLamp(x,z,phase){
   spot.shadow.bias=-0.0003;spot.shadow.normalBias=0.025;
   spot.target.position.set(0,-8.7,0.35);
   group.add(spot);group.add(spot.target);
-  const point=new THREE.PointLight(0xffb765,0.38,12,1.7);
+  const point=new THREE.PointLight(0xffb765,0.55,12,1.7);
   point.position.copy(bulb.position);group.add(point);
   const lamp={group,spot,point,bulbMat,haloMat,beamMat,phase};
   lamps.push(lamp);return lamp;
@@ -379,11 +363,9 @@ const reg=new THREE.Group();scene.add(reg);
 const regCanvas=document.createElement('canvas');regCanvas.width=256;regCanvas.height=150;
 const regTex=new THREE.CanvasTexture(regCanvas);regTex.encoding=THREE.sRGBEncoding;
 const regScreen=new THREE.Mesh(new THREE.PlaneGeometry(0.32,0.20),
-  new THREE.MeshPhysicalMaterial({color:0x101010,map:regTex,emissive:0xffffff,
-    emissiveMap:regTex,emissiveIntensity:0.82,roughness:0.16,metalness:0.05,
+  new THREE.MeshPhysicalMaterial({color:0xffffff,map:regTex,
+    roughness:0.16,metalness:0.05,
     clearcoat:1,clearcoatRoughness:0.08,envMapIntensity:1.35}));
-const screenGlow=new THREE.PointLight(0x86ffb4,0.55,2.4,1.8); /* light spilling from the register display */
-screenGlow.position.set(0.98,1.12,0.35);reg.add(screenGlow);
 regScreen.position.set(0.976,1.08,0.06); /* in front of the monitor face */regScreen.rotation.x=-0.43;reg.add(regScreen);
 function drawRegister(text,sub){
   const g=regCanvas.getContext('2d');
@@ -413,7 +395,7 @@ window.addEventListener('resize',positionRegister);positionRegister();
   const signTex=new THREE.CanvasTexture(c);signTex.encoding=THREE.sRGBEncoding;
   const sign=new THREE.Mesh(new THREE.PlaneGeometry(3.0,0.94),
     new THREE.MeshPhysicalMaterial({map:signTex,transparent:true,roughness:0.3,metalness:0.02,clearcoat:0.75,clearcoatRoughness:0.22,
-      envMapIntensity:0.9,emissive:0xffffff,emissiveMap:signTex,emissiveIntensity:0.3}));
+      envMapIntensity:0.9}));
   sign.position.set(1.95,-1.75,4.64);scene.add(sign);
 }
 
@@ -735,7 +717,7 @@ function animate(now){
     l.group.rotation.z=Math.sin(t*0.55+l.phase)*0.012;
     l.group.rotation.x=Math.cos(t*0.43+l.phase)*0.008;
     const glow=1+Math.sin(t*7.3+l.phase)*0.012+Math.sin(t*13.7+l.phase*2)*0.008;
-    l.spot.intensity=1.02*glow;l.point.intensity=0.38*glow;
+    l.spot.intensity=1.45*glow;l.point.intensity=0.55*glow;
     l.bulbMat.emissiveIntensity=2.25*glow;l.haloMat.opacity=0.52*glow;
     l.beamMat.uniforms.uStrength.value=0.16*glow;
   });
