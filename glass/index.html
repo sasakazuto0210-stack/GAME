@@ -111,7 +111,7 @@ input.name::placeholder{color:#8fb4d8}
     <div class="howto">
       🌃 あなたは夜の街の「ガラス割り犯」。でも正体は<b>ガラス屋さん</b>。窓を割れば明日は修理の仕事が増えて<b>売上アップ</b>！<br>
       🏠 家の窓ガラスを<b>タップ</b>すると、そこへ鉄球が飛んでパリーン！<br>
-      🚓 警察が追ってくるまでの<b>60秒</b>が勝負。時間が進むほどパトランプが近づいてきます。<br>
+      🚓 勝負は<b>60秒</b>。警察が<b>前や後ろから</b>追ってきます。警察を<b>タップして鉄球を当てると退治</b>できて、逃走時間が<b>+2秒</b>。ぶつかると<b>-3秒</b>でコンボ終了！<br>
       🚚 スタートすると、鉄球をたくさん積んだ軽トラックに乗って走り出します。そのまま本編へ！<br>
       🏠 家は街に固定されていて、<b>カメラが横にスクロール</b>していきます。家のバリエーションは<b>10種類</b>。窓が通り過ぎる前に狙って当てよう！<br>
       🔥 続けて割ると<b>コンボ</b>で売上倍率アップ（最大3倍）。はずすとコンボ終了！<br>
@@ -388,6 +388,12 @@ const Sound=(function(){
     rev(){if(!seOn||!ensure())return;
       zzfx(.5,.02,72,.08,.55,.5,2,1,9,0,0,0,0,.25); /* kei-truck engine rev */
       setTimeout(()=>zzfx(.45,.02,96,.06,.5,.55,2,1,7,0,0,0,0,.25),420)},
+    crash(){if(!seOn||!ensure())return;
+      zzfx(1.1,.08,150,.001,.05,.42,3,1,-10);              /* police car crash */
+      zzfx(.8,.15,900,.001,.03,.28,4,1,-18,0,0,0,0,.7);
+      for(let i=0;i<7;i++)
+        setTimeout(()=>zzfx(rand(.12,.28),.25,rand(2400,6200),.001,.015,rand(.08,.22),0,1,-7),
+          Math.random()*300)},
     siren(){if(!seOn||!ensure())return;
       [660,880,660,880].forEach((f,i)=>
         setTimeout(()=>zzfx(.28,0,f,.01,.09,.10,1,1),i*170))}, /* police siren, two-tone */
@@ -1055,6 +1061,211 @@ function updateTruck(dt){
     e.sp.material.opacity=.4*Math.max(0,1-e.age/.85);
     if(e.age>.85){scene.remove(e.sp);e.sp.material.dispose();exhaustPuffs.splice(i,1)}
   }
+}
+
+/* ---------- police pursuit ----------
+   Police cars chase from behind (near lane) and approach from the front
+   (far lane). Tapping one throws an iron ball at it; a hit defeats it
+   (spin-out + smoke) and buys +2 seconds. Letting one reach the truck
+   costs 3 seconds and ends the combo. */
+const policeCars=[];
+let policeTimer=5,policeDefeated=0,lastPoliceSide="";
+let _policeTex=null;
+function policeTexture(){
+  if(_policeTex)return _policeTex;
+  const c=document.createElement("canvas");c.width=512;c.height=160;
+  const g=c.getContext("2d");
+  g.fillStyle="#f4f7fb";g.fillRect(0,0,512,160);
+  g.fillStyle="#17365f";g.fillRect(0,0,512,34);g.fillRect(0,126,512,34);
+  g.fillStyle="#d92338";g.fillRect(0,34,512,10);
+  g.fillStyle="#102a4c";g.textAlign="center";g.textBaseline="middle";
+  g.font="900 72px sans-serif";g.fillText("警察",150,84);
+  g.font="900 58px sans-serif";g.fillText("POLICE",372,84);
+  _policeTex=new THREE.CanvasTexture(c);
+  _policeTex.encoding=THREE.sRGBEncoding;
+  return _policeTex;
+}
+function buildPoliceCar(side){
+  const group=new THREE.Group();
+  const body=new THREE.Group();group.add(body);
+  const white=new THREE.MeshStandardMaterial({color:0xf2f5f8,roughness:.3,metalness:.25,envMapIntensity:1.1});
+  const black=new THREE.MeshStandardMaterial({color:0x151a22,roughness:.45,metalness:.35,envMapIntensity:.9});
+  const dark=new THREE.MeshStandardMaterial({color:0x22262e,roughness:.7,metalness:.3});
+  const glassMat=new THREE.MeshStandardMaterial({color:0x8fc7e8,roughness:.08,metalness:.45,envMapIntensity:1.7,transparent:true,opacity:.78});
+  const add=(geo,mat,x,y,z)=>{const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);
+    m.castShadow=true;body.add(m);return m};
+  /* sedan body, facing +x locally (front cars are rotated to face -x) */
+  add(new THREE.BoxGeometry(2.18,.46,.84),white,0,.50,0);
+  add(new THREE.BoxGeometry(.55,.30,.80),white,.92,.62,0);       /* hood */
+  add(new THREE.BoxGeometry(.48,.34,.80),white,-.94,.64,0);      /* trunk */
+  add(new THREE.BoxGeometry(2.20,.14,.86),black,0,.31,0);        /* lower band */
+  add(new THREE.BoxGeometry(1.08,.52,.78),glassMat,-.04,.96,0);  /* cabin glass */
+  add(new THREE.BoxGeometry(1.02,.09,.82),white,-.04,1.25,0);    /* roof */
+  [[-.52,.40],[.44,.40],[-.52,-.40],[.44,-.40]].forEach(pt=>
+    add(new THREE.BoxGeometry(.09,.52,.06),black,pt[0],.96,pt[1]));
+  const shield=add(new THREE.BoxGeometry(.06,.46,.68),glassMat,.52,.98,0);shield.rotation.z=-.18;
+  const rear=add(new THREE.BoxGeometry(.06,.44,.68),glassMat,-.60,.98,0);rear.rotation.z=.16;
+  /* POLICE door panels on both sides */
+  const panelMat=new THREE.MeshStandardMaterial({map:policeTexture(),roughness:.42,metalness:.15});
+  const panelGeo=new THREE.PlaneGeometry(1.28,.40);
+  const panelA=new THREE.Mesh(panelGeo,panelMat);panelA.position.set(-.02,.54,.436);body.add(panelA);
+  const panelB=new THREE.Mesh(panelGeo,panelMat);panelB.position.set(-.02,.54,-.436);
+  panelB.rotation.y=Math.PI;body.add(panelB);
+  add(new THREE.BoxGeometry(.12,.20,.78),dark,1.13,.42,0);       /* front bumper */
+  add(new THREE.BoxGeometry(.12,.20,.78),dark,-1.13,.42,0);      /* rear bumper */
+  add(new THREE.BoxGeometry(.05,.22,.52),dark,1.10,.62,0);       /* grille */
+  [-.27,.27].forEach(z=>{
+    add(new THREE.SphereGeometry(.085,14,10),new THREE.MeshBasicMaterial({color:0xfff3c4}),1.12,.64,z);
+    add(new THREE.BoxGeometry(.05,.11,.24),new THREE.MeshBasicMaterial({color:0xff2438}),-1.12,.66,z);
+  });
+  const beam=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex(),color:0xffe9b0,
+    transparent:true,opacity:.55,depthWrite:false,blending:THREE.AdditiveBlending}));
+  beam.scale.set(1.05,.6,1);beam.position.set(1.42,.62,.24);body.add(beam);
+  /* light bar with flashing red/blue lamps */
+  add(new THREE.BoxGeometry(.72,.07,.34),dark,-.04,1.34,0);
+  const redLamp=add(new THREE.BoxGeometry(.30,.15,.30),
+    new THREE.MeshBasicMaterial({color:0xff2038}),-.23,1.45,0);
+  const blueLamp=add(new THREE.BoxGeometry(.30,.15,.30),
+    new THREE.MeshBasicMaterial({color:0x2266ff}),.15,1.45,0);
+  const mkGlow=color=>{const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex(),color,
+    transparent:true,opacity:.8,depthWrite:false,blending:THREE.AdditiveBlending}));
+    sp.scale.set(.95,.95,1);body.add(sp);return sp};
+  const redGlow=mkGlow(0xff3048);redGlow.position.set(-.23,1.48,.18);
+  const blueGlow=mkGlow(0x3377ff);blueGlow.position.set(.15,1.48,.18);
+  /* wheels */
+  const wheels=[];
+  const tyreGeo=new THREE.CylinderGeometry(.27,.27,.16,22);
+  const hubGeo=new THREE.CylinderGeometry(.12,.12,.18,16);
+  [[-.72,.42],[.72,.42],[-.72,-.42],[.72,-.42]].forEach(pt=>{
+    const wg=new THREE.Group();wg.position.set(pt[0],.27,pt[1]);body.add(wg);
+    const tyre=new THREE.Mesh(tyreGeo,dark);tyre.rotation.x=Math.PI/2;tyre.castShadow=true;wg.add(tyre);
+    const hub=new THREE.Mesh(hubGeo,new THREE.MeshStandardMaterial({color:0xd7dee8,roughness:.3,metalness:.9}));
+    hub.rotation.x=Math.PI/2;wg.add(hub);
+    wheels.push(wg);
+  });
+  const shadow=new THREE.Mesh(new THREE.PlaneGeometry(2.8,1.15),
+    new THREE.MeshBasicMaterial({map:glowTex(),color:0x000000,transparent:true,opacity:.45,depthWrite:false}));
+  shadow.rotation.x=-Math.PI/2;shadow.position.set(0,.02,0);group.add(shadow);
+  /* generous invisible tap target so a police car is easy to attack */
+  const hitbox=new THREE.Mesh(new THREE.BoxGeometry(2.65,1.85,1.25),
+    new THREE.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false}));
+  hitbox.position.set(0,.82,0);hitbox.name="policeHit";group.add(hitbox);
+  group.scale.setScalar(side==="back"?.72:.62);
+  if(side==="front")group.rotation.y=Math.PI; /* oncoming: face the truck */
+  return {group,body,wheels,hitbox,redLamp,blueLamp,redGlow,blueGlow,
+    side,state:"chase",relX:0,speed:0,t:0,spin:0,smokeTimer:0};
+}
+function policeCenter(p){
+  return new THREE.Vector3(p.group.position.x,FLOOR_Y+.72,p.group.position.z);
+}
+function spawnPolice(){
+  if(policeCars.some(p=>p.state==="chase"))return;
+  let side=Math.random()<.5?"back":"front";
+  if(side===lastPoliceSide&&Math.random()<.72)side=side==="back"?"front":"back";
+  lastPoliceSide=side;
+  const p=buildPoliceCar(side);
+  const hw=viewHalfW();
+  p.relX=side==="back"?-hw-.85:hw+.85;
+  const targetRel=truckRelX()+(side==="back"?.25:-.25);
+  const progress=clamp(1-timeLeft/60,0,1);
+  const duration=rand(5.4,6.1)-progress*1.25; /* seconds until it reaches the truck */
+  p.speed=Math.abs(targetRel-p.relX)/Math.max(3.6,duration);
+  p.group.position.set(cameraX+p.relX,FLOOR_Y,side==="back"?1.72:.68);
+  scene.add(p.group);policeCars.push(p);
+  showMsg(side==="back"?"🚓 後ろから警察！タップで退治！":"🚓 前から警察！タップで退治！");
+  Sound.siren();
+}
+function removePolice(p){
+  scene.remove(p.group);
+  p.group.traverse(o=>{
+    if(o.geometry)o.geometry.dispose();
+    if(o.material)o.material.dispose();
+  });
+}
+function clearPolice(){
+  policeCars.forEach(removePolice);
+  policeCars.length=0;policeTimer=5;
+}
+function defeatPolice(p){
+  if(!p||p.state!=="chase")return false;
+  p.state="defeated";p.t=0;
+  p.spin=rand(5.5,7.5)*(p.side==="back"?-1:1);
+  policeDefeated++;timeLeft+=2;
+  camShake=Math.max(camShake,.65);
+  Sound.crash();
+  if(navigator.vibrate)navigator.vibrate([50,30,80]);
+  showMsg("💥 警察を退治！逃走+2秒");
+  const scr=projectToScreen(policeCenter(p));
+  floatScore(scr[0],scr[1],"+2秒","#8fd3ff");
+  updateHud();
+  return true;
+}
+function policeCollision(p){
+  p.state="crashed";p.t=0;
+  p.spin=rand(3.5,5)*(p.side==="back"?1:-1);
+  timeLeft=Math.max(0,timeLeft-3);combo=0;comboTimer=0;camShake=1;
+  Sound.crash();
+  if(navigator.vibrate)navigator.vibrate([80,40,80]);
+  showMsg("🚓 警察にぶつかった！-3秒");
+  updateHud();
+}
+function updatePolice(dt){
+  if(playing&&!introPlaying){
+    policeTimer-=dt;
+    if(policeTimer<=0){
+      spawnPolice();
+      const progress=clamp(1-timeLeft/60,0,1);
+      policeTimer=rand(10.5,13.5)-progress*3.5;
+    }
+  }
+  for(let i=policeCars.length-1;i>=0;i--){
+    const p=policeCars[i];
+    const dir=p.side==="back"?1:-1;
+    /* flashing light bar */
+    const phase=Math.sin(elapsed*11+(p.side==="front"?1.7:0))>0;
+    const flicker=p.state==="chase"||Math.random()<.55;
+    p.redGlow.material.opacity=flicker&&phase?.9:.06;
+    p.blueGlow.material.opacity=flicker&&!phase?.9:.06;
+    p.redLamp.material.color.setHex(phase?0xff4058:0x7d1220);
+    p.blueLamp.material.color.setHex(!phase?0x4488ff:0x16356e);
+    let bounce=Math.abs(Math.sin(elapsed*10+i*2))*.025;
+    if(p.state==="chase"){
+      if(playing&&!introPlaying){
+        p.relX+=dir*p.speed*dt;
+        const truckRel=truckRelX();
+        if((p.side==="back"&&p.relX>=truckRel+.25)||
+           (p.side==="front"&&p.relX<=truckRel-.25))policeCollision(p);
+      }
+      p.wheels.forEach(w=>{w.rotation.z-=(cameraSpeed+dir*p.speed)*dt/.27});
+    }else{
+      /* defeated / crashed: spin out, smoke, and drop away */
+      p.t+=dt;
+      p.relX+=(p.side==="back"?-2.1:2.1)*dt*(p.state==="defeated"?1:.55);
+      p.body.rotation.y+=p.spin*dt;
+      p.body.rotation.z=Math.sin(Math.min(1,p.t*2.2)*Math.PI)*.13*(p.side==="back"?-1:1);
+      bounce=Math.sin(Math.min(1,p.t*3)*Math.PI)*.16;
+      p.smokeTimer-=dt;
+      if(p.smokeTimer<=0){
+        p.smokeTimer=.055;
+        const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex(),color:0x9aa4b2,
+          transparent:true,opacity:.5,depthWrite:false}));
+        sp.scale.set(.3,.3,1);
+        sp.position.set(p.group.position.x+rand(-.35,.35),FLOOR_Y+rand(.55,1.0),p.group.position.z);
+        scene.add(sp);exhaustPuffs.push({sp,age:0});
+      }
+      if(p.t>1.5){removePolice(p);policeCars.splice(i,1);continue}
+    }
+    p.group.position.x=cameraX+p.relX;
+    p.group.position.y=FLOOR_Y+bounce;
+  }
+}
+function policeAtRay(ray){
+  policeCars.forEach(p=>p.group.updateMatrixWorld(true));
+  const boxes=policeCars.filter(p=>p.state==="chase").map(p=>p.hitbox);
+  if(!boxes.length)return null;
+  const hits=ray.intersectObjects(boxes,false);
+  if(!hits.length)return null;
+  return policeCars.find(p=>p.hitbox===hits[0].object)||null;
 }
 
 /* ---------- glass pane ---------- */
@@ -1856,12 +2067,12 @@ for(let i=0;i<7;i++){
 let trailTimer=0;
 let ballAnim=null;
 let pendingThrow=null;   /* one tap remembered while the ball is flying */
-function throwBall(target,hit){
+function throwBall(target,hit,police=null){
   Sound.throwBall();armThrowT=1;
   ball.visible=true;ball.scale.set(1,1,1);
   ballTrail.forEach(g=>{g.visible=false;g.material.opacity=0});
   ballAnim={
-    t:0,dur:.18,hit,target:target.clone(),
+    t:0,dur:.18,hit,police,target:target.clone(),
     from:new THREE.Vector3(truckGroup.position.x-.42,FLOOR_Y+.95,1.15),
     falling:false,vel:new THREE.Vector3()
   };
@@ -1906,7 +2117,11 @@ function projectToScreen(point){
   const v=point.clone().project(camera);
   return [(v.x*.5+.5)*innerWidth,(-v.y*.5+.5)*innerHeight];
 }
-function impact(point){
+function impact(point,police=null){
+  if(police){ /* attacked a police car: defeat it (no penalty if already down) */
+    defeatPolice(police);
+    return "police";
+  }
   const t=targetAtPoint(point);
   if(!t){
     combo=0;comboTimer=0;Sound.miss();showMsg("はずれ！🚓見つかる！");
@@ -1953,15 +2168,15 @@ function impact(point){
   return "shatter";
 }
 
-function executeThrow(point){
-  throwBall(point,!!targetAtPoint(point));
+function executeThrow(point,police=null){
+  throwBall(point,!!police||!!targetAtPoint(point),police);
 }
-function queueThrow(point){
+function queueThrow(point,police=null){
   if(!playing)return;
   /* While the ball is still flying, remember the tap instead of dropping
      it. Once the ball has hit (falling phase) a new tap throws again. */
-  if(ballAnim&&!ballAnim.falling){pendingThrow=point.clone();return}
-  executeThrow(point);
+  if(ballAnim&&!ballAnim.falling){pendingThrow={point:point.clone(),police};return}
+  executeThrow(point,police);
 }
 function onTap(clientX,clientY){
   Sound.unlock();
@@ -1969,6 +2184,8 @@ function onTap(clientX,clientY){
   const ndc=new THREE.Vector2((clientX/innerWidth)*2-1,-(clientY/innerHeight)*2+1);
   const ray=new THREE.Raycaster();
   ray.setFromCamera(ndc,camera);
+  const police=policeAtRay(ray); /* attacking a police car takes priority */
+  if(police){queueThrow(policeCenter(police),police);return}
   const t=-ray.ray.origin.z/ray.ray.direction.z;
   if(!isFinite(t))return;
   queueThrow(ray.ray.origin.clone().addScaledVector(ray.ray.direction,t));
@@ -1992,6 +2209,7 @@ if(!window.PointerEvent){ /* very old browsers: touch fallback */
 function startGame(){
   Sound.unlock();
   score=0;broken=0;combo=0;maxCombo=0;comboTimer=0;timeLeft=60;cooldown=0;registered=false;pendingThrow=null;
+  policeDefeated=0;clearPolice();
   shards.forEach(sh=>{scene.remove(sh.mesh);if(sh.mesh.geometry)sh.mesh.geometry.dispose()});
   shards.length=0;
   ball.visible=false;ballAnim=null;
@@ -2006,7 +2224,7 @@ function startGame(){
 }
 function finishIntro(skipped){
   if(!introPlaying)return;
-  introPlaying=false;
+  introPlaying=false;policeTimer=5;
   if(skipped)cameraX=Math.max(cameraX,-1.05);
   $("skipHint").hidden=true;
   $("hud").hidden=false;$("thickness").hidden=false;
@@ -2014,11 +2232,11 @@ function finishIntro(skipped){
   showMsg("割って回れ！🚓💨");Sound.siren();
 }
 function endGame(){
-  playing=false;introPlaying=false;pendingThrow=null;$("skipHint").hidden=true;
+  playing=false;introPlaying=false;pendingThrow=null;$("skipHint").hidden=true;clearPolice();
   $("hud").hidden=true;$("thickness").hidden=true;$("combo").classList.remove("show");
   if(score>best){best=score;localStorage.setItem("glass_best",String(best))}
   $("finalScore").textContent=score.toLocaleString()+"円";
-  $("finalDetail").textContent="明日の修理依頼 "+broken+"件 ／ 最大 "+maxCombo+"コンボ"+(score>=best&&score>0?" ／ 🎉 売上自己ベスト！":"")+"\nガラス屋さんの売上は右肩上がり…でも警察が追っている！";
+  $("finalDetail").textContent="明日の修理依頼 "+broken+"件 ／ 警察退治 "+policeDefeated+"台 ／ 最大 "+maxCombo+"コンボ"+(score>=best&&score>0?" ／ 🎉 売上自己ベスト！":"")+"\nガラス屋さんの売上は右肩上がり…でも警察が追っている！";
   $("resultScr").hidden=false;
   Sound.siren();Sound.fanfare();
   fetch(SB+"/rest/v1/scores",{method:"POST",
@@ -2030,7 +2248,7 @@ $("startBtn").onclick=startGame;
 $("retryBtn").onclick=startGame;
 $("toTitleBtn").onclick=()=>{
   $("resultScr").hidden=true;$("titleScr").hidden=false;
-  resetStreet();refreshBest();
+  clearPolice();resetStreet();refreshBest();
 };
 function refreshBest(){
   $("titleBest").textContent=best>0?"売上自己ベスト "+best.toLocaleString()+"円":"";
@@ -2098,7 +2316,7 @@ $("registerBtn").onclick=async()=>{
   $("registerBtn").disabled=false;
 };
 $("shareBtn").onclick=()=>{
-  const text="🌃ガラス割り犯（正体はガラス屋さん）で売上 "+score.toLocaleString()+"円！修理依頼 "+broken+"件ゲット💴🚓\n"+
+  const text="🌃ガラス割り犯（正体はガラス屋さん）で売上 "+score.toLocaleString()+"円！修理依頼 "+broken+"件、警察退治 "+policeDefeated+"台💴🚓\n"+
     "https://macsgame.vercel.app/glass/\n#ガラス割り犯 #個人開発 #ブラウザゲーム";
   window.open("https://twitter.com/intent/tweet?text="+encodeURIComponent(text),"_blank","noopener");
 };
@@ -2166,10 +2384,12 @@ function animate(now){
     refreshBadge(false);
   }
   updateTruck(dt);
+  updatePolice(dt);
   /* ball physics */
   if(ballAnim){
     const b=ballAnim;
     if(!b.falling){
+      if(b.police&&b.police.state==="chase")b.target.copy(policeCenter(b.police)); /* track the moving car */
       b.t+=dt/b.dur;
       const k=Math.min(1,b.t);
       ball.position.lerpVectors(b.from,b.target,k);
@@ -2188,14 +2408,14 @@ function animate(now){
       if(k>=1){
         ballTrail.forEach(g=>{g.visible=false;g.material.opacity=0});
         ball.scale.set(1.14,1.14,.78); /* brief squash on impact */
-        const outcome=impact(b.target);
+        const outcome=impact(b.target,b.police);
         b.falling=true;
         if(playing&&pendingThrow){
-          const pt=pendingThrow;pendingThrow=null;executeThrow(pt);
+          const pt=pendingThrow;pendingThrow=null;executeThrow(pt.point,pt.police);
         }
         /* cracked but not broken: the ball bounces back toward the viewer
            and drops on the near side; shattered: it flies through */
-        if(outcome==="crack")b.vel.set(rand(-.45,.45),rand(.15,.7),rand(1.9,2.7));
+        if(outcome==="crack"||outcome==="police")b.vel.set(rand(-.45,.45),rand(.15,.7),rand(1.9,2.7));
         else b.vel.set(rand(-.6,.6),rand(.4,1.2),outcome==="shatter"?rand(-2.2,-1.2):rand(-.5,.5));
       }
     }else{
