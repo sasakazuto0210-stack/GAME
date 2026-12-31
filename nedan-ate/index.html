@@ -93,7 +93,7 @@ padding:9px 18px;border-radius:999px;font-weight:700;font-size:14px;opacity:0;po
 </head>
 <body>
 <canvas id="view"></canvas>
-<div id="ver">Ver.2026.12.31-14</div>
+<div id="ver">Ver.2026.12.31-15</div>
 <div id="hud">
   <div id="targetCard">
     <div id="roundLine">第1問 / 5問</div>
@@ -736,32 +736,32 @@ let detailLampLevel=0,detailSpot,detailBeamMat,detailBulbMat,detailHaloMat;
   const brass=new THREE.MeshPhysicalMaterial({color:0xb08a45,roughness:0.27,metalness:0.88,clearcoat:0.35,envMapIntensity:1.45});
   const cord=new THREE.Mesh(new THREE.CylinderGeometry(0.025,0.025,3.2,10),
     new THREE.MeshStandardMaterial({color:0x4a3421,roughness:0.65}));
-  cord.position.set(0,8.3,4.0);detailLamp.add(cord);
+  cord.position.set(0,9.1,4.0);detailLamp.add(cord);
   const socket=new THREE.Mesh(new THREE.CylinderGeometry(0.17,0.20,0.34,24),brass);
-  socket.position.set(0,6.62,4.0);detailLamp.add(socket);
+  socket.position.set(0,7.42,4.0);detailLamp.add(socket);
   const shadeGeo=new THREE.CylinderGeometry(0.34,0.98,0.82,48,1,true);
   const shade=new THREE.Mesh(shadeGeo,new THREE.MeshPhysicalMaterial({color:0x2f6f5e,
     roughness:0.32,metalness:0.28,clearcoat:0.7,envMapIntensity:1.15}));
-  shade.position.set(0,6.18,4.0);detailLamp.add(shade);
+  shade.position.set(0,6.98,4.0);detailLamp.add(shade);
   const shadeInner=new THREE.Mesh(shadeGeo,new THREE.MeshStandardMaterial({color:0xfff0cf,
     roughness:0.55,side:THREE.BackSide,emissive:0xffb45e,emissiveIntensity:1.2}));
   shadeInner.position.copy(shade.position);detailLamp.add(shadeInner);
   const rim=new THREE.Mesh(new THREE.TorusGeometry(0.98,0.035,12,56),brass);
-  rim.rotation.x=Math.PI/2;rim.position.set(0,5.77,4.0);detailLamp.add(rim);
+  rim.rotation.x=Math.PI/2;rim.position.set(0,6.57,4.0);detailLamp.add(rim);
   detailBulbMat=new THREE.MeshPhysicalMaterial({color:0xfff3d2,roughness:0.14,clearcoat:1,
     emissive:0xffc36b,emissiveIntensity:0,transparent:true,opacity:0.97});
   const bulb=new THREE.Mesh(new THREE.SphereGeometry(0.29,28,20),detailBulbMat);
-  bulb.position.set(0,5.62,4.0);detailLamp.add(bulb);
+  bulb.position.set(0,6.42,4.0);detailLamp.add(bulb);
   detailHaloMat=new THREE.SpriteMaterial({map:haloTex,transparent:true,opacity:0,
     blending:THREE.AdditiveBlending,depthWrite:false,toneMapped:false});
-  const halo=new THREE.Sprite(detailHaloMat);halo.scale.set(3.1,3.1,1);
+  const halo=new THREE.Sprite(detailHaloMat);halo.scale.set(4.4,4.4,1);
   halo.position.copy(bulb.position);halo.renderOrder=6;detailLamp.add(halo);
   detailBeamMat=new THREE.MeshBasicMaterial({color:0xffbe78,transparent:true,opacity:0,
     blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide});
-  const beam=new THREE.Mesh(new THREE.CylinderGeometry(0.62,2.15,4.8,48,1,true),detailBeamMat);
-  beam.position.set(0,3.3,4.0);beam.renderOrder=5;detailLamp.add(beam);
+  const beam=new THREE.Mesh(new THREE.CylinderGeometry(0.62,2.15,5.6,48,1,true),detailBeamMat);
+  beam.position.set(0,3.7,4.0);beam.renderOrder=5;detailLamp.add(beam);
   detailSpot=new THREE.SpotLight(0xffc37a,0,14,0.58,0.92,1.15);
-  detailSpot.position.set(0,5.6,4.0);
+  detailSpot.position.set(0,6.4,4.0);
   detailSpot.target.position.set(0,1.1,4.0);
   detailLamp.add(detailSpot);detailLamp.add(detailSpot.target);
 }
@@ -1009,9 +1009,9 @@ function animate(now){
       it.group.rotation.x+=(detailRotX-it.group.rotation.x)*0.2;
       detailLampLevel+=(1-detailLampLevel)*0.07;
       const flick=1+Math.sin(t*9.1)*0.015+Math.sin(t*15.3)*0.01;
-      detailSpot.intensity=30*detailLampLevel*flick;
-      detailBeamMat.opacity=0.45*detailLampLevel*flick;
-      detailBulbMat.emissiveIntensity=18*detailLampLevel*flick;
+      detailSpot.intensity=120*detailLampLevel*flick;
+      detailBeamMat.opacity=0.9*detailLampLevel*flick;
+      detailBulbMat.emissiveIntensity=72*detailLampLevel*flick;
       detailHaloMat.opacity=1.0*detailLampLevel*flick;
     }else if(it!==dragItem){
       it.group.position.lerp(it.targetPos,0.16);
