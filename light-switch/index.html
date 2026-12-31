@@ -3,6 +3,9 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
+<meta http-equiv="Expires" content="0">
 <title>ライトスイッチ | まっくすのゲーム置き場</title>
 <meta name="description" content="3Dモデルのライトスイッチ。タップするとパチッと倒れて、部屋の明かりがついたり消えたりします。">
 <style>
@@ -10,7 +13,7 @@
 html,body{margin:0;height:100%;overflow:hidden;font-family:"Hiragino Maru Gothic ProN","M PLUS Rounded 1c",sans-serif;
 background:#2b2620;transition:background 0.45s ease}
 body.on{background:#f7ead2}
-#view{position:fixed;inset:0;touch-action:none;cursor:pointer}
+#view{position:fixed;inset:0;display:block;width:100%;height:100%;touch-action:none;cursor:pointer}
 header{position:fixed;top:0;left:0;right:0;padding:16px 16px 0;text-align:center;pointer-events:none;
 color:#e8dcc4;transition:color .45s ease}
 body.on header{color:#6b4a26}
@@ -24,7 +27,7 @@ box-shadow:0 0 26px rgba(255,190,90,.65)}
 #count{position:fixed;left:50%;bottom:calc(10px + env(safe-area-inset-bottom));transform:translateX(-50%);
 font-size:11px;color:#9a8a70;pointer-events:none;white-space:nowrap}
 body.on #count{color:#a07c4e}
-#ver{position:fixed;right:10px;bottom:calc(4px + env(safe-area-inset-bottom));font-size:10px;color:rgba(150,130,100,.6);pointer-events:none}
+#ver{position:fixed;right:10px;bottom:calc(8px + env(safe-area-inset-bottom));padding:3px 9px;border-radius:999px;background:rgba(40,32,24,.72);font-size:12px;font-weight:700;color:#fff;pointer-events:none}
 </style>
 </head>
 <body class="on">
@@ -32,7 +35,7 @@ body.on #count{color:#a07c4e}
 <header><h1>💡 ライトスイッチ</h1><p>スイッチをタップすると、パチッと切り替わるよ<br>ドラッグで少しだけ角度も変えられます</p></header>
 <div id="status">ON ・ 明るい</div>
 <div id="count">押した回数 0回</div>
-<div id="ver">Ver.2027.01.01-2</div>
+<div id="ver">Ver.2027.01.01-3</div>
 <script>
 /**
  * @license
@@ -176,16 +179,22 @@ canvas.addEventListener('pointercancel',()=>{down=null;});
 addEventListener('keydown',e=>{if(e.code==='Space'||e.code==='Enter'){e.preventDefault();toggle();}});
 function resize(){
   const w=innerWidth,h=innerHeight;
-  renderer.setSize(w,h,false);
+  // updateStyle must stay enabled (and #view is width/height:100% in CSS):
+  // with setSize(w,h,false) the canvas keeps its drawing-buffer size as its
+  // CSS size, so on high-DPR phones it displayed ~2x too large/cropped and
+  // the camera pull-back never showed on screen.
+  renderer.setSize(w,h,true);
   camera.aspect=w/h;
   // fit switch height (2.69) and width (1.69) with generous margin (pulled back)
   const vfov=THREE.MathUtils.degToRad(camera.fov/2);
-  const distH=(2.69/2+1.15)/Math.tan(vfov);
-  const distW=(1.69/2+0.85)/(Math.tan(vfov)*camera.aspect);
-  camDist=Math.max(distH,distW,5.0);
+  const distH=(2.69/2+1.9)/Math.tan(vfov);
+  const distW=(1.69/2+1.15)/(Math.tan(vfov)*camera.aspect);
+  camDist=Math.max(distH,distW,6.0);
   camera.updateProjectionMatrix();placeCam();
 }
-addEventListener('resize',resize);resize();applyLight();
+addEventListener('resize',resize);
+if(window.visualViewport)visualViewport.addEventListener('resize',resize);
+resize();applyLight();
 let last=performance.now(),lightMix=1;
 function frame(now){
   requestAnimationFrame(frame);
