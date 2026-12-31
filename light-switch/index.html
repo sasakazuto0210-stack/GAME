@@ -35,7 +35,7 @@ body.on #count{color:#a07c4e}
 <header><h1>💡 ライトスイッチ</h1><p>スイッチをタップすると、パチッと切り替わるよ<br>ドラッグで少しだけ角度も変えられます</p></header>
 <div id="status">ON ・ 明るい</div>
 <div id="count">押した回数 0回</div>
-<div id="ver">Ver.2027.01.01-4</div>
+<div id="ver">Ver.2027.01.01-5</div>
 <script>
 /**
  * @license
@@ -75,22 +75,57 @@ const camera=new THREE.PerspectiveCamera(38,1,0.1,50);
 let camYaw=0,camPitch=0.04,camDist=7.5;
 function placeCam(){
   // aim slightly right/down so the switch (left) and plant (right) both fit
-  camera.position.set(0.45+Math.sin(camYaw)*camDist,-0.15+Math.sin(camPitch)*camDist,Math.cos(camYaw)*Math.cos(camPitch)*camDist);
-  camera.lookAt(0.45,-0.15,0);
+  camera.position.set(0.35+Math.sin(camYaw)*camDist,-0.30+Math.sin(camPitch)*camDist,Math.cos(camYaw)*Math.cos(camPitch)*camDist);
+  camera.lookAt(0.35,-0.30,0);
 }
 const ambient=new THREE.AmbientLight(0xfff2dd,0.55);scene.add(ambient);
 const lamp=new THREE.PointLight(0xffd9a0,1.15,20,1.6);lamp.position.set(1.6,2.4,3.2);
 lamp.castShadow=true;lamp.shadow.mapSize.set(1024,1024);lamp.shadow.bias=-0.002;scene.add(lamp);
 const fill=new THREE.DirectionalLight(0xdfe8ff,0.25);fill.position.set(-3,1.5,4);scene.add(fill);
-const pilotGlow=new THREE.PointLight(0xff7a1a,0,3,2);pilotGlow.position.set(0.18,-0.38,0.55);scene.add(pilotGlow);
+const pilotGlow=new THREE.PointLight(0xff7a1a,0,3,2);pilotGlow.position.set(-0.84,0.02,0.30);scene.add(pilotGlow);
+const hemi=new THREE.HemisphereLight(0xfff4dc,0x39512f,0.43);scene.add(hemi);
+const plantSpot=new THREE.SpotLight(0xffd7a8,1.30,12,0.50,0.85,1.35);
+plantSpot.position.set(0.35,2.85,3.45);
+plantSpot.target.position.set(1.55,-1.45,0.45);
+plantSpot.castShadow=true;plantSpot.shadow.mapSize.set(1024,1024);
+plantSpot.shadow.bias=-0.0004;plantSpot.shadow.normalBias=0.025;
+plantSpot.shadow.camera.near=1;plantSpot.shadow.camera.far=10;
+scene.add(plantSpot);scene.add(plantSpot.target);
+const plantRim=new THREE.PointLight(0xa8dcff,0.58,6,1.7);
+plantRim.position.set(3.05,-0.30,0.05);scene.add(plantRim);
+const plantBounce=new THREE.PointLight(0x8fbf6a,0.30,5,1.8);
+plantBounce.position.set(1.45,-2.15,1.85);scene.add(plantBounce);
+lamp.shadow.normalBias=0.02;
+
+// Image-based light for reflections: a tiny virtual room (warm ceiling,
+// cool window at left, green floor bounce) baked through PMREM. Materials
+// opt in with envMapIntensity; the plant gets the strongest response.
+(function makeEnvironment(){
+  const envScene=new THREE.Scene();
+  envScene.background=new THREE.Color(0x241c14);
+  function panel(color,scale,w,h,x,y,z,rx,ry){
+    const c=new THREE.Color(color);c.multiplyScalar(scale);
+    const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),
+      new THREE.MeshBasicMaterial({color:c,side:THREE.DoubleSide}));
+    m.position.set(x,y,z);m.rotation.set(rx,ry,0);envScene.add(m);
+  }
+  panel(0xffd9a0,5.0,7,4, 0,4,0, Math.PI/2,0);       // warm ceiling lamp
+  panel(0xbdd8ff,2.2,4,5, -4,1,0, 0,Math.PI/2);      // cool window, left
+  panel(0xffe8c8,1.1,8,4, 0,1,5, 0,Math.PI);         // soft front fill
+  panel(0x5d7d45,0.9,8,5, 0,-4,0, -Math.PI/2,0);     // green floor bounce
+  panel(0xffb37a,1.6,3,4, 4,1.5,-1, 0,-Math.PI/2);   // warm side glow
+  const pmrem=new THREE.PMREMGenerator(renderer);
+  scene.environment=pmrem.fromScene(envScene,0.05).texture;
+  pmrem.dispose();
+})();
 
 // wall
-const wallMat=new THREE.MeshStandardMaterial({color:0xe9dfca,roughness:0.95,metalness:0});
+const wallMat=new THREE.MeshStandardMaterial({color:0xe9dfca,roughness:0.95,metalness:0,envMapIntensity:0.10});
 const wall=new THREE.Mesh(new THREE.PlaneGeometry(30,30),wallMat);
 wall.position.z=-0.24;wall.receiveShadow=true;scene.add(wall);
 
 // floor
-const floorMat=new THREE.MeshStandardMaterial({color:0xb98a5e,roughness:0.8,metalness:0});
+const floorMat=new THREE.MeshStandardMaterial({color:0xb98a5e,roughness:0.62,metalness:0,envMapIntensity:0.28});
 const floor=new THREE.Mesh(new THREE.PlaneGeometry(30,14),floorMat);
 floor.rotation.x=-Math.PI/2;floor.position.set(0,-2.6,6.7);floor.receiveShadow=true;scene.add(floor);
 
@@ -98,25 +133,68 @@ floor.rotation.x=-Math.PI/2;floor.position.set(0,-2.6,6.7);floor.receiveShadow=t
 // the source MTL had no textures, only a black wire material)
 const plantGroup=new THREE.Group();
 const plantMats={
-  pot:new THREE.MeshStandardMaterial({color:0xb56545,roughness:0.85,metalness:0}),
-  soil:new THREE.MeshStandardMaterial({color:0x4a3423,roughness:1,metalness:0}),
-  leaves:new THREE.MeshStandardMaterial({color:0x3f7d3a,roughness:0.65,metalness:0,side:THREE.DoubleSide}),
-  leaves2:new THREE.MeshStandardMaterial({color:0x57a047,roughness:0.65,metalness:0,side:THREE.DoubleSide})
+  pot:new THREE.MeshPhysicalMaterial({color:0xb56545,roughness:0.58,metalness:0,clearcoat:0.28,clearcoatRoughness:0.65,envMapIntensity:0.55,vertexColors:true}),
+  soil:new THREE.MeshStandardMaterial({color:0x4a3423,roughness:1,metalness:0,envMapIntensity:0.14,vertexColors:true}),
+  leaves:new THREE.MeshPhysicalMaterial({color:0x3f7d3a,roughness:0.48,metalness:0,clearcoat:0.42,clearcoatRoughness:0.5,envMapIntensity:0.78,vertexColors:true,side:THREE.DoubleSide}),
+  leaves2:new THREE.MeshPhysicalMaterial({color:0x57a047,roughness:0.52,metalness:0,clearcoat:0.36,clearcoatRoughness:0.55,envMapIntensity:0.72,vertexColors:true,side:THREE.DoubleSide})
 };
+plantMats.leaves.shadowSide=THREE.FrontSide;
+plantMats.leaves2.shadowSide=THREE.FrontSide;
+// Deterministic per-vertex tint: leaf tips run yellow-green, shaded inner
+// leaves run deep green, pot/soil get fired-clay / crumb variation.
+function tintPlantGeometry(geo,name){
+  const pos=geo.attributes.position,nor=geo.attributes.normal;
+  const col=new Float32Array(pos.count*3);
+  for(let i=0;i<pos.count;i++){
+    const x=pos.getX(i),y=pos.getY(i),z=pos.getZ(i);
+    const h=Math.sin(x*12.9898+y*78.233+z*37.719)*43758.5453;
+    const n=h-Math.floor(h);
+    let r=1,g=1,b=1;
+    if(name==='leaves'||name==='leaves2'){
+      const tip=Math.max(0,Math.min(1,(y-0.65)/1.35));
+      const up=Math.max(0,nor.getY(i));
+      const shade=0.68+0.34*n+0.18*tip+0.10*up;
+      r=shade*(0.82+0.38*tip);g=shade*(0.94+0.16*tip);b=shade*(0.78-0.10*tip);
+    }else if(name==='pot'){
+      const shade=0.84+0.24*n+0.08*Math.max(0,nor.getY(i));
+      r=shade*1.04;g=shade*0.96;b=shade*0.90;
+    }else{
+      const shade=0.68+0.46*n;r=shade;g=shade*0.94;b=shade*0.88;
+    }
+    col[i*3]=r;col[i*3+1]=g;col[i*3+2]=b;
+  }
+  geo.setAttribute('color',new THREE.BufferAttribute(col,3));
+  return geo;
+}
 for(const name of Object.keys(PLANT)){
-  const m=new THREE.Mesh(meshGeo(PLANT[name]),plantMats[name]);
+  const m=new THREE.Mesh(tintPlantGeometry(meshGeo(PLANT[name]),name),plantMats[name]);
   m.castShadow=true;m.receiveShadow=true;plantGroup.add(m);
 }
-plantGroup.position.set(1.75,-2.6,0.45);
+plantGroup.position.set(1.55,-2.6,0.45);
+// Soft contact shadow under the pot, on top of the real shadow-map shadow.
+(function contactShadow(){
+  const cv=document.createElement('canvas');cv.width=cv.height=128;
+  const ctx=cv.getContext('2d');
+  const grad=ctx.createRadialGradient(64,64,4,64,64,62);
+  grad.addColorStop(0,'rgba(20,12,6,0.55)');
+  grad.addColorStop(0.55,'rgba(20,12,6,0.28)');
+  grad.addColorStop(1,'rgba(20,12,6,0)');
+  ctx.fillStyle=grad;ctx.fillRect(0,0,128,128);
+  const tex=new THREE.CanvasTexture(cv);
+  const disc=new THREE.Mesh(new THREE.PlaneGeometry(1.75,1.75),
+    new THREE.MeshBasicMaterial({map:tex,transparent:true,depthWrite:false}));
+  disc.rotation.x=-Math.PI/2;disc.position.set(1.55,-2.585,0.45);
+  disc.renderOrder=1;scene.add(disc);
+})();
 plantGroup.rotation.y=0.4;
 scene.add(plantGroup);
 
 const group=new THREE.Group();scene.add(group);
 const mats={
-  Base:new THREE.MeshPhysicalMaterial({color:0xf4efe4,roughness:0.42,metalness:0,clearcoat:0.35,clearcoatRoughness:0.5}),
-  Switch_Base:new THREE.MeshPhysicalMaterial({color:0xe3ddd0,roughness:0.5,metalness:0,clearcoat:0.25,clearcoatRoughness:0.6}),
-  Switch_Button:new THREE.MeshPhysicalMaterial({color:0xfaf5ea,roughness:0.34,metalness:0,clearcoat:0.55,clearcoatRoughness:0.35}),
-  Screws:new THREE.MeshStandardMaterial({color:0x9aa0a6,roughness:0.35,metalness:0.9})
+  Base:new THREE.MeshPhysicalMaterial({color:0xf4efe4,roughness:0.42,metalness:0,clearcoat:0.35,clearcoatRoughness:0.5,envMapIntensity:0.42}),
+  Switch_Base:new THREE.MeshPhysicalMaterial({color:0xe3ddd0,roughness:0.5,metalness:0,clearcoat:0.25,clearcoatRoughness:0.6,envMapIntensity:0.42}),
+  Switch_Button:new THREE.MeshPhysicalMaterial({color:0xfaf5ea,roughness:0.34,metalness:0,clearcoat:0.55,clearcoatRoughness:0.35,envMapIntensity:0.50}),
+  Screws:new THREE.MeshStandardMaterial({color:0x9aa0a6,roughness:0.35,metalness:0.9,envMapIntensity:0.85})
 };
 let buttonPivot=null,buttonMesh=null;
 for(const name of Object.keys(DATA)){
@@ -128,6 +206,11 @@ for(const name of Object.keys(DATA)){
     buttonPivot.add(m);group.add(buttonPivot);buttonMesh=m;
   }else group.add(m);
 }
+group.scale.setScalar(0.46);
+group.position.set(-0.92,0.18,-0.12);
+const hitArea=new THREE.Mesh(new THREE.PlaneGeometry(2.35,3.15),
+  new THREE.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false,colorWrite:false}));
+hitArea.position.set(0,0,0.38);hitArea.renderOrder=-1;group.add(hitArea);
 // pilot lamp (hotaru) on the button, lower right
 const pilotMat=new THREE.MeshStandardMaterial({color:0x552200,emissive:0xff6a00,emissiveIntensity:0,roughness:0.4});
 const pilot=new THREE.Mesh(new THREE.CircleGeometry(0.037,24),pilotMat);
@@ -209,12 +292,12 @@ function resize(){
   // the camera pull-back never showed on screen.
   renderer.setSize(w,h,true);
   camera.aspect=w/h;
-  // fit switch (left, x -0.85..0.85) + plant (right, to x ~2.6) and
-  // switch top (y 1.34) down to the floor (y -2.6), with margin
+  // fit the small switch (left, x ~-1.31..-0.53) + plant (right, to x ~2.48)
+  // and switch top (y ~0.80) down to the floor (y -2.6), with margin
   const vfov=THREE.MathUtils.degToRad(camera.fov/2);
-  const distH=3.45/Math.tan(vfov);
-  const distW=2.47/(Math.tan(vfov)*camera.aspect);
-  camDist=Math.max(distH,distW,6.0);
+  const distH=2.80/Math.tan(vfov);
+  const distW=2.28/(Math.tan(vfov)*camera.aspect);
+  camDist=Math.max(distH,distW,6.2);
   camera.updateProjectionMatrix();placeCam();
 }
 addEventListener('resize',resize);
@@ -236,6 +319,14 @@ function frame(now){
   ambient.intensity=0.07+0.48*lightMix;
   lamp.intensity=0.06+1.09*lightMix;
   fill.intensity=0.03+0.22*lightMix;
+  hemi.intensity=0.05+0.38*lightMix;
+  plantSpot.intensity=0.04+1.26*lightMix;
+  plantRim.intensity=0.03+0.55*lightMix;
+  plantBounce.intensity=0.02+0.28*lightMix;
+  plantMats.leaves.envMapIntensity=0.07+0.71*lightMix;
+  plantMats.leaves2.envMapIntensity=0.07+0.65*lightMix;
+  plantMats.pot.envMapIntensity=0.05+0.50*lightMix;
+  plantMats.soil.envMapIntensity=0.02+0.12*lightMix;
   wallMat.color.setRGB(0.16+0.75*lightMix,0.14+0.73*lightMix,0.12+0.67*lightMix);
   floorMat.color.setRGB(0.10+0.62*lightMix,0.07+0.47*lightMix,0.05+0.32*lightMix);
   renderer.render(scene,camera);
