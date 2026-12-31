@@ -140,7 +140,7 @@ td,th{padding:6px;border-bottom:1px solid #eee;text-align:left}
     </div>
     <div class="titleRules rankingRules">
       <b>🏆 ランキングのルール</b>
-      <div>64石で完全制覇した人は「👑 殿堂入り」の別枠に入ります。殿堂入りの中では、ズル回数が少ない人ほど上位（同じ回数は先に達成した人が上）。通常ランキングは64石未満の記録で競い、勝った時の石数が多いほど上位です。どちらの枠も、同じ人はベスト記録1つだけ表示されます。ズルを使いこなして、石を多く取って勝とう！</div>
+      <div>64石で完全制覇した人は「👑 殿堂入り」の別枠に入ります。殿堂入りの中では、ズル回数が少ない人ほど上位（同じ回数は先に達成した人が上）。通常ランキングは64石未満の記録で競い、勝った時の石数が多いほど上位です。どちらの枠も、同じ人はベスト記録1つだけ表示されます。名前を変えても、このブラウザに保存したランダムなIDで同じ人として扱い、最新の名前で表示します（別のブラウザ・別の端末は別の人になります。IPアドレスのチェックではありません）。ズルを使いこなして、石を多く取って勝とう！</div>
     </div>
     <a class="sisterLink" href="../zuru-cpu/">🔀 姉妹ゲーム<br>「ズルされても勝つオセロ」で遊ぶ</a>
   </div>
@@ -159,6 +159,7 @@ td,th{padding:6px;border-bottom:1px solid #eee;text-align:left}
     <p>・ズルを使わずに勝つと特別な称号が出ます。対局後は「あの手が敗因」も教えてくれます。</p>
     <p>・置ける場所がないときは自動でパスになります。</p>
     <p>・最後に石が多い方の勝ち。勝つとランキング登録できます。64石で完全制覇すると「👑 殿堂入り」の別枠に入り、ズル回数が少ない人ほど上位になります。通常ランキングは64石未満で競います。どちらの枠も、同じ人はベスト記録1つだけ表示されます。</p>
+    <p>・名前を変えても、このブラウザに保存したランダムなIDで同じ人として扱い、ランキングには最新の名前でベスト記録1つだけ表示されます。ただし別のブラウザ・別の端末（ブラウザのデータを消した場合も含む）は別の人になります。IPアドレスのチェックではありません。</p>
     <p>・対局後はリプレイ再生ができます。リプレイURLを共有すると、開いた人の画面でその対局が再生されます。</p>
     <button class="primary" onclick="document.getElementById('howtoBox').classList.add('hidden')" style="width:100%">閉じる</button>
   </div>
@@ -1148,6 +1149,32 @@ async function recordStats(win,draw,mine){
   }catch(e){}
   loadStats();
 }
+// ランキング重複排除: ランダムなIDをこのブラウザに保存し、name列に「表示名§ID」で記録する。
+// 名前を変えても同じブラウザなら同一人物として扱う。旧データ（IDなし）は名前で重複排除する。
+// 別のブラウザ・別の端末は別の人になる（IPアドレスのチェックではない）。
+let cachedDeviceId=null;
+function deviceId(){
+  if(cachedDeviceId)return cachedDeviceId;
+  try{
+    let id=localStorage.getItem('othello_device_id');
+    if(!id){
+      const a=new Uint8Array(9);
+      if(window.crypto&&crypto.getRandomValues)crypto.getRandomValues(a);
+      else for(let i=0;i<a.length;i++)a[i]=Math.floor(Math.random()*256);
+      id="";a.forEach(b=>id+=b.toString(36).padStart(2,"0"));
+      localStorage.setItem('othello_device_id',id);
+    }
+    cachedDeviceId=id;
+  }catch(e){
+    cachedDeviceId="tmp"+Date.now().toString(36)+Math.random().toString(36).slice(2,10);
+  }
+  return cachedDeviceId;
+}
+function parseRankName(n){
+  const s=String(n||""),i=s.lastIndexOf("§");
+  if(i>0)return{name:s.slice(0,i),device:s.slice(i+1)};
+  return{name:s,device:null};
+}
 function rankTable(data,cls){
   return "<table"+(cls?' class="'+cls+'"':"")+"><tr><th>#</th><th>なまえ</th><th>石</th><th>ズル</th></tr>"+
     data.map((d,i)=>"<tr><td>"+(i+1)+"</td><td>"+escapeHtml(d.name)+"</td><td>"+d.score+"</td><td>"+(d.clears??"-")+"回</td></tr>").join("")+"</table>";
@@ -1158,6 +1185,7 @@ async function loadRank(el){
     const headers={headers:{apikey:KEY,Authorization:"Bearer "+KEY}};
     // 64石は殿堂入りの別枠（ズル回数が少ない順・同回数は先着順）、通常ランキングは64石未満
     // どちらの枠も同じ人はベスト記録1つだけ表示する（重複を除いてから上位10件を取るため多めに取得）
+    // 同一人物の判定はブラウザ保存のランダムID（名前変更でも同じ人）。表示名は最新の登録名にする
     const [hallRes,rankRes]=await Promise.all([
       fetch(SB+"/rest/v1/scores?game=eq.othello&score=eq.64&select=name,score,clears,created_at&order=created_at.asc&limit=1000",headers),
       fetch(SB+"/rest/v1/scores?game=eq.othello&score=lt.64&select=name,score,clears,created_at&order=score.desc,created_at.asc&limit=1000",headers)
@@ -1165,27 +1193,45 @@ async function loadRank(el){
     let hall=await hallRes.json();
     let data=await rankRes.json();
     if(!Array.isArray(hall)||!Array.isArray(data))throw new Error("bad data");
-    const dedupeByName=list=>{
-      const seen=new Set();
-      return list.filter(d=>{
-        const key=String(d.name??"").trim();
-        if(seen.has(key))return false;
-        seen.add(key);return true;
-      });
+    // ID付き記録で使われた名前は、そのIDの旧記録（IDなし）とも同一人物としてつなぐ
+    const allByTime=[...hall,...data].sort((a,b)=>String(a.created_at||"").localeCompare(String(b.created_at||"")));
+    const deviceByName=new Map();
+    for(const d of allByTime){
+      const p=parseRankName(d.name);
+      if(p.device)deviceByName.set(p.name.trim(),p.device);
+    }
+    const rankKey=d=>{
+      const p=parseRankName(d.name);
+      if(p.device)return "id:"+p.device;
+      const linked=deviceByName.get(p.name.trim());
+      return linked?("id:"+linked):("name:"+p.name.trim());
+    };
+    // 最新の表示名（殿堂入り・通常の両枠を通して一番新しい登録名）
+    const latestName=new Map();
+    for(const d of allByTime)latestName.set(rankKey(d),parseRankName(d.name).name);
+    const dedupeByUser=list=>{
+      const seen=new Set(),out=[];
+      for(const d of list){
+        const key=rankKey(d);
+        if(seen.has(key))continue;
+        seen.add(key);
+        out.push({...d,name:latestName.get(key)||parseRankName(d.name).name});
+      }
+      return out;
     };
     hall.sort((a,b)=>{
       const ca=(a.clears??99),cb=(b.clears??99);
       if(ca!==cb)return ca-cb;
       return String(a.created_at||"").localeCompare(String(b.created_at||""));
     });
-    hall=dedupeByName(hall);
-    data=dedupeByName(data).slice(0,10);
+    hall=dedupeByUser(hall);
+    data=dedupeByUser(data).slice(0,10);
     let html="";
     html+='<div class="rankHead hall">👑 64石 殿堂入り</div>';
-    html+='<p class="rankNote">完全制覇した人の別枠。ズル回数が少ない人ほど上位（同じ回数は先に達成した人が上）。同じ人はベスト記録1つだけ表示。</p>';
+    html+='<p class="rankNote">完全制覇した人の別枠。ズル回数が少ない人ほど上位（同じ回数は先に達成した人が上）。同じ人はベスト記録1つだけ表示（名前を変えても同じブラウザなら同じ人として、最新の名前で表示）。</p>';
     html+=hall.length?rankTable(hall,"hallTable"):"<p>まだ殿堂入りはいません。最初の完全制覇を目指そう！</p>";
     html+='<div class="rankHead">🏆 ランキング</div>';
-    html+='<p class="rankNote">64石未満の記録。石数が多いほど上位。同じ人はベスト記録1つだけ表示。</p>';
+    html+='<p class="rankNote">64石未満の記録。石数が多いほど上位。同じ人はベスト記録1つだけ表示（名前を変えても同じブラウザなら同じ人として、最新の名前で表示）。</p>';
     html+=data.length?rankTable(data):"<p>まだ記録がありません。1位になろう！</p>";
     el.innerHTML=html;
   }catch(e){el.innerHTML="<p>ランキングを読み込めませんでした</p>"}
@@ -1223,8 +1269,14 @@ document.getElementById('backTitleEnd').onclick=backToTitle;
 document.getElementById('howto').onclick=()=>document.getElementById('howtoBox').classList.remove('hidden');
 document.getElementById('rankBtn').onclick=()=>{document.getElementById('rankBox').classList.remove('hidden');loadRank(document.getElementById('rankList2'))};
 document.getElementById('start').onclick=()=>{document.getElementById('title').classList.add('hidden');beep(660,.1);unlockVoice();if(bgmOn)startBgm();gameStarted=true;if(turn===cpuColor&&!over)later(cpuTurn,700)};
+try{
+  const savedName=localStorage.getItem('othello_name');
+  if(savedName)document.getElementById('name').value=savedName;
+}catch(e){}
 document.getElementById('submit').onclick=async()=>{
-  const name=(document.getElementById('name').value.trim()||"名無し").slice(0,12);
+  const dispName=document.getElementById('name').value.trim().replace(/§/g,"").slice(0,12)||"名無し";
+  const name=dispName+"§"+deviceId();
+  try{localStorage.setItem('othello_name',dispName)}catch(e){}
   const btn=document.getElementById('submit');btn.disabled=true;btn.textContent="登録中…";
   try{
     const res=await fetch(SB+"/rest/v1/scores",{method:"POST",headers:{apikey:KEY,Authorization:"Bearer "+KEY,"Content-Type":"application/json",Prefer:"return=minimal"},body:JSON.stringify({game:"othello",name,score:count(playerColor),clears:cheatUsed})});
