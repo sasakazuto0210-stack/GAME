@@ -32,7 +32,7 @@ body.on #count{color:#a07c4e}
 <header><h1>💡 ライトスイッチ</h1><p>スイッチをタップすると、パチッと切り替わるよ<br>ドラッグで少しだけ角度も変えられます</p></header>
 <div id="status">ON ・ 明るい</div>
 <div id="count">押した回数 0回</div>
-<div id="ver">Ver.2027.01.01-1</div>
+<div id="ver">Ver.2027.01.01-2</div>
 <script>
 /**
  * @license
@@ -68,7 +68,7 @@ renderer.outputEncoding=THREE.sRGBEncoding;
 renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;
 const scene=new THREE.Scene();
 const camera=new THREE.PerspectiveCamera(38,1,0.1,50);
-let camYaw=0,camPitch=0.04,camDist=5.2;
+let camYaw=0,camPitch=0.04,camDist=7.5;
 function placeCam(){
   camera.position.set(Math.sin(camYaw)*camDist,Math.sin(camPitch)*camDist,Math.cos(camYaw)*Math.cos(camPitch)*camDist);
   camera.lookAt(0,0,0);
@@ -178,11 +178,11 @@ function resize(){
   const w=innerWidth,h=innerHeight;
   renderer.setSize(w,h,false);
   camera.aspect=w/h;
-  // fit switch height (2.69) with margin, also width (1.69)
+  // fit switch height (2.69) and width (1.69) with generous margin (pulled back)
   const vfov=THREE.MathUtils.degToRad(camera.fov/2);
-  const distH=(2.69/2+0.55)/Math.tan(vfov);
-  const distW=(1.69/2+0.35)/(Math.tan(vfov)*camera.aspect);
-  camDist=Math.max(distH,distW,3.4);
+  const distH=(2.69/2+1.15)/Math.tan(vfov);
+  const distW=(1.69/2+0.85)/(Math.tan(vfov)*camera.aspect);
+  camDist=Math.max(distH,distW,5.0);
   camera.updateProjectionMatrix();placeCam();
 }
 addEventListener('resize',resize);resize();applyLight();
