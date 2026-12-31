@@ -93,7 +93,7 @@ padding:9px 18px;border-radius:999px;font-weight:700;font-size:14px;opacity:0;po
 </head>
 <body>
 <canvas id="view"></canvas>
-<div id="ver">Ver.2026.12.31-15</div>
+<div id="ver">Ver.2026.12.31-16</div>
 <div id="hud">
   <div id="targetCard">
     <div id="roundLine">第1問 / 5問</div>
@@ -744,7 +744,7 @@ let detailLampLevel=0,detailSpot,detailBeamMat,detailBulbMat,detailHaloMat;
     roughness:0.32,metalness:0.28,clearcoat:0.7,envMapIntensity:1.15}));
   shade.position.set(0,6.98,4.0);detailLamp.add(shade);
   const shadeInner=new THREE.Mesh(shadeGeo,new THREE.MeshStandardMaterial({color:0xfff0cf,
-    roughness:0.55,side:THREE.BackSide,emissive:0xffb45e,emissiveIntensity:1.2}));
+    roughness:0.55,side:THREE.BackSide,emissive:0xffb45e,emissiveIntensity:0.38}));
   shadeInner.position.copy(shade.position);detailLamp.add(shadeInner);
   const rim=new THREE.Mesh(new THREE.TorusGeometry(0.98,0.035,12,56),brass);
   rim.rotation.x=Math.PI/2;rim.position.set(0,6.57,4.0);detailLamp.add(rim);
@@ -754,7 +754,7 @@ let detailLampLevel=0,detailSpot,detailBeamMat,detailBulbMat,detailHaloMat;
   bulb.position.set(0,6.42,4.0);detailLamp.add(bulb);
   detailHaloMat=new THREE.SpriteMaterial({map:haloTex,transparent:true,opacity:0,
     blending:THREE.AdditiveBlending,depthWrite:false,toneMapped:false});
-  const halo=new THREE.Sprite(detailHaloMat);halo.scale.set(4.4,4.4,1);
+  const halo=new THREE.Sprite(detailHaloMat);halo.scale.set(2.75,2.75,1);
   halo.position.copy(bulb.position);halo.renderOrder=6;detailLamp.add(halo);
   detailBeamMat=new THREE.MeshBasicMaterial({color:0xffbe78,transparent:true,opacity:0,
     blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide});
@@ -1009,10 +1009,10 @@ function animate(now){
       it.group.rotation.x+=(detailRotX-it.group.rotation.x)*0.2;
       detailLampLevel+=(1-detailLampLevel)*0.07;
       const flick=1+Math.sin(t*9.1)*0.015+Math.sin(t*15.3)*0.01;
-      detailSpot.intensity=120*detailLampLevel*flick;
-      detailBeamMat.opacity=0.9*detailLampLevel*flick;
-      detailBulbMat.emissiveIntensity=72*detailLampLevel*flick;
-      detailHaloMat.opacity=1.0*detailLampLevel*flick;
+      detailSpot.intensity=4.8*detailLampLevel*flick;
+      detailBeamMat.opacity=0.16*detailLampLevel*flick;
+      detailBulbMat.emissiveIntensity=2.25*detailLampLevel*flick;
+      detailHaloMat.opacity=0.52*detailLampLevel*flick;
     }else if(it!==dragItem){
       it.group.position.lerp(it.targetPos,0.16);
       const s=it.group.scale.x+(it.targetScale-it.group.scale.x)*0.16;
