@@ -11,8 +11,8 @@
 <meta property="og:description" content="AIで作ったブラウザゲーム置き場。全部無料・登録不要。">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://macsgame.vercel.app/">
-<meta property="og:image" content="https://macsgame.vercel.app/api/ogp-home?v=20270101-2">
-<meta property="og:image:secure_url" content="https://macsgame.vercel.app/api/ogp-home?v=20270101-2">
+<meta property="og:image" content="https://macsgame.vercel.app/api/ogp-home?v=20270101-4">
+<meta property="og:image:secure_url" content="https://macsgame.vercel.app/api/ogp-home?v=20270101-4">
 <meta property="og:image:type" content="image/jpeg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -20,7 +20,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="まっくすのゲーム置き場 🥐">
 <meta name="twitter:description" content="AIで作ったブラウザゲーム置き場。全部無料・登録不要。">
-<meta name="twitter:image" content="https://macsgame.vercel.app/api/ogp-home?v=20270101-2">
+<meta name="twitter:image" content="https://macsgame.vercel.app/api/ogp-home?v=20270101-4">
 <meta name="twitter:image:alt" content="まっくすのゲーム置き場のゲーム一覧">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -219,8 +219,8 @@ h1{
 .games .card:nth-child(3){animation-delay:.30s}
 .games .card:nth-child(4){animation-delay:.38s}
 .thumb{
-  flex:none;width:132px;height:92px;border-radius:18px;
-  display:block;object-fit:cover;background:var(--tint);
+  flex:none;width:148px;height:auto;aspect-ratio:1200/630;border-radius:14px;
+  display:block;object-fit:contain;background:var(--tint);
   border:2px solid #fff;box-shadow:0 10px 22px -12px rgba(90,58,20,.55);
   transition:transform .25s cubic-bezier(.2,.7,.2,1);
 }
@@ -284,14 +284,14 @@ footer .note{margin-top:8px;font-size:12.5px;color:var(--ink-faint);line-height:
 @media (max-width:420px){
   body{padding:42px 16px 40px}
   .card{gap:14px;padding:18px}
-  .thumb{width:104px;height:78px;border-radius:15px}
+  .thumb{width:118px;height:auto;border-radius:12px}
   .card h2{font-size:17px}
   .arrow{display:none}
   .news{padding:6px 18px}
 }
 @media (max-width:360px){
   .card{gap:12px;padding:16px}
-  .thumb{width:88px;height:68px;border-radius:14px}
+  .thumb{width:102px;height:auto;border-radius:10px}
 }
 </style>
 </head>
@@ -328,7 +328,7 @@ footer .note{margin-top:8px;font-size:12.5px;color:var(--ink-faint);line-height:
 <p class="label">Games</p>
 <main class="games">
   <a class="card othello" href="./othello/">
-    <img class="thumb" src="./api/ogp?v=20270101-2" alt="ズルしても勝てないオセロの画像" width="1200" height="630" loading="eager" fetchpriority="high" decoding="async">
+    <img class="thumb" src="./api/ogp?v=20270101-4" alt="ズルしても勝てないオセロの画像" width="1200" height="630" loading="eager" fetchpriority="high" decoding="async">
     <div class="body">
       <p class="genre">Othello <span class="tag">🔥 大人気</span></p>
       <h2>ズルしても勝てないオセロ</h2>
