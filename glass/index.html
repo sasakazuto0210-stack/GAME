@@ -987,6 +987,7 @@ function spawnPane(){
   });
 
   glassMesh=new THREE.Mesh(new THREE.BoxGeometry(pane.w,pane.h,.055),glassMaterial(t.tint));
+  glassMesh.name="glassPane";
   /* no castShadow: real glass would not throw a solid shadow; contact shadow fakes the rest */
   paneGroup.add(glassMesh);
   /* green-tinted polished edge of the thick glass sheet */
@@ -996,6 +997,7 @@ function spawnPane(){
     clearcoat:1,envMapIntensity:2.2});
   const mkEdge=(w,h,x,y)=>{
     const e=new THREE.Mesh(new THREE.BoxGeometry(w,h,.058),edgeMat);
+    e.name="glassEdge";
     e.position.set(x,y,0);paneGroup.add(e);
   };
   mkEdge(pane.w,.035,0,pane.h/2-.017);
@@ -1033,6 +1035,7 @@ function spawnPane(){
   const crackTex=new THREE.CanvasTexture(crackCanvas);
   crackMesh=new THREE.Mesh(new THREE.PlaneGeometry(pane.w,pane.h),
     new THREE.MeshBasicMaterial({map:crackTex,transparent:true,depthWrite:false,opacity:.95}));
+  crackMesh.name="crackOverlay";
   crackMesh.position.z=.06;
   paneGroup.add(crackMesh);
 
@@ -1353,9 +1356,9 @@ function impact(point){
   }
   pane.hp--;
   const u=(lx+pane.w/2)/pane.w,v=(ly+pane.h/2)/pane.h;
-  drawCracks(u,v);
   pane.shake=1;
   if(pane.hp>0){
+    drawCracks(u,v);
     Sound.crack(false);
     showMsg("ヒビが入った！あと"+pane.hp+"回");
     score+=30;floatScore(innerWidth/2,innerHeight*.42,"+30");
@@ -1366,6 +1369,12 @@ function impact(point){
   Sound.crack(true);
   if(navigator.vibrate)navigator.vibrate([60,40,90]);
   camShake=1;
+  /* the pane is gone: hide the intact glass, its edges, sheen and any
+     cracks from earlier hits so only the frame and shards remain */
+  if(paneGroup)paneGroup.traverse(o=>{
+    if(o.name==="glassPane"||o.name==="glassEdge"||o.name==="sheen"||o.name==="crackOverlay")
+      o.visible=false;
+  });
   shatter(lx,ly);
   broken++;combo++;comboTimer=4;maxCombo=Math.max(maxCombo,combo);
   const centerDist=Math.hypot(lx/(pane.w/2),ly/(pane.h/2));
