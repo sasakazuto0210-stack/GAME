@@ -39,11 +39,11 @@ body.on #count{color:#a07c4e}
 </head>
 <body class="on blind">
 <canvas id="view"></canvas>
-<header><h1>☀️ まぶしすぎる部屋</h1><p>光が最強で、スイッチも植物も見えない！<br>見えないスイッチを探して押したらクリア</p></header>
+<header><h1>☀️ まぶしすぎる部屋</h1><p>光が最強で、スイッチも植物も見えない！<br>見えないスイッチを探して押したらクリア<br>植物に触るとカサカサ鳴るよ🌿</p></header>
 <div id="status">☀️ まぶしすぎる！</div>
 <div id="count">探した回数 0回</div>
 <div id="clear"><div class="big">🎉 クリア！</div><div class="sub" id="clearSub"></div><button id="retry">もう一回まぶしくする</button></div>
-<div id="ver">Ver.2027.01.01-6</div>
+<div id="ver">Ver.2027.01.01-7</div>
 <script>
 /**
  * @license
@@ -264,6 +264,39 @@ function clearSound(){
   }catch(e){}
   if(navigator.vibrate)navigator.vibrate([30,40,30,40,90]);
 }
+let plantSway=0,plantSwayV=0;
+function kasakasaSound(){
+  try{
+    actx=actx||new (window.AudioContext||window.webkitAudioContext)();
+    if(actx.state==='suspended')actx.resume();
+    const t0=actx.currentTime;
+    // dry leaves: many short filtered-noise grains, staggered and fluttering
+    for(let i=0;i<9;i++){
+      const start=t0+i*0.045+Math.random()*0.03;
+      const dur=0.07+Math.random()*0.09;
+      const buf=actx.createBuffer(1,Math.ceil(actx.sampleRate*dur),actx.sampleRate);
+      const ch=buf.getChannelData(0);
+      for(let j=0;j<ch.length;j++){
+        const env=Math.sin(Math.PI*j/ch.length);
+        ch[j]=(Math.random()*2-1)*env*(0.55+0.45*Math.random());
+      }
+      const src=actx.createBufferSource();src.buffer=buf;
+      const bp=actx.createBiquadFilter();bp.type='bandpass';bp.Q.value=0.7;
+      bp.frequency.setValueAtTime(2600+Math.random()*1800,start);
+      bp.frequency.exponentialRampToValueAtTime(4200+Math.random()*2600,start+dur);
+      const hp=actx.createBiquadFilter();hp.type='highpass';hp.frequency.value=1500;
+      const g=actx.createGain();
+      const peak=0.10+Math.random()*0.13*(i<3?1.25:0.8);
+      g.gain.setValueAtTime(0.0001,start);
+      g.gain.exponentialRampToValueAtTime(peak,start+dur*0.35);
+      g.gain.exponentialRampToValueAtTime(0.0001,start+dur);
+      src.connect(bp).connect(hp).connect(g).connect(actx.destination);
+      src.start(start);
+    }
+  }catch(e){}
+  if(navigator.vibrate)navigator.vibrate([6,30,6]);
+  plantSwayV+=2.6; // leaves shiver when touched
+}
 function applyLight(){
   document.body.classList.toggle('on',isOn);
   statusEl.textContent=!cleared?'☀️ まぶしすぎる！':(isOn?'ON ・ 明るい':'OFF ・ ほんのり明るい');
@@ -297,17 +330,27 @@ document.getElementById('retry').addEventListener('click',()=>{
   clickSound(true);applyLight();
 });
 const ray=new THREE.Raycaster(),ptr=new THREE.Vector2();
-function hitButton(e){
+function castRay(e){
   const r=canvas.getBoundingClientRect();
   ptr.x=((e.clientX-r.left)/r.width)*2-1;
   ptr.y=-((e.clientY-r.top)/r.height)*2+1;
   ray.setFromCamera(ptr,camera);
+}
+function hitButton(e){
+  castRay(e);
   return ray.intersectObject(buttonMesh,false).length>0 ||
          ray.intersectObjects(group.children,true).length>0;
 }
+function hitPlant(e){
+  castRay(e);
+  return ray.intersectObjects(plantGroup.children,false).length>0;
+}
 let down=null;
 canvas.addEventListener('pointerdown',e=>{
-  down={x:e.clientX,y:e.clientY,yaw:camYaw,pitch:camPitch,hit:hitButton(e),moved:false};
+  const hit=hitButton(e);
+  const plant=!hit&&hitPlant(e);
+  down={x:e.clientX,y:e.clientY,yaw:camYaw,pitch:camPitch,hit:hit,plant:plant,moved:false};
+  if(plant)kasakasaSound();
   canvas.setPointerCapture(e.pointerId);
 });
 canvas.addEventListener('pointermove',e=>{
@@ -323,6 +366,16 @@ canvas.addEventListener('pointermove',e=>{
 canvas.addEventListener('pointerup',e=>{
   if(down&&!down.moved){
     if(down.hit)toggle();
+    else if(down.plant){
+      if(!cleared){
+        tries++;countEl.textContent='探した回数 '+tries+'回';
+        statusEl.textContent='🌿 カサカサ…植物だ！';
+        setTimeout(()=>{if(!cleared)statusEl.textContent='☀️ まぶしすぎる！';},900);
+      }else{
+        statusEl.textContent='🌿 カサカサ…';
+        setTimeout(()=>{if(cleared)applyLight();},900);
+      }
+    }
     else if(!cleared){
       tries++;countEl.textContent='探した回数 '+tries+'回';
       statusEl.textContent='そこじゃない…！';
@@ -345,9 +398,9 @@ function resize(){
   // fit the small switch (left, x ~-1.31..-0.53) + plant (right, to x ~2.48)
   // and switch top (y ~0.80) down to the floor (y -2.6), with margin
   const vfov=THREE.MathUtils.degToRad(camera.fov/2);
-  const distH=2.80/Math.tan(vfov);
-  const distW=2.28/(Math.tan(vfov)*camera.aspect);
-  camDist=Math.max(distH,distW,6.2);
+  const distH=3.65/Math.tan(vfov);
+  const distW=2.95/(Math.tan(vfov)*camera.aspect);
+  camDist=Math.max(distH,distW,8.2);
   camera.updateProjectionMatrix();placeCam();
 }
 addEventListener('resize',resize);
@@ -364,6 +417,11 @@ function frame(now){
     angle=animFrom+(targetAngle-animFrom)*e+over*(1-t);
   }
   buttonPivot.rotation.x=angle;
+  // plant shiver after being touched (spring back to rest)
+  plantSwayV+=(-plantSway*90-plantSwayV*7)*dt;
+  plantSway+=plantSwayV*dt;
+  plantGroup.rotation.z=plantSway*0.035;
+  plantGroup.rotation.x=plantSway*0.018;
   const goal=(cleared&&isOn)?1:(cleared?0.55:1);
   lightMix+=(goal-lightMix)*Math.min(1,dt*14);
   // blindMix=1 is the strongest possible light: every light, reflection and
