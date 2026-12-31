@@ -1,0 +1,541 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>限界オセロ 5×5</title>
+<meta name="description" content="手持ちの石でひっくり返せる枚数が決まっている5×5オセロ。「1枚まで」「3枚まで」「∞」の石から選んで置こう。強い石を今使うか、温存するか。">
+<meta property="og:type" content="website">
+<meta property="og:title" content="限界オセロ 5×5">
+<meta property="og:description" content="手持ちの石でひっくり返せる枚数が決まっている5×5オセロ。強い石を今使うか、温存するか。">
+<meta property="og:url" content="https://macsgame.vercel.app/genkai/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="限界オセロ 5×5">
+<meta name="twitter:description" content="手持ちの石でひっくり返せる枚数が決まっている5×5オセロ。強い石を今使うか、温存するか。">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font-family:-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif;background:linear-gradient(180deg,#042f2e,#021716);color:#fff;min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:12px}
+h1{font-size:26px;margin:8px 0 2px;text-align:center}
+.sub{opacity:.85;font-size:13px;margin-bottom:8px;text-align:center}
+#board{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;background:#134e4a;padding:9px;border-radius:16px;width:min(94vw,430px);aspect-ratio:1;box-shadow:0 10px 28px rgba(0,0,0,.45)}
+.cell{background:linear-gradient(145deg,#14b8a6,#0d9488);border-radius:9px;display:flex;align-items:center;justify-content:center;cursor:pointer;position:relative;box-shadow:inset 0 2px 0 rgba(255,255,255,.25),inset 0 -3px 0 rgba(0,0,0,.18)}
+.cell.hint::after{content:"";width:24%;height:24%;border-radius:50%;background:rgba(255,255,255,.5)}
+.cell.last{outline:3px solid #fbbf24;outline-offset:-3px}
+.cell.previewFlip{outline:4px solid #fde047;outline-offset:-4px}
+.cell.previewFlip .stone{animation:wiggle .5s ease-in-out infinite alternate}
+@keyframes wiggle{from{transform:scale(.92) rotate(-4deg)}to{transform:scale(1.02) rotate(4deg)}}
+.stone{width:84%;height:84%;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:clamp(15px,5vw,22px);box-shadow:inset -3px -4px 8px rgba(0,0,0,.35),0 2px 4px rgba(0,0,0,.4);position:relative}
+.black{background:radial-gradient(circle at 35% 30%,#555,#111 65%);color:#fde68a}
+.white{background:radial-gradient(circle at 35% 30%,#fff,#cbd5e1 70%);color:#b45309}
+.ghost{opacity:.55;outline:3px dashed #fde047;outline-offset:-3px}
+.flip{animation:flip .42s}
+@keyframes flip{0%{transform:scaleX(1)}50%{transform:scaleX(0)}100%{transform:scaleX(1)}}
+.pop{animation:pop .35s}
+@keyframes pop{0%{transform:scale(.3)}70%{transform:scale(1.15)}100%{transform:scale(1)}}
+.bar{width:min(94vw,430px);display:flex;justify-content:space-between;align-items:center;margin:8px 0;gap:8px}
+.score{background:rgba(255,255,255,.12);border-radius:10px;padding:8px 10px;font-weight:700;flex:1;text-align:center;font-size:14px}
+.score.active{outline:2px solid #fbbf24}
+#msg{min-height:24px;font-weight:800;text-align:center;margin:2px 0}
+#comment{min-height:26px;color:#fde68a;text-align:center;font-size:16px;font-weight:800}
+#comment.pop2{animation:commentPop .45s ease-out}
+@keyframes commentPop{0%{transform:scale(.85);opacity:.2}60%{transform:scale(1.1)}100%{transform:scale(1);opacity:1}}
+.handWrap{width:min(94vw,430px);background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);border-radius:14px;padding:8px 12px;margin:4px 0}
+.handLabel{font-size:12px;font-weight:800;opacity:.9;display:flex;justify-content:space-between}
+.hand{display:flex;gap:10px;justify-content:center;padding:6px 0 2px;min-height:58px}
+.handStone{width:56px;height:56px;border-radius:50%;border:0;display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:900;cursor:pointer;box-shadow:inset -3px -4px 8px rgba(0,0,0,.35),0 3px 6px rgba(0,0,0,.4);transition:transform .15s}
+.handStone .cap{font-size:22px;line-height:1}
+.handStone .capSub{font-size:9px;line-height:1.2;opacity:.85}
+.handStone.sel{outline:4px solid #fbbf24;transform:translateY(-6px) scale(1.08)}
+.handStone.small{width:40px;height:40px;cursor:default}
+.handStone.small .cap{font-size:16px}
+button{border:0;border-radius:12px;padding:12px 16px;font-size:15px;font-weight:800;cursor:pointer}
+.row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin:6px 0}
+.ghostBtn{background:rgba(255,255,255,.15);color:#fff}
+.primary{background:#f59e0b;color:#451a03}
+#confirmBar{width:min(94vw,430px);background:#fef3c7;color:#451a03;border-radius:14px;padding:10px 12px;margin:6px 0;text-align:center;font-weight:800;box-shadow:0 8px 20px rgba(0,0,0,.35)}
+#confirmBar .row{margin:8px 0 0}
+.shareX{display:block;width:100%;margin-top:12px;padding:12px 18px;border-radius:12px;background:#000;color:#fff;font-size:16px;font-weight:800;text-align:center;text-decoration:none}
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.65);display:flex;align-items:center;justify-content:center;padding:16px;z-index:10}
+.card{background:#fff;color:#111;border-radius:16px;padding:20px;max-width:430px;width:100%;max-height:88vh;overflow:auto}
+.card h2{margin-top:0;text-align:center}
+.hidden{display:none!important}
+input{width:100%;padding:12px;font-size:16px;border:2px solid #ddd;border-radius:10px;margin:8px 0}
+table{width:100%;border-collapse:collapse}
+td,th{padding:6px;border-bottom:1px solid #eee;text-align:left}
+#title{background:radial-gradient(circle at 50% 16%,#0f766e 0%,#042f2e 52%,#010f0e 100%);z-index:20;overflow:auto;align-items:center}
+.titleWrap{width:min(94vw,440px);margin:auto;text-align:center;padding:16px 0 28px}
+.gameTitle{font-size:50px;line-height:1.25;margin:0 0 6px;font-weight:900;text-shadow:0 4px 0 rgba(0,0,0,.35),0 8px 22px rgba(0,0,0,.5)}
+.gameTitle .accent{color:#fbbf24}
+.titleSub{font-weight:800;color:#99f6e4;margin-bottom:18px}
+.levelRow{display:flex;gap:8px;justify-content:center;margin:10px 0}
+.levelBtn{background:rgba(255,255,255,.14);color:#fff;flex:1;padding:12px 4px}
+.levelBtn.sel{background:#f59e0b;color:#451a03;outline:3px solid #fde68a}
+#start{width:100%;font-size:22px;padding:16px;border-radius:16px;background:linear-gradient(180deg,#fbbf24,#f59e0b);color:#451a03;box-shadow:0 8px 0 #92400e,0 14px 26px rgba(0,0,0,.45);animation:pulse .8s infinite alternate}
+@keyframes pulse{from{transform:scale(1)}to{transform:scale(1.03)}}
+#start:active{transform:translateY(5px);box-shadow:0 3px 0 #92400e}
+.titleRules{margin:18px auto 0;max-width:380px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.16);border-radius:14px;padding:12px 16px;text-align:left;font-size:14px;line-height:1.8}
+#statsLine{margin-top:14px;font-weight:800;color:#fde68a;min-height:22px}
+.sister{margin-top:16px;background:rgba(251,191,36,.12);border:1px solid rgba(251,191,36,.45);border-radius:14px;padding:12px}
+.sister a{display:block;color:#fde68a;font-weight:900;text-decoration:none;padding:6px}
+.rankTabs{display:flex;gap:6px;margin-bottom:10px}
+.rankTabs button{flex:1;background:#e5e7eb}
+.rankTabs button.sel{background:#f59e0b}
+.note{font-size:12px;color:#555;line-height:1.7}
+</style>
+</head>
+<body>
+<h1>限界オセロ <span style="color:#fbbf24">5×5</span></h1>
+<div class="sub">手持ちの石で、ひっくり返せる枚数が決まってる！</div>
+
+<div class="handWrap">
+  <div class="handLabel"><span>⚪ CPUの手持ち</span><span id="cpuBag"></span></div>
+  <div class="hand" id="cpuHand"></div>
+</div>
+
+<div class="bar">
+  <div class="score" id="scoreB">⚫ あなた 2</div>
+  <div class="score" id="scoreW">⚪ CPU 2</div>
+</div>
+<div id="board"></div>
+<div id="msg"></div>
+<div id="comment"></div>
+
+<div id="confirmBar" class="hidden">
+  <div id="confirmText"></div>
+  <div class="row">
+    <button class="primary" id="confirmBtn">ここに置く！</button>
+    <button class="ghostBtn" id="cancelBtn" style="background:#e5e7eb;color:#111">やめる</button>
+  </div>
+</div>
+
+<div class="handWrap">
+  <div class="handLabel"><span>⚫ あなたの手持ち（選んで置こう）</span><span id="myBag"></span></div>
+  <div class="hand" id="myHand"></div>
+</div>
+
+<div class="row">
+  <button class="ghostBtn" id="restartBtn">最初から</button>
+  <button class="ghostBtn" id="titleBtn">🏠 タイトル</button>
+  <button class="ghostBtn" id="rankBtn">🏆 ランキング</button>
+  <button class="ghostBtn" id="bgmBtn">🎵 BGM ON</button>
+</div>
+
+<!-- タイトル -->
+<div class="overlay" id="title">
+  <div class="titleWrap">
+    <div class="gameTitle">限界<span class="accent">オセロ</span></div>
+    <div class="titleSub">5×5 ・ 手持ち石に上限あり</div>
+    <div class="levelRow" id="levelRow">
+      <button class="levelBtn" data-level="1">初級</button>
+      <button class="levelBtn sel" data-level="2">中級</button>
+      <button class="levelBtn" data-level="3">上級</button>
+    </div>
+    <button id="start">▶ スタート</button>
+    <div class="row">
+      <button class="ghostBtn" id="howBtn">📖 遊び方</button>
+      <button class="ghostBtn" id="rankBtn2">🏆 ランキング</button>
+    </div>
+    <div class="titleRules">
+      <b>🏆 ランキングのルール</b><br>
+      レベル別に、対局終了時のあなたの石数が多いほど上位。勝っても負けても登録できます。同点は先に登録した人が上位。同じ人はベスト記録1つだけ表示されます（名前を変えても、同じブラウザなら同じ人として数えます。別のブラウザ・端末は別の人になります）。
+    </div>
+    <div id="statsLine"></div>
+    <div class="sister">
+      🔀 姉妹ゲーム
+      <a href="../othello/">「ズルしても勝てないオセロ」で遊ぶ</a>
+      <a href="../zuru-cpu/">「ズルされても勝つオセロ」で遊ぶ</a>
+      <a href="../ukkari/">「うっかりオセロ」で遊ぶ</a>
+    </div>
+  </div>
+</div>
+
+<!-- 遊び方 -->
+<div class="overlay hidden" id="how">
+  <div class="card">
+    <h2>📖 遊び方</h2>
+    <p>5×5の小さい盤面で対戦します。あなたは⚫黒で先手です。</p>
+    <p>手持ちの石には上限が書いてあります。<b>「1」は1枚まで、「2」は2枚まで、「3」は3枚まで、「∞」は全部</b>ひっくり返せます。</p>
+    <p>手持ちから石を選んで、置ける場所をタップ。ひっくり返る石が黄色く光るので、確認して「ここに置く！」を押してください。</p>
+    <p>上限を超える分はひっくり返りません。ひっくり返るのは<b>置いた石に近い順</b>です。強い石を今使うか、温存するか…そこが勝負どころ！</p>
+    <p>使った石は袋から補充されます。袋の中身はお互い同じ（1×4・2×3・3×3・∞×2）。置ける場所がないときはパスです。</p>
+    <button class="primary" id="howClose" style="width:100%">わかった！</button>
+  </div>
+</div>
+
+<!-- ランキング -->
+<div class="overlay hidden" id="rank">
+  <div class="card">
+    <h2>🏆 ランキング</h2>
+    <div class="rankTabs" id="rankTabs">
+      <button data-level="1">初級</button>
+      <button data-level="2" class="sel">中級</button>
+      <button data-level="3">上級</button>
+    </div>
+    <div id="rankBody">読み込み中…</div>
+    <p class="note">レベル別・あなたの石数が多い順。同点は先着順。同じ人はベスト記録1つだけ表示されます。</p>
+    <button class="primary" id="rankClose" style="width:100%">閉じる</button>
+  </div>
+</div>
+
+<!-- 結果 -->
+<div class="overlay hidden" id="result">
+  <div class="card" style="text-align:center">
+    <h2 id="resultTitle"></h2>
+    <p id="resultText" style="font-size:18px;font-weight:800"></p>
+    <p id="resultTitle2" style="font-weight:900;color:#b45309"></p>
+    <p id="resultComment" style="color:#555"></p>
+    <input id="nameInput" maxlength="12" placeholder="ランキングに載せる名前">
+    <button class="primary" id="registerBtn" style="width:100%">🏆 ランキングに登録</button>
+    <a class="shareX" id="shareBtn" target="_blank" rel="noopener">𝕏 で結果をシェア</a>
+    <div class="row" style="margin-top:12px">
+      <button class="primary" id="againBtn">もう一回</button>
+      <button class="ghostBtn" id="resultTitleBtn" style="background:#e5e7eb;color:#111">🏠 タイトルに戻る</button>
+    </div>
+    <div class="sister" style="background:#fffbeb">
+      🔀 他のオセロもどうぞ
+      <a href="../othello/" style="color:#b45309">ズルしても勝てないオセロ</a>
+      <a href="../zuru-cpu/" style="color:#b45309">ズルされても勝つオセロ</a>
+      <a href="../ukkari/" style="color:#b45309">うっかりオセロ</a>
+    </div>
+  </div>
+</div>
+
+<script>
+"use strict";
+const N=5, BLACK=1, WHITE=-1, INF=99;
+const SB="https://jpqmmdaxuubgdpoxpmuv.supabase.co";
+const KEY="sb_publishable_ECunc7kAgeuLU0qnGwjETg_7QxhNjLL";
+const DIRS=[[-1,-1],[-1,0],[-1,1],[0,-1],[0,1],[1,-1],[1,0],[1,1]];
+const LEVEL_NAME={1:"初級",2:"中級",3:"上級"};
+let board,hands,bags,turn,level=2,selHand=0,preview=null,busy=false,over=false,lastPos=-1,flipAnim=new Set(),statsSent=false,registered=false,moveNo=0;
+
+const $=id=>document.getElementById(id);
+const capLabel=c=>c===INF?"∞":String(c);
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
+function makeBag(){return shuffle([1,1,1,1,2,2,2,3,3,3,INF,INF]);}
+function linesFor(b,pos,color){
+  if(b[pos]!==0)return[];
+  const r=Math.floor(pos/N),c=pos%N,out=[];
+  DIRS.forEach(([dr,dc],di)=>{
+    const cells=[];let rr=r+dr,cc=c+dc;
+    while(rr>=0&&rr<N&&cc>=0&&cc<N&&b[rr*N+cc]===-color){cells.push(rr*N+cc);rr+=dr;cc+=dc;}
+    if(cells.length&&rr>=0&&rr<N&&cc>=0&&cc<N&&b[rr*N+cc]===color)out.push({di,cells});
+  });
+  return out;
+}
+function flipsFor(b,pos,color,cap){
+  const cand=[];
+  linesFor(b,pos,color).forEach(l=>l.cells.forEach((p,i)=>cand.push({p,dist:i+1,di:l.di})));
+  cand.sort((a,b2)=>a.dist-b2.dist||a.di-b2.di);
+  return cand.slice(0,cap).map(x=>x.p);
+}
+function totalFlips(b,pos,color){return linesFor(b,pos,color).reduce((s,l)=>s+l.cells.length,0);}
+function legalMoves(b,color){const m=[];for(let i=0;i<N*N;i++)if(totalFlips(b,i,color)>0)m.push(i);return m;}
+function counts(b){let bl=0,wh=0;for(const v of b){if(v===BLACK)bl++;else if(v===WHITE)wh++;}return{bl,wh};}
+
+/* ---------- 音 ---------- */
+let AC=null,bgmOn=localStorage.getItem("genkai_bgm")!=="0",bgmTimer=null,bgmStep=0;
+function audio(){if(!AC){try{AC=new(window.AudioContext||window.webkitAudioContext)();}catch(e){}}if(AC&&AC.state==="suspended")AC.resume();return AC;}
+function tone(f,t0,dur,type,vol){
+  const ctx=audio();if(!ctx)return;
+  const o=ctx.createOscillator(),g=ctx.createGain();
+  o.type=type||"sine";o.frequency.value=f;
+  g.gain.setValueAtTime(vol||.12,ctx.currentTime+t0);
+  g.gain.exponentialRampToValueAtTime(.001,ctx.currentTime+t0+dur);
+  o.connect(g).connect(ctx.destination);o.start(ctx.currentTime+t0);o.stop(ctx.currentTime+t0+dur+.02);
+}
+function sePlace(){tone(3200,0,.07,"square",.05);}
+function seFlip(n){for(let i=0;i<Math.min(n,8);i++)tone(3800+i*350,i*.06,.07,"square",.04);}
+function seSelect(){tone(880,0,.06,"sine",.06);}
+function seWin(){[523,659,784,1047].forEach((f,i)=>tone(f,i*.13,.25,"triangle",.12));}
+function seLose(){[392,330,262].forEach((f,i)=>tone(f,i*.16,.3,"triangle",.1));}
+const BGM_NOTES=[262,330,392,494,523,494,392,330,294,370,440,554,587,554,440,370];
+function bgmTick(){if(!bgmOn)return;tone(BGM_NOTES[bgmStep%BGM_NOTES.length],0,.34,"triangle",.035);if(bgmStep%4===0)tone(BGM_NOTES[bgmStep%BGM_NOTES.length]/2,0,.5,"sine",.04);bgmStep++;}
+function startBgm(){if(bgmTimer||!bgmOn)return;audio();bgmTick();bgmTimer=setInterval(bgmTick,340);}
+function stopBgm(){if(bgmTimer){clearInterval(bgmTimer);bgmTimer=null;}}
+function updateBgmBtn(){$("bgmBtn").textContent=bgmOn?"🎵 BGM ON":"🎵 BGM OFF";}
+$("bgmBtn").onclick=()=>{bgmOn=!bgmOn;localStorage.setItem("genkai_bgm",bgmOn?"1":"0");updateBgmBtn();if(bgmOn)startBgm();else stopBgm();};
+
+/* ---------- 描画 ---------- */
+function render(){
+  const bd=$("board");bd.innerHTML="";
+  const hints=(!over&&turn===BLACK&&!busy)?legalMoves(board,BLACK):[];
+  for(let i=0;i<N*N;i++){
+    const cell=document.createElement("div");cell.className="cell";
+    if(hints.includes(i)&&!preview)cell.classList.add("hint");
+    if(i===lastPos)cell.classList.add("last");
+    if(preview&&preview.flips.includes(i))cell.classList.add("previewFlip");
+    if(board[i]!==0){
+      const s=document.createElement("div");
+      s.className="stone "+(board[i]===BLACK?"black":"white")+(flipAnim.has(i)?" flip":"")+(i===lastPos?" pop":"");
+      cell.appendChild(s);
+    }else if(preview&&preview.pos===i){
+      const s=document.createElement("div");
+      s.className="stone black ghost";s.textContent=capLabel(preview.cap);
+      cell.appendChild(s);
+    }
+    cell.onclick=()=>onCell(i);
+    bd.appendChild(cell);
+  }
+  const{bl,wh}=counts(board);
+  $("scoreB").textContent="⚫ あなた "+bl;
+  $("scoreW").textContent="⚪ CPU "+wh;
+  $("scoreB").classList.toggle("active",turn===BLACK&&!over);
+  $("scoreW").classList.toggle("active",turn===WHITE&&!over);
+  renderHand($("myHand"),hands[BLACK],true);
+  renderHand($("cpuHand"),hands[WHITE],false);
+  $("myBag").textContent="袋：あと"+bags[BLACK].length+"枚";
+  $("cpuBag").textContent="袋：あと"+bags[WHITE].length+"枚";
+  if(preview){
+    $("confirmBar").classList.remove("hidden");
+    $("confirmText").textContent="上限"+capLabel(preview.cap)+"の石："+preview.flips.length+"枚ひっくり返る"+(preview.total>preview.flips.length?"（全部だと"+preview.total+"枚…上限で止まる！）":"");
+  }else $("confirmBar").classList.add("hidden");
+}
+function renderHand(el,hand,mine){
+  el.innerHTML="";
+  hand.forEach((cap,i)=>{
+    const b=document.createElement("button");
+    b.className="handStone "+(mine?"black":"white small")+(mine&&i===selHand?" sel":"");
+    b.innerHTML='<span class="cap">'+capLabel(cap)+'</span>'+(mine?'<span class="capSub">'+(cap===INF?"全部":"枚まで")+'</span>':"");
+    if(mine)b.onclick=()=>{if(busy||over||turn!==BLACK)return;selHand=i;seSelect();if(preview)setPreview(preview.pos);render();};
+    el.appendChild(b);
+  });
+  if(!hand.length)el.innerHTML='<span style="opacity:.7;font-size:13px">手持ちなし</span>';
+}
+function say(t){const c=$("comment");c.textContent=t;c.classList.remove("pop2");void c.offsetWidth;c.classList.add("pop2");}
+function msg(t){$("msg").textContent=t;}
+
+/* ---------- 進行 ---------- */
+function newGame(){
+  board=new Array(N*N).fill(0);
+  // 中央3×3の市松配置（⚪5・⚫4、⚫先手）。角は2枚、辺は1枚ひっくり返るので最初から上限の読み合いになる
+  for(let r=1;r<=3;r++)for(let c=1;c<=3;c++)board[r*N+c]=((r+c)%2===0)?WHITE:BLACK;
+  bags={};hands={};
+  [BLACK,WHITE].forEach(col=>{bags[col]=makeBag();hands[col]=[bags[col].pop(),bags[col].pop(),bags[col].pop()];});
+  turn=BLACK;selHand=0;preview=null;busy=false;over=false;lastPos=-1;flipAnim=new Set();statsSent=false;registered=false;moveNo=0;
+  msg("あなたの番。手持ちの石を選んで置こう！");say("");
+  render();
+}
+function setPreview(pos){
+  const cap=hands[BLACK][selHand];
+  if(cap===undefined){preview=null;return;}
+  preview={pos,cap,flips:flipsFor(board,pos,BLACK,cap),total:totalFlips(board,pos,BLACK)};
+}
+function onCell(pos){
+  audio();startBgm();
+  if(busy||over||turn!==BLACK)return;
+  if(totalFlips(board,pos,BLACK)===0)return;
+  seSelect();setPreview(pos);render();
+}
+$("cancelBtn").onclick=()=>{preview=null;render();};
+$("confirmBtn").onclick=()=>{
+  if(!preview||busy)return;
+  const{pos}=preview;preview=null;
+  doMove(BLACK,pos,selHand);
+};
+function doMove(color,pos,handIdx){
+  busy=true;
+  const cap=hands[color][handIdx];
+  const flips=flipsFor(board,pos,color,cap);
+  const total=totalFlips(board,pos,color);
+  board[pos]=color;
+  flips.forEach(p=>board[p]=color);
+  flipAnim=new Set(flips);lastPos=pos;moveNo++;
+  hands[color].splice(handIdx,1);
+  if(bags[color].length)hands[color].push(bags[color].pop());
+  if(color===BLACK)selHand=Math.min(selHand,Math.max(0,hands[BLACK].length-1));
+  sePlace();seFlip(flips.length);
+  if(navigator.vibrate)navigator.vibrate(flips.length>=4?60:20);
+  render();
+  commentFor(color,cap,flips.length,total,pos);
+  setTimeout(()=>{flipAnim=new Set();nextTurn(-color);},650);
+}
+const TAUNTS=["ふふん、その石の使い方、もったいないね","上限の読み合い、楽しいでしょ？","強い石は温存するのがコツだよ","製作者はそもそもオセロめちゃ弱いよ","うっかりオセロも面白いよ、知ってる？","5×5だからって油断しないでね"];
+function commentFor(color,cap,n,total,pos){
+  if(color===WHITE){
+    if(cap===INF&&n>=3)say("ここぞとばかりに∞石！ "+n+"枚いただき！");
+    else if(cap===1)say("1枚で十分なんだよね〜");
+    else if(total>n)say("上限で止まっちゃった…まあいいか");
+    else if([0,4,20,24].includes(pos))say("角、もらった！");
+    else if(Math.random()<.45)say(TAUNTS[Math.floor(Math.random()*TAUNTS.length)]);
+    else say("");
+  }else{
+    if(n>=5)say("うわ、"+n+"枚も！？ やるじゃん…");
+    else if(cap===INF&&n<=1)say("∞石をそれに使うの？ もったいな〜い");
+    else if(total>n)say("上限で止まってるよ。ふふん");
+    else if(Math.random()<.3)say(TAUNTS[Math.floor(Math.random()*TAUNTS.length)]);
+  }
+}
+function nextTurn(next){
+  const myMoves=legalMoves(board,next),opMoves=legalMoves(board,-next);
+  if(myMoves.length===0&&opMoves.length===0){finish();return;}
+  if(myMoves.length===0){
+    msg((next===BLACK?"あなた":"CPU")+"は置ける場所がないのでパス！");
+    say(next===BLACK?"パスだね。チャンス！":"え、置けない…パスします");
+    turn=-next;busy=true;render();
+    setTimeout(()=>{if(turn===WHITE)cpuTurn();else{busy=false;msg("あなたの番。手持ちの石を選んで置こう！");render();}},900);
+    return;
+  }
+  turn=next;
+  if(turn===WHITE){busy=true;msg("CPUの番…");render();setTimeout(cpuTurn,650);}
+  else{busy=false;msg("あなたの番。手持ちの石を選んで置こう！");render();}
+}
+function finish(){
+  over=true;busy=false;turn=0;preview=null;render();
+  const{bl,wh}=counts(board);
+  const result=bl>wh?"win":bl<wh?"lose":"draw";
+  msg("決着！ ⚫"+bl+" - ⚪"+wh);
+  if(result==="win"){seWin();say("負けた…上限の使い方がうまいね");if(navigator.vibrate)navigator.vibrate([60,40,60]);}
+  else if(result==="lose"){seLose();say("勝ち！ 強い石の温存が効いたね");}
+  else say("引き分けか〜。いい勝負だったね");
+  if(!statsSent){statsSent=true;postScore("genkai_stats",result,bl,level);}
+  const title2=result==="win"&&level===3?"👑 称号：上限マスター":result==="win"&&level===2?"⚔️ 称号：石えらび上手":bl>=20?"💎 称号：盤面ほぼ制覇":"";
+  $("resultTitle").textContent=result==="win"?"🎉 あなたの勝ち！":result==="lose"?"😈 CPUの勝ち":"🤝 引き分け";
+  $("resultText").textContent="⚫ "+bl+" 石 - ⚪ "+wh+" 石（"+LEVEL_NAME[level]+"）";
+  $("resultTitle2").textContent=title2;
+  $("resultComment").textContent=result==="win"?"上限の使い分けが冴えてました！":result==="lose"?"強い石を温存して、もう一回！":"あと1枚で勝てたかも…！";
+  $("nameInput").value=localStorage.getItem("genkai_name")||"";
+  $("registerBtn").disabled=false;$("registerBtn").textContent="🏆 ランキングに登録";
+  const text="限界オセロ5×5（"+LEVEL_NAME[level]+"）で"+(result==="win"?"勝った":result==="lose"?"負けた":"引き分けた")+"！ ⚫"+bl+"-⚪"+wh+(title2?" "+title2:"")+"\n手持ちの石でひっくり返せる枚数が決まってるオセロ\nhttps://macsgame.vercel.app/genkai/\n#限界オセロ #個人開発 #ブラウザゲーム";
+  $("shareBtn").href="https://twitter.com/intent/tweet?text="+encodeURIComponent(text);
+  setTimeout(()=>$("result").classList.remove("hidden"),1000);
+}
+
+/* ---------- CPU ---------- */
+const WEIGHTS=[120,-25,15,-25,120,-25,-15,-5,-15,-25,15,-5,5,-5,15,-25,-15,-5,-15,-25,120,-25,15,-25,120];
+const HAND_VALUE={1:0,2:4,3:9,99:17};
+function evaluate(b,hB,hW){
+  let s=0;
+  for(let i=0;i<N*N;i++){if(b[i]===WHITE)s+=10+WEIGHTS[i];else if(b[i]===BLACK)s-=10+WEIGHTS[i];}
+  s+=(legalMoves(b,WHITE).length-legalMoves(b,BLACK).length)*4;
+  s+=hW.reduce((a,c)=>a+HAND_VALUE[c],0)-hB.reduce((a,c)=>a+HAND_VALUE[c],0);
+  return s;
+}
+function search(b,hB,hW,color,depth,alpha,beta){
+  const moves=legalMoves(b,color);
+  if(depth===0||(moves.length===0&&legalMoves(b,-color).length===0)){
+    const{bl,wh}=counts(b);
+    if(moves.length===0&&legalMoves(b,-color).length===0)return (wh-bl)*1000;
+    return evaluate(b,hB,hW);
+  }
+  if(moves.length===0)return search(b,hB,hW,-color,depth-1,alpha,beta);
+  const hand=color===BLACK?hB:hW;
+  const caps=[...new Set(hand.length?hand:[2])];
+  let best=color===WHITE?-Infinity:Infinity;
+  const cand=[];
+  moves.forEach(pos=>caps.forEach(cap=>cand.push({pos,cap,flips:flipsFor(b,pos,color,cap)})));
+  cand.sort((a,b2)=>b2.flips.length-a.flips.length);
+  for(const{pos,cap,flips}of cand){
+    const nb=b.slice();nb[pos]=color;flips.forEach(p=>nb[p]=color);
+    const nhB=hB.slice(),nhW=hW.slice();
+    const nh=color===BLACK?nhB:nhW;
+    const idx=nh.indexOf(cap);if(idx>=0)nh.splice(idx,1);
+    nh.push(2); // 補充は未知なので平均的な「2」で近似
+    const v=search(nb,nhB,nhW,-color,depth-1,alpha,beta);
+    if(color===WHITE){best=Math.max(best,v);alpha=Math.max(alpha,v);}
+    else{best=Math.min(best,v);beta=Math.min(beta,v);}
+    if(beta<=alpha)break;
+  }
+  return best;
+}
+function cpuTurn(){
+  if(over)return;
+  const moves=legalMoves(board,WHITE);
+  if(!moves.length){nextTurn(BLACK);return;}
+  const caps=[...new Set(hands[WHITE])];
+  const empties=board.filter(v=>v===0).length;
+  const depth=level===1?1:level===2?3:(empties<=7?7:4);
+  const scored=[];
+  moves.forEach(pos=>caps.forEach(cap=>{
+    const flips=flipsFor(board,pos,WHITE,cap);
+    const nb=board.slice();nb[pos]=WHITE;flips.forEach(p=>nb[p]=WHITE);
+    const nhW=hands[WHITE].slice();nhW.splice(nhW.indexOf(cap),1);nhW.push(2);
+    let v=search(nb,hands[BLACK].slice(),nhW,BLACK,depth-1,-Infinity,Infinity);
+    if(level===1)v+=Math.random()*260-130;
+    if(level===2)v+=Math.random()*36-18;
+    scored.push({pos,cap,v});
+  }));
+  scored.sort((a,b)=>b.v-a.v);
+  let pick=scored[0];
+  if(level===1&&Math.random()<.4)pick=scored[Math.floor(Math.random()*scored.length)];
+  doMove(WHITE,pick.pos,hands[WHITE].indexOf(pick.cap));
+}
+
+/* ---------- Supabase ---------- */
+async function postScore(game,name,score,clears){
+  try{
+    await fetch(SB+"/rest/v1/scores",{method:"POST",headers:{apikey:KEY,Authorization:"Bearer "+KEY,"Content-Type":"application/json",Prefer:"return=minimal"},body:JSON.stringify({game,name,score,clears})});
+  }catch(e){}
+}
+async function fetchRows(q){
+  const res=await fetch(SB+"/rest/v1/scores?"+q,{headers:{apikey:KEY,Authorization:"Bearer "+KEY}});
+  if(!res.ok)throw new Error(res.status);
+  return res.json();
+}
+async function loadStats(){
+  try{
+    const rows=await fetchRows("game=eq.genkai_stats&select=name&limit=10000");
+    const wins=rows.filter(r=>r.name==="win").length;
+    $("statsLine").textContent=rows.length?"これまでの挑戦 "+rows.length+"対局／勝てたのは "+wins+"回":"まだ挑戦者はいません。最初の1人になろう！";
+  }catch(e){$("statsLine").textContent="";}
+}
+function myId(){
+  let id=localStorage.getItem("genkai_uid");
+  if(!id){id=Math.random().toString(36).slice(2,10);localStorage.setItem("genkai_uid",id);}
+  return id;
+}
+$("registerBtn").onclick=async()=>{
+  if(registered)return;
+  const name=($("nameInput").value.trim()||"名無し").slice(0,12).replace(/§/g,"");
+  localStorage.setItem("genkai_name",name);
+  const{bl}=counts(board);
+  $("registerBtn").disabled=true;$("registerBtn").textContent="登録中…";
+  await postScore("genkai",name+"§"+myId(),bl,level);
+  registered=true;$("registerBtn").textContent="✅ 登録しました";
+};
+let rankLevel=2;
+async function showRank(lv){
+  rankLevel=lv;
+  document.querySelectorAll("#rankTabs button").forEach(b=>b.classList.toggle("sel",+b.dataset.level===lv));
+  $("rankBody").textContent="読み込み中…";
+  try{
+    const rows=await fetchRows("game=eq.genkai&clears=eq."+lv+"&select=name,score,created_at&order=score.desc,created_at.asc&limit=1000");
+    const best=new Map();
+    rows.forEach(r=>{
+      const parts=String(r.name).split("§");
+      const key=parts.length>1?parts[1]:parts[0];
+      if(!best.has(key))best.set(key,{name:parts[0],score:r.score,created_at:r.created_at});
+    });
+    const list=[...best.values()].sort((a,b)=>b.score-a.score||String(a.created_at).localeCompare(String(b.created_at))).slice(0,20);
+    if(!list.length){$("rankBody").innerHTML="<p>まだ記録がありません。最初の1人になろう！</p>";return;}
+    $("rankBody").innerHTML="<table><tr><th>順位</th><th>名前</th><th>石数</th></tr>"+
+      list.map((r,i)=>"<tr><td>"+(i+1)+"位</td><td>"+escapeHtml(r.name)+"</td><td>"+r.score+"石</td></tr>").join("")+"</table>";
+  }catch(e){$("rankBody").textContent="読み込めませんでした。";}
+}
+function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+document.querySelectorAll("#rankTabs button").forEach(b=>b.onclick=()=>showRank(+b.dataset.level));
+
+/* ---------- ボタン ---------- */
+document.querySelectorAll("#levelRow .levelBtn").forEach(b=>b.onclick=()=>{
+  level=+b.dataset.level;
+  document.querySelectorAll("#levelRow .levelBtn").forEach(x=>x.classList.toggle("sel",x===b));
+  seSelect();
+});
+$("start").onclick=()=>{audio();startBgm();$("title").classList.add("hidden");newGame();};
+$("restartBtn").onclick=()=>{audio();startBgm();$("result").classList.add("hidden");newGame();};
+$("againBtn").onclick=()=>{$("result").classList.add("hidden");newGame();};
+function toTitle(){$("result").classList.add("hidden");$("title").classList.remove("hidden");loadStats();newGame();}
+$("titleBtn").onclick=toTitle;
+$("resultTitleBtn").onclick=toTitle;
+$("howBtn").onclick=()=>$("how").classList.remove("hidden");
+$("howClose").onclick=()=>$("how").classList.add("hidden");
+$("rankBtn").onclick=()=>{$("rank").classList.remove("hidden");showRank(level);};
+$("rankBtn2").onclick=()=>{$("rank").classList.remove("hidden");showRank(level);};
+$("rankClose").onclick=()=>$("rank").classList.add("hidden");
+
+updateBgmBtn();
+newGame();
+loadStats();
+</script>
+</body>
+</html>
