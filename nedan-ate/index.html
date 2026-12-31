@@ -93,7 +93,7 @@ padding:9px 18px;border-radius:999px;font-weight:700;font-size:14px;opacity:0;po
 </head>
 <body>
 <canvas id="view"></canvas>
-<div id="ver">Ver.2026.12.31-13</div>
+<div id="ver">Ver.2026.12.31-14</div>
 <div id="hud">
   <div id="targetCard">
     <div id="roundLine">第1問 / 5問</div>
@@ -1009,10 +1009,10 @@ function animate(now){
       it.group.rotation.x+=(detailRotX-it.group.rotation.x)*0.2;
       detailLampLevel+=(1-detailLampLevel)*0.07;
       const flick=1+Math.sin(t*9.1)*0.015+Math.sin(t*15.3)*0.01;
-      detailSpot.intensity=7.5*detailLampLevel*flick;
-      detailBeamMat.opacity=0.20*detailLampLevel*flick;
-      detailBulbMat.emissiveIntensity=4.5*detailLampLevel*flick;
-      detailHaloMat.opacity=0.85*detailLampLevel*flick;
+      detailSpot.intensity=30*detailLampLevel*flick;
+      detailBeamMat.opacity=0.45*detailLampLevel*flick;
+      detailBulbMat.emissiveIntensity=18*detailLampLevel*flick;
+      detailHaloMat.opacity=1.0*detailLampLevel*flick;
     }else if(it!==dragItem){
       it.group.position.lerp(it.targetPos,0.16);
       const s=it.group.scale.x+(it.targetScale-it.group.scale.x)*0.16;
