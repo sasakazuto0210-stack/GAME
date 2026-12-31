@@ -1495,7 +1495,7 @@ function impact(point){
   if(!inside){
     combo=0;comboTimer=0;Sound.miss();showMsg("はずれ！🚓見つかる！");
     if(navigator.vibrate)navigator.vibrate(30);
-    updateHud();return;
+    updateHud();return "miss";
   }
   pane.hp--;
   const u=(lx+pane.w/2)/pane.w,v=(ly+pane.h/2)/pane.h;
@@ -1508,7 +1508,7 @@ function impact(point){
     score+=crackPts;floatScore(innerWidth/2,innerHeight*.42,"+"+crackPts.toLocaleString()+"円");
     updateThicknessBadge();
     if(navigator.vibrate)navigator.vibrate(40);
-    updateHud();return;
+    updateHud();return "crack";
   }
   /* shatter! */
   Sound.crack(true);
@@ -1534,6 +1534,7 @@ function impact(point){
   else showMsg("パリーン！修理依頼ゲット💴");
   updateHud();
   awaitingPane=true;setTimeout(()=>{if(playing)spawnPane()},130);
+  return "shatter";
 }
 
 function executeThrow(point){
@@ -1742,12 +1743,15 @@ function animate(now){
       if(k>=1){
         ballTrail.forEach(g=>{g.visible=false;g.material.opacity=0});
         ball.scale.set(1.14,1.14,.78); /* brief squash on impact */
-        impact(b.target);
+        const outcome=impact(b.target);
         b.falling=true;
         if(playing&&pendingThrow&&!awaitingPane){
           const pt=pendingThrow;pendingThrow=null;executeThrow(pt);
         }
-        b.vel.set(rand(-.6,.6),rand(.4,1.2),b.hit?rand(-2.2,-1.2):rand(-.5,.5));
+        /* cracked but not broken: the ball bounces back toward the viewer
+           and drops on the near side; shattered: it flies through */
+        if(outcome==="crack")b.vel.set(rand(-.45,.45),rand(.15,.7),rand(1.9,2.7));
+        else b.vel.set(rand(-.6,.6),rand(.4,1.2),outcome==="shatter"?rand(-2.2,-1.2):rand(-.5,.5));
       }
     }else{
       ball.scale.lerp(new THREE.Vector3(1,1,1),Math.min(1,dt*14));
