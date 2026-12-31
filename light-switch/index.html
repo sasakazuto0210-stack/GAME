@@ -7,16 +7,18 @@
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
 <title>ライトスイッチ | まっくすのゲーム置き場</title>
-<meta name="description" content="3Dモデルのライトスイッチ。タップするとパチッと倒れて、部屋の明かりがついたり消えたりします。">
+<meta name="description" content="光が最強でスイッチも植物も見えない部屋。見えないスイッチを探して押したらクリア！">
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;overflow:hidden;font-family:"Hiragino Maru Gothic ProN","M PLUS Rounded 1c",sans-serif;
 background:#2b2620;transition:background 0.45s ease}
+body.blind{background:#ffffff}
 body.on{background:#f7ead2}
 #view{position:fixed;inset:0;display:block;width:100%;height:100%;touch-action:none;cursor:pointer}
 header{position:fixed;top:0;left:0;right:0;padding:16px 16px 0;text-align:center;pointer-events:none;
 color:#e8dcc4;transition:color .45s ease}
 body.on header{color:#6b4a26}
+body.blind header{color:#a5824a;text-shadow:0 0 18px #fff,0 0 6px #fff}
 header h1{margin:0;font-size:clamp(22px,6vw,32px);letter-spacing:.05em}
 header p{margin:5px 0 0;font-size:clamp(12px,3.4vw,14px);opacity:.8}
 #status{position:fixed;left:50%;bottom:calc(34px + env(safe-area-inset-bottom));transform:translateX(-50%);
@@ -27,15 +29,21 @@ box-shadow:0 0 26px rgba(255,190,90,.65)}
 #count{position:fixed;left:50%;bottom:calc(10px + env(safe-area-inset-bottom));transform:translateX(-50%);
 font-size:11px;color:#9a8a70;pointer-events:none;white-space:nowrap}
 body.on #count{color:#a07c4e}
+#clear{position:fixed;left:50%;top:21%;transform:translate(-50%,-50%) scale(.6);text-align:center;pointer-events:none;opacity:0;transition:all .45s cubic-bezier(.2,1.6,.4,1);z-index:5}
+#clear.show{opacity:1;transform:translate(-50%,-50%) scale(1)}
+#clear .big{font-size:clamp(40px,12vw,64px);font-weight:900;color:#e8860b;text-shadow:0 3px 0 #fff,0 0 34px rgba(255,190,80,.9);letter-spacing:.04em;white-space:nowrap}
+#clear .sub{margin-top:2px;font-size:clamp(14px,4vw,18px);font-weight:800;color:#6b4a26;text-shadow:0 1px 0 #fff}
+#retry{margin-top:14px;pointer-events:auto;border:3px solid #e8a33d;background:linear-gradient(#fff6df,#ffe3ae);color:#8a5410;font:inherit;font-size:17px;font-weight:900;padding:10px 26px;border-radius:999px;box-shadow:0 4px 18px rgba(220,150,40,.45);cursor:pointer}
 #ver{position:fixed;right:10px;bottom:calc(8px + env(safe-area-inset-bottom));padding:3px 9px;border-radius:999px;background:rgba(40,32,24,.72);font-size:12px;font-weight:700;color:#fff;pointer-events:none}
 </style>
 </head>
-<body class="on">
+<body class="on blind">
 <canvas id="view"></canvas>
-<header><h1>💡 ライトスイッチ</h1><p>スイッチをタップすると、パチッと切り替わるよ<br>ドラッグで少しだけ角度も変えられます</p></header>
-<div id="status">ON ・ 明るい</div>
-<div id="count">押した回数 0回</div>
-<div id="ver">Ver.2027.01.01-5</div>
+<header><h1>☀️ まぶしすぎる部屋</h1><p>光が最強で、スイッチも植物も見えない！<br>見えないスイッチを探して押したらクリア</p></header>
+<div id="status">☀️ まぶしすぎる！</div>
+<div id="count">探した回数 0回</div>
+<div id="clear"><div class="big">🎉 クリア！</div><div class="sub" id="clearSub"></div><button id="retry">もう一回まぶしくする</button></div>
+<div id="ver">Ver.2027.01.01-6</div>
 <script>
 /**
  * @license
@@ -184,7 +192,7 @@ plantGroup.position.set(1.55,-2.6,0.45);
   const disc=new THREE.Mesh(new THREE.PlaneGeometry(1.75,1.75),
     new THREE.MeshBasicMaterial({map:tex,transparent:true,depthWrite:false}));
   disc.rotation.x=-Math.PI/2;disc.position.set(1.55,-2.585,0.45);
-  disc.renderOrder=1;scene.add(disc);
+  disc.renderOrder=1;scene.add(disc);window.__contactDisc=disc;
 })();
 plantGroup.rotation.y=0.4;
 scene.add(plantGroup);
@@ -219,8 +227,8 @@ const pilotRing=new THREE.Mesh(new THREE.RingGeometry(0.037,0.048,24),
   new THREE.MeshStandardMaterial({color:0xcabfa8,roughness:0.6}));
 pilotRing.position.copy(pilot.position);pilotRing.position.z-=0.001;buttonPivot.add(pilotRing);
 
-let isOn=true,count=0,angle=-0.12,targetAngle=-0.12,animT=1,animFrom=angle;
-const statusEl=document.getElementById('status'),countEl=document.getElementById('count');
+let isOn=true,count=0,tries=0,cleared=false,blindMix=1,angle=-0.12,targetAngle=-0.12,animT=1,animFrom=angle;
+const statusEl=document.getElementById('status'),countEl=document.getElementById('count'),clearEl=document.getElementById('clear'),clearSub=document.getElementById('clearSub');
 let actx=null;
 function clickSound(on){
   try{
@@ -242,18 +250,52 @@ function clickSound(on){
   }catch(e){}
   if(navigator.vibrate)navigator.vibrate(12);
 }
+function clearSound(){
+  try{
+    actx=actx||new (window.AudioContext||window.webkitAudioContext)();
+    if(actx.state==='suspended')actx.resume();
+    [523,659,784,1047].forEach((f,i)=>{
+      const t=actx.currentTime+i*0.11,osc=actx.createOscillator(),g=actx.createGain();
+      osc.type='triangle';osc.frequency.value=f;
+      g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(0.22,t+0.02);
+      g.gain.exponentialRampToValueAtTime(0.001,t+0.34);
+      osc.connect(g).connect(actx.destination);osc.start(t);osc.stop(t+0.36);
+    });
+  }catch(e){}
+  if(navigator.vibrate)navigator.vibrate([30,40,30,40,90]);
+}
 function applyLight(){
   document.body.classList.toggle('on',isOn);
-  statusEl.textContent=isOn?'ON ・ 明るい':'OFF ・ くらい';
+  statusEl.textContent=!cleared?'☀️ まぶしすぎる！':(isOn?'ON ・ 明るい':'OFF ・ ほんのり明るい');
   pilotMat.emissiveIntensity=isOn?0:1.6;
   pilotGlow.intensity=isOn?0:0.55;
 }
 function toggle(){
+  if(!cleared){
+    // Found the invisible switch: that is the clear. The blinding light
+    // settles back to normal and the switch + plant become visible.
+    cleared=true;tries++;count++;
+    isOn=false; // button flips to the OFF side as the glare dies down
+    document.body.classList.remove('blind');
+    countEl.textContent='探した回数 '+tries+'回で発見！';
+    clearSub.textContent=tries===1?'一発で見つけた！すごい！':'探した回数 '+tries+'回で見つけた！';
+    animFrom=angle;targetAngle=0.12;animT=0;
+    setTimeout(()=>{clickSound(false);clearSound();applyLight();
+      statusEl.textContent='🎉 クリア！';clearEl.classList.add('show');},55);
+    return;
+  }
   isOn=!isOn;count++;
-  countEl.textContent='押した回数 '+count+'回';
   animFrom=angle;targetAngle=isOn?-0.12:0.12;animT=0;
   setTimeout(()=>{clickSound(isOn);applyLight();},55);
 }
+document.getElementById('retry').addEventListener('click',()=>{
+  cleared=false;tries=0;isOn=true;
+  document.body.classList.add('blind');
+  clearEl.classList.remove('show');
+  countEl.textContent='探した回数 0回';
+  animFrom=angle;targetAngle=-0.12;animT=0;
+  clickSound(true);applyLight();
+});
 const ray=new THREE.Raycaster(),ptr=new THREE.Vector2();
 function hitButton(e){
   const r=canvas.getBoundingClientRect();
@@ -279,11 +321,19 @@ canvas.addEventListener('pointermove',e=>{
   }
 });
 canvas.addEventListener('pointerup',e=>{
-  if(down&&!down.moved&&down.hit)toggle();
+  if(down&&!down.moved){
+    if(down.hit)toggle();
+    else if(!cleared){
+      tries++;countEl.textContent='探した回数 '+tries+'回';
+      statusEl.textContent='そこじゃない…！';
+      if(navigator.vibrate)navigator.vibrate(8);
+      setTimeout(()=>{if(!cleared)statusEl.textContent='☀️ まぶしすぎる！';},700);
+    }
+  }
   down=null;
 });
 canvas.addEventListener('pointercancel',()=>{down=null;});
-addEventListener('keydown',e=>{if(e.code==='Space'||e.code==='Enter'){e.preventDefault();toggle();}});
+
 function resize(){
   const w=innerWidth,h=innerHeight;
   // updateStyle must stay enabled (and #view is width/height:100% in CSS):
@@ -314,21 +364,31 @@ function frame(now){
     angle=animFrom+(targetAngle-animFrom)*e+over*(1-t);
   }
   buttonPivot.rotation.x=angle;
-  const goal=isOn?1:0;
+  const goal=(cleared&&isOn)?1:(cleared?0.55:1);
   lightMix+=(goal-lightMix)*Math.min(1,dt*14);
-  ambient.intensity=0.07+0.48*lightMix;
-  lamp.intensity=0.06+1.09*lightMix;
-  fill.intensity=0.03+0.22*lightMix;
-  hemi.intensity=0.05+0.38*lightMix;
-  plantSpot.intensity=0.04+1.26*lightMix;
-  plantRim.intensity=0.03+0.55*lightMix;
-  plantBounce.intensity=0.02+0.28*lightMix;
-  plantMats.leaves.envMapIntensity=0.07+0.71*lightMix;
-  plantMats.leaves2.envMapIntensity=0.07+0.65*lightMix;
-  plantMats.pot.envMapIntensity=0.05+0.50*lightMix;
-  plantMats.soil.envMapIntensity=0.02+0.12*lightMix;
-  wallMat.color.setRGB(0.16+0.75*lightMix,0.14+0.73*lightMix,0.12+0.67*lightMix);
-  floorMat.color.setRGB(0.10+0.62*lightMix,0.07+0.47*lightMix,0.05+0.32*lightMix);
+  // blindMix=1 is the strongest possible light: every light, reflection and
+  // surface is pushed far past white so neither switch nor plant can be seen.
+  blindMix+=((cleared?0:1)-blindMix)*Math.min(1,dt*(cleared?2.2:7));
+  const boost=1+blindMix*90, envBoost=1+blindMix*40;
+  renderer.toneMappingExposure=1.05+blindMix*28;
+  scene.background=scene.background||new THREE.Color();
+  scene.background.setRGB(0.97+blindMix*12,0.92+blindMix*12,0.82+blindMix*12);
+  ambient.intensity=(0.07+0.48*lightMix)*boost;
+  lamp.intensity=(0.06+1.09*lightMix)*boost;
+  fill.intensity=(0.03+0.22*lightMix)*boost;
+  hemi.intensity=(0.05+0.38*lightMix)*boost;
+  plantSpot.intensity=(0.04+1.26*lightMix)*boost;
+  plantRim.intensity=(0.03+0.55*lightMix)*boost;
+  plantBounce.intensity=(0.02+0.28*lightMix)*boost;
+  plantMats.leaves.envMapIntensity=(0.07+0.71*lightMix)*envBoost;
+  plantMats.leaves2.envMapIntensity=(0.07+0.65*lightMix)*envBoost;
+  plantMats.pot.envMapIntensity=(0.05+0.50*lightMix)*envBoost;
+  plantMats.soil.envMapIntensity=(0.02+0.12*lightMix)*envBoost;
+  for(const k in mats)mats[k].envMapIntensity=(k==='Screws'?0.85:0.45)*envBoost;
+  wallMat.envMapIntensity=0.10*envBoost;floorMat.envMapIntensity=0.28*envBoost;
+  wallMat.color.setRGB(0.16+0.75*lightMix+blindMix*9,0.14+0.73*lightMix+blindMix*9,0.12+0.67*lightMix+blindMix*9);
+  floorMat.color.setRGB(0.10+0.62*lightMix+blindMix*9,0.07+0.47*lightMix+blindMix*9,0.05+0.32*lightMix+blindMix*9);
+  if(window.__contactDisc)window.__contactDisc.material.opacity=1-blindMix;
   renderer.render(scene,camera);
 }
 requestAnimationFrame(frame);
