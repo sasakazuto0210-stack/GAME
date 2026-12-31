@@ -592,29 +592,39 @@ footer .note{margin-top:8px;font-size:12.5px;color:var(--ink-faint);line-height:
   }
   // ぬいぐるみは1つのメッシュに6体まとまっているので、位置で6体に分けて
   // 1体ずつ動かせるようにする（前列3体・後列3体）。
+  // 顔のパーツ（目・くちばし等）は別メッシュ（Color_Glossy）に入っているので、
+  // 同じ分け方で切り分けて、各ぬいぐるみのグループに付ける。
+  // こうしないとアップ表示のときに顔だけ置いていかれる。
   const plushies=[];
-  function buildPlushies(p){
+  const PLUSH_CENTERS=[[-0.382,0.083],[0.002,0.084],[0.38,0.066],[-0.379,-0.263],[-0.001,-0.282],[0.389,-0.258]];
+  const PLUSH_NAMES=['ぱんだ','ひよこ','ぺんぎん','くま','ねこ','うさぎ'];
+  function splitByPlush(p){
     const geo=buildGeometry(p);
     const pos=geo.attributes.position.array;
     const idx=geo.index.array;
-    const centers=[[-0.382,0.083],[0.002,0.084],[0.38,0.066],[-0.379,-0.263],[-0.001,-0.282],[0.389,-0.258]];
-    const buckets=centers.map(function(){return [];});
+    const buckets=PLUSH_CENTERS.map(function(){return [];});
     for(let t=0;t<idx.length;t+=3){
       let cx=0,cz=0;
       for(let k=0;k<3;k++){cx+=pos[idx[t+k]*3];cz+=pos[idx[t+k]*3+2];}
       cx/=3;cz/=3;
       let best=0,bestD=Infinity;
-      centers.forEach(function(c,i){
+      PLUSH_CENTERS.forEach(function(c,i){
         const d=(cx-c[0])*(cx-c[0])+(cz-c[1])*(cz-c[1]);
         if(d<bestD){bestD=d;best=i;}
       });
       buckets[best].push(idx[t],idx[t+1],idx[t+2]);
     }
-    const plushNames=['ぱんだ','ひよこ','ぺんぎん','くま','ねこ','うさぎ'];
-    buckets.forEach(function(bucket,i){
-      const g=geo.clone();
+    return {geo:geo,buckets:buckets};
+  }
+  function plushHome(i){
+    return {x:PLUSH_CENTERS[i][0],y:1.156,z:PLUSH_CENTERS[i][1]};
+  }
+  function buildPlushies(p){
+    const split=splitByPlush(p);
+    split.buckets.forEach(function(bucket,i){
+      const g=split.geo.clone();
       g.setIndex(bucket);
-      const home={x:centers[i][0],y:1.156,z:centers[i][1]};
+      const home=plushHome(i);
       g.translate(-home.x,-home.y,-home.z);
       const mesh=new THREE.Mesh(g,MATS.Color_Toys);
       mesh.castShadow=true;mesh.receiveShadow=true;
@@ -622,11 +632,26 @@ footer .note{margin-top:8px;font-size:12.5px;color:var(--ink-faint);line-height:
       group.add(mesh);
       group.position.set(home.x,home.y,home.z);
       group.userData.home=home;
-      group.userData.name=plushNames[i];
+      group.userData.name=PLUSH_NAMES[i];
       plushies.push(group);
     });
-    geo.dispose();
+    split.geo.dispose();
     return plushies;
+  }
+  // 顔のパーツを6体に切り分けて、それぞれのぬいぐるみに付ける
+  function attachFaceParts(p){
+    const split=splitByPlush(p);
+    split.buckets.forEach(function(bucket,i){
+      if(!bucket.length||!plushies[i])return;
+      const g=split.geo.clone();
+      g.setIndex(bucket);
+      const home=plushHome(i);
+      g.translate(-home.x,-home.y,-home.z);
+      const mesh=new THREE.Mesh(g,MATS.Color_Glossy);
+      mesh.castShadow=true;mesh.receiveShadow=true;
+      plushies[i].add(mesh);
+    });
+    split.geo.dispose();
   }
 
   // 筐体の色切り替え（素材のColorset_01〜04。本体とクレーンで同じマテリアルを共有）
@@ -652,11 +677,13 @@ footer .note{margin-top:8px;font-size:12.5px;color:var(--ink-faint);line-height:
 
   const model=new THREE.Group();
   const claw=new THREE.Group();
+  // ぬいぐるみ本体を先に作ってから、顔のパーツを付ける
   DATA.parts.forEach(function(p){
-    if(p.mat==='Color_Toys'){
-      buildPlushies(p).forEach(function(g){model.add(g);});
-      return;
-    }
+    if(p.mat==='Color_Toys')buildPlushies(p).forEach(function(g){model.add(g);});
+  });
+  DATA.parts.forEach(function(p){
+    if(p.mat==='Color_Toys')return;
+    if(p.mat==='Color_Glossy'){attachFaceParts(p);return;}
     const mesh=buildPart(p);
     if(p.part==='claw')claw.add(mesh);else model.add(mesh);
   });
