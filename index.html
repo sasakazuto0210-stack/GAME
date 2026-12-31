@@ -118,7 +118,8 @@ h1{
 @keyframes clawGetSpin{from{transform:translate(-50%,-50%) scale(1) rotate(0deg)}to{transform:translate(-50%,-50%) scale(1) rotate(360deg)}}
 @keyframes clawGetPop{0%{transform:scale(.2) rotate(-14deg);opacity:0}70%{transform:scale(1.18) rotate(2deg);opacity:1}100%{transform:scale(1) rotate(-5deg);opacity:1}}
 @keyframes clawSpark{0%{transform:scale(.3) rotate(0deg);opacity:0}35%{opacity:1}100%{transform:scale(1.5) translateY(-26px) rotate(70deg);opacity:0}}
-.claw-hint{margin:0 auto 4px;font-size:12.5px;font-weight:800;color:#6d4c2f;letter-spacing:.04em}
+.claw-hint{margin:0 auto 4px;font-size:12.5px;font-weight:800;color:#6d4c2f;letter-spacing:.04em;line-height:1.7;text-align:center}
+.claw-hint.thanks{font-size:15px;color:#d84315}
 .claw-colors{display:flex;gap:9px;justify-content:center;align-items:center;margin:2px auto 6px;flex-wrap:wrap}
 .claw-colors .claw-colors-label{font-size:12.5px;font-weight:800;color:#6d4c2f;letter-spacing:.06em}
 .claw-color{width:34px;height:34px;border-radius:50%;border:3px solid #fff;box-shadow:0 2px 8px rgba(109,76,47,.35);cursor:pointer;padding:0;-webkit-tap-highlight-color:transparent}
@@ -743,7 +744,8 @@ footer .note{margin-top:8px;font-size:12.5px;color:var(--ink-faint);line-height:
 
   // ---- クリックでぬいぐるみが落ちてくる演出 ----
   // クレーンがぬいぐるみの上へ移動→下がってつかむ→持ち上げて景品口へ運ぶ
-  // →離して落とす（バウンドして着地）→手前にアップで飛んできてGET!→元の場所へぽんっと戻る。
+  // →離して落とす（バウンドして着地）→手前にアップで飛んできてGET!→そのまま消える（筐体には戻らない）。
+  // 全部ゲットしたらお礼メッセージを2行で表示する。
   const CLAW_CENTER={x:-0.239,z:-0.19}; // クレーン部品の中心（モデル座標）
   const DROP_POINT={x:-0.21,z:0.30};    // 景品口の上
   const DROP_ORDER=[1,0,2,4,3,5];       // 前列から順に
@@ -795,7 +797,10 @@ footer .note{margin-top:8px;font-size:12.5px;color:var(--ink-faint);line-height:
   }
   function startDrop(){
     if(drop||!plushies.length)return;
-    const plush=plushies[DROP_ORDER[dropCount%DROP_ORDER.length]];
+    const rest=DROP_ORDER.filter(function(i){return plushies[i]&&!plushies[i].userData.got;});
+    if(!rest.length)return; // 全部ゲット済み
+    const plush=plushies[rest[0]];
+    plush.userData.got=true;
     dropCount++;
     drop={
       plush:plush,
@@ -881,27 +886,29 @@ footer .note{margin-top:8px;font-size:12.5px;color:var(--ink-faint);line-height:
       plush.rotation.set(Math.sin(u*Math.PI*2)*0.06,-0.18+Math.sin(u*Math.PI*2)*0.38,Math.sin(u*Math.PI*3)*0.07);
       const sc=3.4+Math.sin(u*Math.PI*4)*0.07;
       plush.scale.set(sc,sc,sc);
-    }else if(e<5.65){     // ぽんっと元の場所へ戻る
-      const u=(e-5.15)/0.5;
+    }else if(e<5.65){     // アップのままぽんっと縮んで消える（筐体には戻らない）
+      const u=ease((e-5.15)/0.5);
       if(getEl)getEl.classList.remove('show');
-      root.rotation.y=lerp(0,dragOffset,ease(u));
-      if(u<0.5){
-        const sc=3.4*(1-ease(u*2));
-        plush.position.set(DROP_POINT.x,0.34,DROP_POINT.z);
-        plush.scale.set(Math.max(0.01,sc),Math.max(0.01,sc),Math.max(0.01,sc));
-      }else{
-        const sc=ease((u-0.5)*2);
-        plush.position.set(home.x,home.y,home.z);
-        plush.rotation.set(0,0,0);
-        plush.scale.set(Math.max(0.01,sc),Math.max(0.01,sc),Math.max(0.01,sc));
-      }
-      claw.position.set(lerp(dropX,0,ease(u)),0,lerp(dropZ,0,ease(u)));
+      root.rotation.y=lerp(0,dragOffset,u);
+      plush.position.set(0,1.45+Math.sin(u*Math.PI)*0.18,1.55);
+      plush.rotation.set(0,-0.18+u*0.8,0);
+      const sc=Math.max(0.01,3.4*(1-u));
+      plush.scale.set(sc,sc,sc);
+      claw.position.set(lerp(dropX,0,u),0,lerp(dropZ,0,u));
     }else{
+      plush.visible=false; // ゲットしたぬいぐるみは筐体の中から消える
       plush.position.set(home.x,home.y,home.z);
       plush.rotation.set(0,0,0);
       plush.scale.set(1,1,1);
       if(getEl)getEl.classList.remove('show');
-      if(hint)hint.textContent='クレーンをクリックすると、ぬいぐるみが落ちてくるよ🧸';
+      if(hint){
+        if(plushies.every(function(g){return g.userData.got;})){
+          hint.classList.add('thanks');
+          hint.innerHTML='遊んでくれてありがとう！<br>下に並んでるゲームも遊んでね♪';
+        }else{
+          hint.textContent='クレーンをクリックすると、ぬいぐるみが落ちてくるよ🧸';
+        }
+      }
       return true;
     }
     return false;
