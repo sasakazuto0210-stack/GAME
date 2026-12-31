@@ -60,7 +60,7 @@ padding:9px 18px;border-radius:999px;font-weight:700;font-size:14px;opacity:0;po
 </head>
 <body>
 <canvas id="view"></canvas>
-<div id="ver">Ver.2026.12.31-5</div>
+<div id="ver">Ver.2026.12.31-6</div>
 <div id="hud">
   <div id="targetCard">
     <div id="roundLine">第1問 / 5問</div>
@@ -194,16 +194,16 @@ renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 renderer.outputEncoding=THREE.sRGBEncoding;
 renderer.toneMapping=THREE.ACESFilmicToneMapping; /* filmic light rolloff, like a camera */
-renderer.toneMappingExposure=1.06;
+renderer.toneMappingExposure=1.02;
 const scene=new THREE.Scene();
 { /* warm shop-wall gradient backdrop instead of a flat colour */
   const c=document.createElement('canvas');c.width=16;c.height=256;
   const g=c.getContext('2d'),gr=g.createLinearGradient(0,0,0,256);
-  gr.addColorStop(0,'#fff3d6');gr.addColorStop(0.55,'#ffe3b0');gr.addColorStop(1,'#f2c184');
+  gr.addColorStop(0,'#ffe9c2');gr.addColorStop(0.55,'#ffd49b');gr.addColorStop(1,'#eaa96e');
   g.fillStyle=gr;g.fillRect(0,0,16,256);
   const bg=new THREE.CanvasTexture(c);bg.encoding=THREE.sRGBEncoding;scene.background=bg;
 }
-scene.fog=new THREE.Fog(0xffe0b0,30,52);
+scene.fog=new THREE.Fog(0xf4c98d,30,52);
 /* Image-based lighting: a tiny virtual room (bright ceiling panel, cool window
    on the left, warm bounce on the right) is prefiltered with PMREM and used as
    the environment map, so every surface picks up realistic reflections. */
@@ -216,13 +216,20 @@ scene.fog=new THREE.Fog(0xffe0b0,30,52);
     const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({color}));
     m.position.set(x,y,z);m.rotation.set(rx||0,ry||0,0);env.add(m);
   }
-  panel(14,8,new THREE.Color(2.7,2.35,1.7),0,6.9,0,Math.PI/2);          /* ceiling light */
-  panel(10,7,new THREE.Color(0.55,0.85,1.35),-11.9,1.5,0,0,Math.PI/2);    /* cool window */
-  panel(10,6,new THREE.Color(1.35,0.7,0.3),11.9,0.5,0,0,-Math.PI/2);   /* warm wall bounce */
-  panel(16,10,new THREE.Color(0.55,0.38,0.22),0,-6.9,0,-Math.PI/2);     /* wooden floor bounce */
-  panel(12,5,new THREE.Color(0.8,0.66,0.48),0,2,-11.9);                  /* back wall glow */
+  panel(14,8,new THREE.Color(0.75,0.58,0.36),0,6.9,0,Math.PI/2);         /* dim ceiling */
+  /* three warm pendant-lamp globes: these become the distinct highlights
+     reflected by metal, plastic, polished wood and the register screen */
+  [[-4.6,4.8,-2.2],[0,5.4,-3.2],[4.6,4.8,-2.2]].forEach(([x,y,z])=>{
+    const globe=new THREE.Mesh(new THREE.SphereGeometry(1.15,24,16),
+      new THREE.MeshBasicMaterial({color:new THREE.Color(5.2,3.15,1.25)}));
+    globe.position.set(x,y,z);env.add(globe);
+  });
+  panel(10,7,new THREE.Color(0.35,0.55,0.9),-11.9,1.5,0,0,Math.PI/2);     /* cool window */
+  panel(10,6,new THREE.Color(1.15,0.58,0.24),11.9,0.5,0,0,-Math.PI/2);    /* warm wall bounce */
+  panel(16,10,new THREE.Color(0.62,0.4,0.2),0,-6.9,0,-Math.PI/2);         /* wooden floor bounce */
+  panel(12,5,new THREE.Color(0.65,0.46,0.28),0,2,-11.9);                  /* back wall glow */
   const pmrem=new THREE.PMREMGenerator(renderer);
-  scene.environment=pmrem.fromScene(env,0.06).texture;
+  scene.environment=pmrem.fromScene(env,0.035).texture;
   pmrem.dispose();
 }
 const camera=new THREE.PerspectiveCamera(46,1,0.1,100);
@@ -236,43 +243,104 @@ function layoutCamera(){
   camera.updateProjectionMatrix();
 }
 window.addEventListener('resize',layoutCamera);layoutCamera();
-scene.add(new THREE.HemisphereLight(0xfff6e0,0xb07a3e,0.3));
-const sun=new THREE.DirectionalLight(0xfff1d8,1.18); /* key light, casts the shadows */
-sun.position.set(6,12,7);sun.castShadow=true;
-const shadowRes=(window.innerWidth<700||window.devicePixelRatio>2)?1536:2048;
-sun.shadow.mapSize.set(shadowRes,shadowRes);
-sun.shadow.camera.left=-8.5;sun.shadow.camera.right=8.5;sun.shadow.camera.top=8.5;sun.shadow.camera.bottom=-8.5;
-sun.shadow.camera.near=3;sun.shadow.camera.far=32;
-sun.shadow.bias=-0.00035;sun.shadow.normalBias=0.025;
-scene.add(sun);
-const fill=new THREE.DirectionalLight(0xcfe4ff,0.34);fill.position.set(-8,5,5);scene.add(fill); /* cool window fill */
-const rim=new THREE.DirectionalLight(0xffd9a0,0.5);rim.position.set(-4,7,-9);scene.add(rim);   /* warm rim from behind */
-const counterSpot=new THREE.SpotLight(0xffe7bd,0.55,30,0.62,0.85,1.1); /* ceiling spot over the register */
-counterSpot.position.set(-1.5,11,6.5);counterSpot.target.position.set(-1.2,0,3.1);
-scene.add(counterSpot);scene.add(counterSpot.target);
-const shelfGlow=new THREE.PointLight(0xffdca6,0.4,20,1.6); /* soft glow above the shelf */
-shelfGlow.position.set(0,5.5,1.5);scene.add(shelfGlow);
+scene.add(new THREE.HemisphereLight(0xffe9c4,0x8a5a2e,0.16));
+const fill=new THREE.DirectionalLight(0xcfe4ff,0.12); /* faint cool window fill, lamps do the work */
+fill.position.set(-8,5,5);scene.add(fill);
+
+/* Visible pendant lamps are the real light sources. Each lamp has:
+   - a downward SpotLight (distance falloff + its own shadow map)
+   - a PointLight at the bulb for warm spill in every direction
+   - an emissive bulb, halo and a soft volumetric beam
+   Their three globes are also baked into the PMREM environment above, so
+   every physical/standard material reflects the lamps according to its
+   own roughness, metalness and clearcoat. */
+const lamps=[];
+const haloTex=(()=>{const c=document.createElement('canvas');c.width=c.height=128;
+  const g=c.getContext('2d'),gr=g.createRadialGradient(64,64,2,64,64,62);
+  gr.addColorStop(0,'rgba(255,214,140,0.95)');
+  gr.addColorStop(0.28,'rgba(255,176,84,0.48)');
+  gr.addColorStop(1,'rgba(255,150,50,0)');
+  g.fillStyle=gr;g.fillRect(0,0,128,128);return new THREE.CanvasTexture(c);})();
+function makeLamp(x,z,phase){
+  const group=new THREE.Group();group.position.set(x,8.0,z);scene.add(group);
+  const brass=new THREE.MeshPhysicalMaterial({color:0xb08a45,roughness:0.27,metalness:0.88,
+    clearcoat:0.35,clearcoatRoughness:0.25,envMapIntensity:1.45});
+  const cord=new THREE.Mesh(new THREE.CylinderGeometry(0.025,0.025,2.75,10),
+    new THREE.MeshStandardMaterial({color:0x4a3421,roughness:0.65,metalness:0.15,envMapIntensity:0.4}));
+  cord.position.y=-1.36;group.add(cord);
+  const socket=new THREE.Mesh(new THREE.CylinderGeometry(0.17,0.20,0.34,24),brass);
+  socket.position.y=-2.48;socket.castShadow=true;group.add(socket);
+  const shadeGeo=new THREE.CylinderGeometry(0.34,0.98,0.82,48,1,true);
+  const shade=new THREE.Mesh(shadeGeo,new THREE.MeshPhysicalMaterial({color:0x2f6f5e,
+    roughness:0.32,metalness:0.28,clearcoat:0.7,clearcoatRoughness:0.24,envMapIntensity:1.15}));
+  shade.position.y=-2.92;shade.castShadow=true;group.add(shade);
+  const shadeInner=new THREE.Mesh(shadeGeo,new THREE.MeshStandardMaterial({color:0xfff0cf,
+    roughness:0.55,metalness:0.02,envMapIntensity:0.45,side:THREE.BackSide,
+    emissive:0xffb45e,emissiveIntensity:0.38}));
+  shadeInner.position.copy(shade.position);group.add(shadeInner);
+  const rimRing=new THREE.Mesh(new THREE.TorusGeometry(0.98,0.035,12,56),brass);
+  rimRing.rotation.x=Math.PI/2;rimRing.position.y=-3.33;group.add(rimRing);
+  const bulbMat=new THREE.MeshPhysicalMaterial({color:0xfff3d2,roughness:0.14,metalness:0,
+    clearcoat:1,clearcoatRoughness:0.08,envMapIntensity:1.5,
+    emissive:0xffc36b,emissiveIntensity:2.25,transparent:true,opacity:0.97});
+  const bulb=new THREE.Mesh(new THREE.SphereGeometry(0.29,28,20),bulbMat);
+  bulb.position.y=-3.48; /* glowing underside peeks below the shade */group.add(bulb);
+  const haloMat=new THREE.SpriteMaterial({map:haloTex,transparent:true,opacity:0.52,
+    blending:THREE.AdditiveBlending,depthWrite:false,toneMapped:false});
+  const halo=new THREE.Sprite(haloMat);halo.scale.set(2.75,2.75,1);
+  halo.position.copy(bulb.position);halo.renderOrder=4;group.add(halo);
+  const beamMat=new THREE.ShaderMaterial({
+    transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide,
+    uniforms:{uColor:{value:new THREE.Color(1.0,0.68,0.32)},uStrength:{value:0.16}},
+    vertexShader:'varying vec2 vUv;varying vec3 vN;varying vec3 vV;'+
+      'void main(){vUv=uv;vec4 mv=modelViewMatrix*vec4(position,1.0);'+
+      'vN=normalize(normalMatrix*normal);vV=normalize(-mv.xyz);'+
+      'gl_Position=projectionMatrix*mv;}',
+    fragmentShader:'uniform vec3 uColor;uniform float uStrength;'+
+      'varying vec2 vUv;varying vec3 vN;varying vec3 vV;'+
+      'void main(){float facing=pow(abs(dot(normalize(vN),normalize(vV))),1.6);'+
+      'float a=pow(vUv.y,1.9)*facing*uStrength;gl_FragColor=vec4(uColor,a);}'});
+  const beam=new THREE.Mesh(new THREE.CylinderGeometry(0.72,2.35,4.65,48,1,true),beamMat);
+  beam.position.y=-5.80;beam.renderOrder=3;group.add(beam);
+
+  const spot=new THREE.SpotLight(0xffc37a,1.02,26,0.74,0.92,1.35);
+  spot.position.copy(bulb.position);spot.castShadow=true;
+  const shadowRes=(window.innerWidth<700||window.devicePixelRatio>2)?1024:1280;
+  spot.shadow.mapSize.set(shadowRes,shadowRes);
+  spot.shadow.camera.near=1.2;spot.shadow.camera.far=18;
+  spot.shadow.bias=-0.0003;spot.shadow.normalBias=0.025;
+  spot.target.position.set(0,-8.7,0.35);
+  group.add(spot);group.add(spot.target);
+  const point=new THREE.PointLight(0xffb765,0.38,12,1.7);
+  point.position.copy(bulb.position);group.add(point);
+  const lamp={group,spot,point,bulbMat,haloMat,beamMat,phase};
+  lamps.push(lamp);return lamp;
+}
+makeLamp(-3.9,-1.35,0);
+makeLamp(0,-2.05,2.1);
+makeLamp(3.9,-1.35,4.2);
 
 function box(w,h,d,color,x,y,z,rough){
   const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),
-    new THREE.MeshStandardMaterial({color,roughness:rough==null?0.85:rough,metalness:0.02,envMapIntensity:0.5}));
+    new THREE.MeshPhysicalMaterial({color,roughness:rough==null?0.85:rough,metalness:0.02,
+      clearcoat:0.38,clearcoatRoughness:0.42,envMapIntensity:0.55}));
   m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;scene.add(m);return m;
 }
 /* counter + shelf */
 const counterTop=box(13,0.5,7.0,0xb97a3f,0,-0.28,-1.35,0.34);   /* polished shelf counter top */
-counterTop.material.metalness=0.05;counterTop.material.envMapIntensity=0.95;
+counterTop.material.metalness=0.05;counterTop.material.clearcoat=0.72;counterTop.material.clearcoatRoughness=0.3;counterTop.material.envMapIntensity=1.08;
 box(12.6,3.5,6.6,0xa96f33,0,-2.28,-1.55,0.72);                  /* shelf cabinet */
 const floorMesh=box(17,0.26,10,0xe6bd84,0,-3.91,0.8,0.3);       /* glossy floor under register desk */
-floorMesh.material.metalness=0.04;floorMesh.material.envMapIntensity=1.0;
+floorMesh.material.metalness=0.04;floorMesh.material.clearcoat=0.8;floorMesh.material.clearcoatRoughness=0.26;floorMesh.material.envMapIntensity=1.15;
 const backShelf=box(12.4,0.28,2.0,0xd99a55,0,0.72,-2.75,0.42);   /* back shelf board */
-backShelf.material.envMapIntensity=0.8;
+backShelf.material.clearcoat=0.58;backShelf.material.envMapIntensity=0.92;
 box(0.35,0.75,1.8,0xa96f33,-5.9,0.35,-2.75);
 box(0.35,0.75,1.8,0xa96f33,5.9,0.35,-2.75);
 const frontMat=box(12.4,0.16,1.9,0xe8b878,0,0.02,-0.55,0.5);    /* front shelf mat */
-frontMat.material.envMapIntensity=0.75;
+frontMat.material.clearcoat=0.45;frontMat.material.envMapIntensity=0.82;
 /* tray on the register desk */
 const tray=new THREE.Group();scene.add(tray);
-const trayMat=new THREE.MeshPhysicalMaterial({color:0xe07a3f,roughness:0.34,metalness:0.02,clearcoat:0.75,clearcoatRoughness:0.28,envMapIntensity:0.95});
+const trayMat=new THREE.MeshPhysicalMaterial({color:0xe07a3f,roughness:0.27,metalness:0.02,clearcoat:0.9,clearcoatRoughness:0.2,envMapIntensity:1.18});
 const trayBase=new THREE.Mesh(new THREE.BoxGeometry(5.6,0.22,2.7),trayMat);
 trayBase.position.set(-2.0,0.11,3.15);trayBase.receiveShadow=true;trayBase.castShadow=true;tray.add(trayBase);
 [[0,1.28,5.6,0.18],[0,-1.28,5.6,0.18]].forEach(([dx,dz,w,d])=>{
@@ -304,14 +372,16 @@ const reg=new THREE.Group();scene.add(reg);
   geo.setIndex(new THREE.BufferAttribute(idx,1));
   geo.computeVertexNormals();
   const deskMesh=new THREE.Mesh(geo,new THREE.MeshPhysicalMaterial({
-    vertexColors:true,roughness:0.36,metalness:0.22,clearcoat:0.4,clearcoatRoughness:0.35,
-    envMapIntensity:1.05,side:THREE.DoubleSide,flatShading:true}));
+    vertexColors:true,roughness:0.29,metalness:0.32,clearcoat:0.62,clearcoatRoughness:0.26,
+    envMapIntensity:1.28,side:THREE.DoubleSide,flatShading:true}));
   deskMesh.castShadow=true;deskMesh.receiveShadow=true;reg.add(deskMesh);
 }
 const regCanvas=document.createElement('canvas');regCanvas.width=256;regCanvas.height=150;
-const regTex=new THREE.CanvasTexture(regCanvas);
+const regTex=new THREE.CanvasTexture(regCanvas);regTex.encoding=THREE.sRGBEncoding;
 const regScreen=new THREE.Mesh(new THREE.PlaneGeometry(0.32,0.20),
-  new THREE.MeshBasicMaterial({map:regTex,toneMapped:false}));
+  new THREE.MeshPhysicalMaterial({color:0x101010,map:regTex,emissive:0xffffff,
+    emissiveMap:regTex,emissiveIntensity:0.82,roughness:0.16,metalness:0.05,
+    clearcoat:1,clearcoatRoughness:0.08,envMapIntensity:1.35}));
 const screenGlow=new THREE.PointLight(0x86ffb4,0.55,2.4,1.8); /* light spilling from the register display */
 screenGlow.position.set(0.98,1.12,0.35);reg.add(screenGlow);
 regScreen.position.set(0.976,1.08,0.06); /* in front of the monitor face */regScreen.rotation.x=-0.43;reg.add(regScreen);
@@ -342,8 +412,8 @@ window.addEventListener('resize',positionRegister);positionRegister();
   g.fillText('🧾 レジ',256,86);
   const signTex=new THREE.CanvasTexture(c);signTex.encoding=THREE.sRGBEncoding;
   const sign=new THREE.Mesh(new THREE.PlaneGeometry(3.0,0.94),
-    new THREE.MeshStandardMaterial({map:signTex,transparent:true,roughness:0.4,metalness:0.02,
-      envMapIntensity:0.7,emissive:0xffffff,emissiveMap:signTex,emissiveIntensity:0.32}));
+    new THREE.MeshPhysicalMaterial({map:signTex,transparent:true,roughness:0.3,metalness:0.02,clearcoat:0.75,clearcoatRoughness:0.22,
+      envMapIntensity:0.9,emissive:0xffffff,emissiveMap:signTex,emissiveIntensity:0.3}));
   sign.position.set(1.95,-1.75,4.64);scene.add(sign);
 }
 
@@ -392,8 +462,20 @@ const items=ITEMS.map((d,i)=>{
   geo.computeVertexNormals();
   const tex=new THREE.TextureLoader().load('data:image/jpeg;base64,'+d.tex);
   tex.encoding=THREE.sRGBEncoding;tex.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());
-  const mesh=new THREE.Mesh(geo,new THREE.MeshPhysicalMaterial({map:tex,roughness:0.42,metalness:0.03,
-    clearcoat:0.5,clearcoatRoughness:0.32,envMapIntensity:0.8}));
+  const SURFACE={
+    sticky6:{roughness:0.82,metalness:0.0,clearcoat:0.06,clearcoatRoughness:0.7,envMapIntensity:0.38}, /* paper */
+    sticky1:{roughness:0.86,metalness:0.0,clearcoat:0.04,clearcoatRoughness:0.75,envMapIntensity:0.34},
+    clip:{roughness:0.24,metalness:0.72,clearcoat:0.3,clearcoatRoughness:0.2,envMapIntensity:1.45},     /* metal */
+    scissors:{roughness:0.27,metalness:0.62,clearcoat:0.38,clearcoatRoughness:0.22,envMapIntensity:1.35},
+    thumbtack:{roughness:0.22,metalness:0.78,clearcoat:0.32,clearcoatRoughness:0.18,envMapIntensity:1.5},
+    matchbox:{roughness:0.84,metalness:0.0,clearcoat:0.05,clearcoatRoughness:0.72,envMapIntensity:0.36},
+    marker:{roughness:0.27,metalness:0.02,clearcoat:0.9,clearcoatRoughness:0.18,envMapIntensity:1.12},  /* glossy plastic */
+    pen:{roughness:0.24,metalness:0.08,clearcoat:0.95,clearcoatRoughness:0.15,envMapIntensity:1.2},
+    pencil:{roughness:0.66,metalness:0.0,clearcoat:0.22,clearcoatRoughness:0.45,envMapIntensity:0.55},  /* lacquered wood */
+    craftmat:{roughness:0.62,metalness:0.0,clearcoat:0.14,clearcoatRoughness:0.5,envMapIntensity:0.52}, /* rubber mat */
+  };
+  const mesh=new THREE.Mesh(geo,new THREE.MeshPhysicalMaterial({map:tex,
+    ...(SURFACE[d.id]||{roughness:0.42,metalness:0.03,clearcoat:0.5,clearcoatRoughness:0.32,envMapIntensity:0.8})}));
   mesh.castShadow=true;mesh.receiveShadow=true;
   const group=new THREE.Group();group.add(mesh);
   const blob=new THREE.Mesh(new THREE.PlaneGeometry(1.9,1.45),
@@ -648,6 +730,14 @@ function animate(now){
       it.group.scale.setScalar(s);
       it.group.rotation.y+=((it.inTray?0:it.baseRotY)-it.group.rotation.y)*0.12;
     }
+  });
+  lamps.forEach(l=>{
+    l.group.rotation.z=Math.sin(t*0.55+l.phase)*0.012;
+    l.group.rotation.x=Math.cos(t*0.43+l.phase)*0.008;
+    const glow=1+Math.sin(t*7.3+l.phase)*0.012+Math.sin(t*13.7+l.phase*2)*0.008;
+    l.spot.intensity=1.02*glow;l.point.intensity=0.38*glow;
+    l.bulbMat.emissiveIntensity=2.25*glow;l.haloMat.opacity=0.52*glow;
+    l.beamMat.uniforms.uStrength.value=0.16*glow;
   });
   if(state==='title'){
     camera.position.x=Math.sin(t*0.25)*1.2;
