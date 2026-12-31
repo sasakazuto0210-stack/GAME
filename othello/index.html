@@ -140,7 +140,7 @@ td,th{padding:6px;border-bottom:1px solid #eee;text-align:left}
     </div>
     <div class="titleRules rankingRules">
       <b>🏆 ランキングのルール</b>
-      <div>64石で完全制覇した人は「👑 殿堂入り」の別枠に入ります。殿堂入りの中では、ズル回数が少ない人ほど上位（同じ回数は先に達成した人が上）。通常ランキングは64石未満の記録で競い、勝った時の石数が多いほど上位です。ズルを使いこなして、石を多く取って勝とう！</div>
+      <div>64石で完全制覇した人は「👑 殿堂入り」の別枠に入ります。殿堂入りの中では、ズル回数が少ない人ほど上位（同じ回数は先に達成した人が上）。通常ランキングは64石未満の記録で競い、勝った時の石数が多いほど上位です。どちらの枠も、同じ人はベスト記録1つだけ表示されます。ズルを使いこなして、石を多く取って勝とう！</div>
     </div>
     <a class="sisterLink" href="../zuru-cpu/">🔀 姉妹ゲーム<br>「ズルされても勝つオセロ」で遊ぶ</a>
   </div>
@@ -158,7 +158,7 @@ td,th{padding:6px;border-bottom:1px solid #eee;text-align:left}
 <p>・ズルした1手は、1回目・2回目・3回目で違う演出が出ます。</p>
     <p>・ズルを使わずに勝つと特別な称号が出ます。対局後は「あの手が敗因」も教えてくれます。</p>
     <p>・置ける場所がないときは自動でパスになります。</p>
-    <p>・最後に石が多い方の勝ち。勝つとランキング登録できます。64石で完全制覇すると「👑 殿堂入り」の別枠に入り、ズル回数が少ない人ほど上位になります。通常ランキングは64石未満で競います。</p>
+    <p>・最後に石が多い方の勝ち。勝つとランキング登録できます。64石で完全制覇すると「👑 殿堂入り」の別枠に入り、ズル回数が少ない人ほど上位になります。通常ランキングは64石未満で競います。どちらの枠も、同じ人はベスト記録1つだけ表示されます。</p>
     <p>・対局後はリプレイ再生ができます。リプレイURLを共有すると、開いた人の画面でその対局が再生されます。</p>
     <button class="primary" onclick="document.getElementById('howtoBox').classList.add('hidden')" style="width:100%">閉じる</button>
   </div>
@@ -1157,24 +1157,35 @@ async function loadRank(el){
   try{
     const headers={headers:{apikey:KEY,Authorization:"Bearer "+KEY}};
     // 64石は殿堂入りの別枠（ズル回数が少ない順・同回数は先着順）、通常ランキングは64石未満
+    // どちらの枠も同じ人はベスト記録1つだけ表示する（重複を除いてから上位10件を取るため多めに取得）
     const [hallRes,rankRes]=await Promise.all([
-      fetch(SB+"/rest/v1/scores?game=eq.othello&score=eq.64&select=name,score,clears,created_at&order=created_at.asc&limit=100",headers),
-      fetch(SB+"/rest/v1/scores?game=eq.othello&score=lt.64&select=name,score,clears,created_at&order=score.desc,created_at.asc&limit=10",headers)
+      fetch(SB+"/rest/v1/scores?game=eq.othello&score=eq.64&select=name,score,clears,created_at&order=created_at.asc&limit=1000",headers),
+      fetch(SB+"/rest/v1/scores?game=eq.othello&score=lt.64&select=name,score,clears,created_at&order=score.desc,created_at.asc&limit=1000",headers)
     ]);
-    const hall=await hallRes.json();
-    const data=await rankRes.json();
+    let hall=await hallRes.json();
+    let data=await rankRes.json();
     if(!Array.isArray(hall)||!Array.isArray(data))throw new Error("bad data");
+    const dedupeByName=list=>{
+      const seen=new Set();
+      return list.filter(d=>{
+        const key=String(d.name??"").trim();
+        if(seen.has(key))return false;
+        seen.add(key);return true;
+      });
+    };
     hall.sort((a,b)=>{
       const ca=(a.clears??99),cb=(b.clears??99);
       if(ca!==cb)return ca-cb;
       return String(a.created_at||"").localeCompare(String(b.created_at||""));
     });
+    hall=dedupeByName(hall);
+    data=dedupeByName(data).slice(0,10);
     let html="";
     html+='<div class="rankHead hall">👑 64石 殿堂入り</div>';
-    html+='<p class="rankNote">完全制覇した人の別枠。ズル回数が少ない人ほど上位（同じ回数は先に達成した人が上）。</p>';
+    html+='<p class="rankNote">完全制覇した人の別枠。ズル回数が少ない人ほど上位（同じ回数は先に達成した人が上）。同じ人はベスト記録1つだけ表示。</p>';
     html+=hall.length?rankTable(hall,"hallTable"):"<p>まだ殿堂入りはいません。最初の完全制覇を目指そう！</p>";
     html+='<div class="rankHead">🏆 ランキング</div>';
-    html+='<p class="rankNote">64石未満の記録。石数が多いほど上位。</p>';
+    html+='<p class="rankNote">64石未満の記録。石数が多いほど上位。同じ人はベスト記録1つだけ表示。</p>';
     html+=data.length?rankTable(data):"<p>まだ記録がありません。1位になろう！</p>";
     el.innerHTML=html;
   }catch(e){el.innerHTML="<p>ランキングを読み込めませんでした</p>"}
