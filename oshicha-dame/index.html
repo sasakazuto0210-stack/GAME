@@ -1,0 +1,591 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no">
+<title>絶対押しちゃだめボタン | まっくすのゲーム置き場</title>
+<meta name="description" content="赤ちゃんのおもちゃから宇宙の終わりまで。絶対押しちゃだめな赤いボタンを避けて、お片付けタップ！押したら即終了の我慢ゲーム。ランキング付き。">
+<meta property="og:title" content="絶対押しちゃだめボタン">
+<meta property="og:description" content="押すなと言われると押したくなる。赤いボタンを避けてタップする我慢ゲーム。">
+<meta property="og:image" content="https://macsgame.vercel.app/api/ogp-oshicha">
+<meta property="og:url" content="https://macsgame.vercel.app/oshicha-dame/">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://macsgame.vercel.app/api/ogp-oshicha">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Mochiy+Pop+One&family=M+PLUS+Rounded+1c:wght@500;700;900&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;text-size-adjust:100%;-webkit-text-size-adjust:100%;
+font-family:"M PLUS Rounded 1c","Hiragino Maru Gothic ProN",sans-serif;color:#4a2c14;
+background:linear-gradient(180deg,#fff3d6,#ffe3ec 55%,#d9f2ff)}
+#app{position:fixed;inset:0;display:flex;flex-direction:column;padding:calc(8px + env(safe-area-inset-top)) 10px calc(10px + env(safe-area-inset-bottom));max-width:560px;margin:0 auto}
+#hud{display:flex;gap:8px;align-items:stretch}
+.hudBox{flex:1;background:rgba(255,255,255,.82);border:3px solid #ffb3c7;border-radius:16px;padding:5px 6px;text-align:center;box-shadow:0 3px 0 rgba(0,0,0,.08);min-width:0}
+.hudBox .lab{font-size:11px;font-weight:900;color:#c2577a;letter-spacing:.05em}
+.hudBox .val{font-size:clamp(17px,5vw,23px);font-weight:900;line-height:1.15;white-space:nowrap}
+#timerWrap{margin-top:8px;height:16px;background:rgba(255,255,255,.75);border:3px solid #8fd0f0;border-radius:999px;overflow:hidden}
+#timerBar{height:100%;width:100%;background:repeating-linear-gradient(45deg,#57c8f5 0 14px,#8fdcff 14px 28px);border-radius:999px;transition:width .1s linear}
+#timerBar.low{background:repeating-linear-gradient(45deg,#ff5a5a 0 14px,#ff9a9a 14px 28px)}
+#stageLine{margin-top:7px;text-align:center;font-weight:900;font-size:clamp(15px,4.4vw,19px);text-shadow:0 1px 0 #fff}
+#scene{position:relative;flex:1;margin-top:7px;border-radius:26px;overflow:hidden;border:4px solid rgba(255,255,255,.9);
+box-shadow:0 10px 28px rgba(90,40,80,.22),inset 0 0 0 3px rgba(0,0,0,.05);touch-action:none;user-select:none;-webkit-user-select:none}
+#scene .deco{position:absolute;font-size:34px;opacity:.35;pointer-events:none;filter:saturate(1.2)}
+#scene.shake{animation:shake .45s}
+@keyframes shake{0%,100%{transform:translate(0,0)}20%{transform:translate(-7px,3px) rotate(-.6deg)}40%{transform:translate(7px,-3px) rotate(.6deg)}60%{transform:translate(-5px,-2px)}80%{transform:translate(5px,2px)}}
+#toyBoard{position:absolute;inset:12px;border-radius:20px;border:4px dashed rgba(255,255,255,.75);pointer-events:none}
+/* 赤いボタン */
+#redBtnWrap{position:absolute;left:50%;top:52%;transform:translate(-50%,-50%);text-align:center;z-index:4}
+#redBase{width:var(--btnSize,168px);height:var(--btnSize,168px);margin:0 auto;border-radius:50%;
+background:radial-gradient(circle at 50% 42%,#5a5a66,#2c2c34 72%);box-shadow:0 12px 24px rgba(0,0,0,.35),inset 0 3px 8px rgba(255,255,255,.35);
+display:flex;align-items:center;justify-content:center;position:relative}
+#redBase::before{content:"";position:absolute;inset:7%;border-radius:50%;border:4px dashed rgba(255,214,64,.85)}
+#redBtn{width:76%;height:76%;border:none;border-radius:50%;cursor:pointer;color:#fff;font-family:inherit;
+background:radial-gradient(circle at 34% 26%,#ffb0a6,#ff3b30 42%,#c40f0f 78%,#8f0606);
+box-shadow:0 10px 0 #7a0404,0 18px 28px rgba(0,0,0,.4),inset 0 -10px 18px rgba(0,0,0,.28),inset 0 8px 14px rgba(255,255,255,.45);
+font-weight:900;font-size:calc(var(--btnSize,168px)*.135);line-height:1.25;text-shadow:0 2px 3px rgba(0,0,0,.45);
+animation:pulse 1.15s ease-in-out infinite;touch-action:none}
+#redBtn:active{transform:translateY(8px);box-shadow:0 2px 0 #7a0404,0 8px 16px rgba(0,0,0,.4),inset 0 -6px 14px rgba(0,0,0,.3)}
+@keyframes pulse{0%,100%{filter:brightness(1)}50%{filter:brightness(1.22)}}
+#btnSign{margin-top:10px;display:inline-block;background:#fff;border:3px solid #ff3b30;color:#d40f0f;font-weight:900;
+border-radius:12px;padding:3px 14px;font-size:clamp(14px,4.2vw,18px);box-shadow:0 3px 0 rgba(0,0,0,.15);transform:rotate(-2deg)}
+#bubble{position:absolute;left:50%;top:6%;transform:translateX(-50%) rotate(-2deg);z-index:6;background:#fff;color:#333;
+border:3px solid #333;border-radius:18px;padding:7px 16px;font-weight:900;font-size:clamp(16px,5vw,22px);white-space:nowrap;
+box-shadow:0 4px 0 rgba(0,0,0,.18);opacity:0;transition:opacity .18s;pointer-events:none;max-width:94%}
+#bubble::after{content:"";position:absolute;left:50%;bottom:-14px;transform:translateX(-50%);border:7px solid transparent;border-top-color:#333;border-bottom:none}
+#bubble.show{opacity:1}
+/* ターゲット */
+.target{position:absolute;z-index:5;width:64px;height:64px;margin:-32px 0 0 -32px;border:none;border-radius:50%;cursor:pointer;
+background:radial-gradient(circle at 35% 30%,#fff,#ffeef6 60%,#ffd3e4);border:3px solid #ff9ec4;
+box-shadow:0 5px 0 rgba(194,87,122,.45),0 10px 18px rgba(0,0,0,.18);font-size:34px;line-height:1;
+display:flex;align-items:center;justify-content:center;animation:pop .22s ease-out;touch-action:none;font-family:inherit}
+@keyframes pop{from{transform:scale(.3)}to{transform:scale(1)}}
+.target:active{transform:scale(.9)}
+.miniRed{position:absolute;z-index:5;width:58px;height:58px;margin:-29px 0 0 -29px;border:none;border-radius:50%;cursor:pointer;
+background:radial-gradient(circle at 34% 26%,#ffb0a6,#ff3b30 45%,#a30808);color:#fff;font-weight:900;font-size:11px;line-height:1.2;
+box-shadow:0 5px 0 #7a0404,0 10px 16px rgba(0,0,0,.3);animation:pulse 1s ease-in-out infinite;touch-action:none;font-family:inherit}
+.floater{position:absolute;z-index:8;font-weight:900;font-size:22px;color:#ff8a00;text-shadow:0 2px 0 #fff;pointer-events:none;
+transform:translate(-50%,-50%);animation:floatUp .8s ease-out forwards;white-space:nowrap}
+@keyframes floatUp{to{transform:translate(-50%,-190%);opacity:0}}
+.spark{position:absolute;z-index:7;font-size:20px;pointer-events:none;transform:translate(-50%,-50%);animation:sparkFly .65s ease-out forwards}
+@keyframes sparkFly{to{transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy))) rotate(160deg) scale(.4);opacity:0}}
+#boom{position:absolute;inset:0;z-index:9;display:none;align-items:center;justify-content:center;font-size:min(46vw,240px);
+background:radial-gradient(circle,rgba(255,220,120,.95),rgba(255,90,40,.85) 55%,rgba(120,10,10,.9));animation:boomIn .3s ease-out}
+@keyframes boomIn{from{transform:scale(.4);opacity:0}to{transform:scale(1);opacity:1}}
+/* オーバーレイ共通 */
+.overlay{position:fixed;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;padding:14px;
+background:rgba(70,30,60,.45);backdrop-filter:blur(3px)}
+.overlay[hidden]{display:none}
+.card{background:linear-gradient(180deg,#fffdf5,#fff1f6);border:4px solid #ffb3c7;border-radius:28px;max-width:480px;width:100%;
+max-height:92dvh;overflow-y:auto;padding:20px 18px;text-align:center;box-shadow:0 18px 44px rgba(0,0,0,.35)}
+h1{font-family:"Mochiy Pop One",sans-serif;font-size:clamp(30px,9vw,44px);line-height:1.3;margin:4px 0 2px;color:#d40f0f;
+text-shadow:0 3px 0 #ffd9d9,0 5px 0 rgba(0,0,0,.08)}
+.sub{font-weight:900;color:#c2577a;margin:2px 0 10px}
+.bigBtn{display:block;width:100%;margin:10px 0;padding:15px;border:none;border-radius:999px;cursor:pointer;font-family:inherit;
+font-size:20px;font-weight:900;color:#fff;background:linear-gradient(180deg,#ff8fb0,#f5507e);box-shadow:0 6px 0 #c22e58,0 12px 20px rgba(0,0,0,.2)}
+.bigBtn:active{transform:translateY(4px);box-shadow:0 2px 0 #c22e58}
+.bigBtn.blue{background:linear-gradient(180deg,#5ec9f5,#2196d6);box-shadow:0 6px 0 #14709f,0 12px 20px rgba(0,0,0,.2)}
+.bigBtn.green{background:linear-gradient(180deg,#6fe08a,#2fb457);box-shadow:0 6px 0 #1d7f3c,0 12px 20px rgba(0,0,0,.2)}
+.bigBtn:disabled{opacity:.55}
+.small{font-size:13px;font-weight:700;color:#8a6a55;line-height:1.7}
+.ver{font-size:12px;font-weight:900;color:#b08a6a}
+#titleBtn{--btnSize:150px;margin:8px auto 2px}
+#temptLine{min-height:24px;font-weight:900;color:#d40f0f}
+.rankRow{display:flex;justify-content:space-between;gap:8px;padding:7px 10px;border-radius:12px;background:#fff;margin:5px 0;font-weight:900;text-align:left}
+.rankRow.r1{background:#fff3c4;border:2px solid #ffcf3d}
+.rankRow .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+input#nameInput{width:100%;padding:13px;border:3px solid #ffb3c7;border-radius:16px;font-size:18px;font-weight:900;text-align:center;font-family:inherit;color:#4a2c14;background:#fff}
+#resultEmoji{font-size:74px;line-height:1.1}
+#resultTitle{font-family:"Mochiy Pop One",sans-serif;font-size:clamp(24px,7vw,34px);color:#d40f0f;margin:2px 0}
+#resultScore{font-size:clamp(30px,9vw,42px);font-weight:900}
+.how{text-align:left;font-weight:700;line-height:1.85;font-size:15px}
+.how b{color:#d40f0f}
+#toast{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:40;background:#333;color:#fff;
+font-weight:900;padding:10px 20px;border-radius:999px;opacity:0;transition:opacity .2s;pointer-events:none;max-width:92vw;text-align:center}
+#toast.show{opacity:1}
+#soundBtn{position:fixed;right:10px;bottom:calc(10px + env(safe-area-inset-bottom));z-index:15;border:3px solid #ffb3c7;background:rgba(255,255,255,.9);
+border-radius:999px;padding:7px 13px;font-weight:900;font-family:inherit;cursor:pointer;color:#c2577a}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="hud">
+    <div class="hudBox"><div class="lab">ステージ</div><div class="val" id="hudStage">-</div></div>
+    <div class="hudBox"><div class="lab">お片付け</div><div class="val" id="hudLeft">-</div></div>
+    <div class="hudBox"><div class="lab">スコア</div><div class="val" id="hudScore">0</div></div>
+  </div>
+  <div id="timerWrap"><div id="timerBar"></div></div>
+  <div id="stageLine">絶対押しちゃだめボタン</div>
+  <div id="scene">
+    <div id="toyBoard"></div>
+    <div id="bubble"></div>
+    <div id="redBtnWrap">
+      <div id="redBase"><button id="redBtn" type="button">ぜったい<br>押すな</button></div>
+      <div><span id="btnSign">⚠ さわるな ⚠</span></div>
+    </div>
+    <div id="boom">💥</div>
+  </div>
+</div>
+<button id="soundBtn" type="button">🔊 音 ON</button>
+<div id="toast"></div>
+
+<!-- タイトル -->
+<div class="overlay" id="ovTitle">
+  <div class="card">
+    <div class="ver">Ver.2027.01.01-1</div>
+    <h1>絶対押しちゃ<br>だめボタン</h1>
+    <div class="sub">押すなと言われると、押したくなる。</div>
+    <div id="titleBtn"><div id="redBaseT" style="width:150px;height:150px;margin:0 auto;border-radius:50%;background:radial-gradient(circle at 50% 42%,#5a5a66,#2c2c34 72%);box-shadow:0 12px 24px rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center">
+      <button id="titleRed" type="button" style="width:76%;height:76%;border:none;border-radius:50%;cursor:pointer;color:#fff;font-family:inherit;font-weight:900;font-size:21px;line-height:1.25;background:radial-gradient(circle at 34% 26%,#ffb0a6,#ff3b30 42%,#c40f0f 78%,#8f0606);box-shadow:0 9px 0 #7a0404,0 16px 26px rgba(0,0,0,.4);text-shadow:0 2px 3px rgba(0,0,0,.45)">ぜったい<br>押すな</button>
+    </div></div>
+    <div id="temptLine"></div>
+    <div class="small" id="statsLine"></div>
+    <button class="bigBtn" id="btnStart" type="button">▶ がまん開始！</button>
+    <button class="bigBtn blue" id="btnHow" type="button">📖 あそびかた</button>
+    <button class="bigBtn green" id="btnRank" type="button">🏆 ランキング</button>
+    <div class="small">自己ベスト：<span id="bestLine">0</span>点</div>
+  </div>
+</div>
+
+<!-- あそびかた -->
+<div class="overlay" id="ovHow" hidden>
+  <div class="card">
+    <h1 style="font-size:30px">あそびかた</h1>
+    <div class="how">
+      🧸 赤ちゃんのおもちゃから始まって、どんどんヤバい場所へ進みます。全8ステージ。<br>
+      👆 出てくるアイコンをタップして<b>お片付け</b>しよう。全部片付けたら次のステージへ。<br>
+      🔴 まん中の<b>赤いボタンは絶対に押しちゃだめ</b>。押したら即終了です。<br>
+      🗯 ボタンは言葉で誘惑してきます。大きくなるし、動くし、小さいボタンも増えます。全部押しちゃだめ。<br>
+      ⏰ 時間切れでも終了。空振りタップは<b>−1秒</b>。<br>
+      🏆 スコアはお片付け＋コンボ＋残り時間ボーナス。ランキングは同じ人はベスト1つだけ、同点は先に登録した人が上です。
+    </div>
+    <button class="bigBtn" data-close="ovHow" type="button">とじる</button>
+  </div>
+</div>
+
+<!-- ランキング -->
+<div class="overlay" id="ovRank" hidden>
+  <div class="card">
+    <h1 style="font-size:30px">🏆 ランキング</h1>
+    <div class="sub">押さなかった勇者たち</div>
+    <div id="rankList">読み込み中…</div>
+    <button class="bigBtn" data-close="ovRank" type="button">とじる</button>
+  </div>
+</div>
+
+<!-- ステージ紹介 -->
+<div class="overlay" id="ovStage" hidden>
+  <div class="card">
+    <div id="stageEmoji" style="font-size:76px;line-height:1.15">🧸</div>
+    <div id="resultTitle2" style="font-family:'Mochiy Pop One',sans-serif;font-size:clamp(24px,7vw,34px);color:#d40f0f"></div>
+    <div class="sub" id="stageDesc"></div>
+    <div class="small" id="stageTask"></div>
+  </div>
+</div>
+
+<!-- 結果 -->
+<div class="overlay" id="ovOver" hidden>
+  <div class="card">
+    <div id="resultEmoji">💥</div>
+    <div id="resultTitle">押しちゃった！</div>
+    <div class="sub" id="resultDesc"></div>
+    <div id="resultScore">0点</div>
+    <div class="small" id="resultDetail"></div>
+    <div style="margin-top:12px"><input id="nameInput" maxlength="12" placeholder="なまえ（12文字まで）"></div>
+    <button class="bigBtn green" id="btnRegister" type="button">🏆 ランキングに登録</button>
+    <button class="bigBtn" id="btnRetry" type="button">↻ もう一回がまんする</button>
+    <button class="bigBtn blue" id="btnShare" type="button">𝕏 で結果をシェア</button>
+    <button class="bigBtn blue" id="btnTitle" type="button">🏠 タイトルに戻る</button>
+  </div>
+</div>
+
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+const SB="https://jpqmmdaxuubgdpoxpmuv.supabase.co";
+const KEY="sb_publishable_ECunc7kAgeuLU0qnGwjETg_7QxhNjLL";
+const GAME_KEY="oshicha_dame", STATS_KEY="oshicha_dame_stats";
+let uid=localStorage.getItem("oshicha_uid");
+if(!uid){uid=Math.random().toString(36).slice(2,10);localStorage.setItem("oshicha_uid",uid);}
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+/* ---------- ステージ定義 ---------- */
+const STAGES=[
+ {name:"赤ちゃんのおもちゃ",emoji:"🧸",desc:"かわいいおもちゃの、まん中に…？",task:"おもちゃを片付けよう",
+  bg:"linear-gradient(180deg,#ffe9f4,#fff6d9 60%,#d8f6ff)",deco:["🧸","🍼","🎈","⭐","🌈","🧦"],
+  targets:["⭐","🍼","🧸","🎈","🍓","🐣"],need:6,time:22,btn:158,
+  boom:"おもちゃが大音量で鳴り出して、赤ちゃんが起きました👶💦"},
+ {name:"エレベーター",emoji:"🛗",desc:"このボタン、何階に行くんだろう…",task:"落とし物を拾おう",
+  bg:"linear-gradient(180deg,#dfe9f5,#f4f8fc 60%,#cfdcea)",deco:["🛗","🔢","🏢","🔔","🪜","🧭"],
+  targets:["🔑","🧤","☂️","👜","📱","🎧"],need:7,time:21,btn:166,
+  boom:"知らない階に着いて、扉が開かなくなりました🛗💦"},
+ {name:"ロケット発射台",emoji:"🚀",desc:"発射ボタンは、まだ押すな。まだだ。",task:"点検マークをタップしよう",
+  bg:"linear-gradient(180deg,#1d2a5e,#3a4a8f 55%,#8fb7e8)",deco:["🚀","🛰️","🌙","⭐","🪐","☄️"],
+  targets:["🔧","🛰️","⭐","🔩","📡","🧑‍🚀"],need:8,time:20,btn:174,
+  boom:"ロケットが勝手に発射して、月まで行ってしまいました🚀🌕"},
+ {name:"銀行の金庫",emoji:"🏦",desc:"押したら警報が鳴るやつだ、これ。",task:"小銭を集めよう",
+  bg:"linear-gradient(180deg,#f7ecd2,#fff8e6 55%,#e8d9b0)",deco:["🏦","💰","🔐","💎","🪙","🧾"],
+  targets:["🪙","💎","💴","🔑","💰","🧧"],need:9,time:19,btn:182,
+  boom:"警報が鳴り響いて、警備員さんが全員集合しました🚨"},
+ {name:"海底基地",emoji:"🐙",desc:"深海で押したら、どうなるんだろう。",task:"泡を集めよう",
+  bg:"linear-gradient(180deg,#0b3d66,#11608f 55%,#3fa7c4)",deco:["🐙","🐠","🪸","🦑","🐚","🫧"],
+  targets:["🫧","🐠","🐚","⭐","🦀","🐙"],need:10,time:18,btn:190,
+  boom:"基地が浮上して、タコと目が合いました🐙"},
+ {name:"地球防衛本部",emoji:"🌍",desc:"人類の未来が、この指にかかっている。",task:"衛星を点検しよう",
+  bg:"linear-gradient(180deg,#101736,#27356e 55%,#4a6fa5)",deco:["🌍","🛰️","📡","⭐","🌙","🛸"],
+  targets:["🛰️","📡","⭐","🔭","🌙","🛸"],need:11,time:17,btn:198,
+  boom:"地球がちょっとだけ回転を速めました🌍💫"},
+ {name:"神様の部屋",emoji:"☁️",desc:"神様「それ、世界のリセットボタンね」",task:"星くずを集めよう",
+  bg:"linear-gradient(180deg,#fdf6ff,#ffeef8 55%,#e6f4ff)",deco:["☁️","✨","🌟","🕊️","🌈","💫"],
+  targets:["✨","🌟","💫","🕊️","🌈","☁️"],need:12,time:16,btn:206,
+  boom:"世界がリセットされて、月曜日からやり直しになりました📅"},
+ {name:"宇宙の終わり",emoji:"🌌",desc:"最後のボタン。押したら全部おわり。",task:"最後のお片付け！",
+  bg:"linear-gradient(180deg,#050510,#1a1033 55%,#3d1a5e)",deco:["🌌","⭐","🪐","☄️","✨","🌠"],
+  targets:["⭐","🌠","🪐","✨","☄️","🌙"],need:13,time:15,btn:214,
+  boom:"宇宙が再起動しました。おつかれさまでした🌌"},
+];
+const TEMPT=["押して…？","押してみなよ","誰も見てないよ","1回だけ…","ポチッとどうぞ","押したら気持ちいいよ",
+"絶対押すなよ？絶対だぞ？","ボタンが泣いてるよ","指、うずうずしてない？","押さないと損だよ","ほら、ここだよ",
+"押したら伝説になれるよ","がまんは体に悪いよ","ちょっとだけ…ね？","ボタン「押してほしいな…」"];
+
+/* ---------- 音 ---------- */
+let audioCtx=null, soundOn=localStorage.getItem("oshicha_sound")!=="0", bgmTimer=null, bgmStep=0;
+function ac(){if(!audioCtx)audioCtx=new (window.AudioContext||window.webkitAudioContext)();if(audioCtx.state==="suspended")audioCtx.resume();return audioCtx;}
+function tone(freq,dur,type,vol,slideTo,delay){
+  if(!soundOn)return;
+  try{
+    const c=ac(),t=c.currentTime+(delay||0),o=c.createOscillator(),g=c.createGain();
+    o.type=type||"sine";o.frequency.setValueAtTime(freq,t);
+    if(slideTo)o.frequency.exponentialRampToValueAtTime(Math.max(30,slideTo),t+dur);
+    g.gain.setValueAtTime(vol||.15,t);g.gain.exponentialRampToValueAtTime(.0001,t+dur);
+    o.connect(g).connect(c.destination);o.start(t);o.stop(t+dur+.02);
+  }catch(e){}
+}
+function noiseBurst(dur,vol){
+  if(!soundOn)return;
+  try{
+    const c=ac(),len=c.sampleRate*dur,buf=c.createBuffer(1,len,c.sampleRate),d=buf.getChannelData(0);
+    for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*(1-i/len);
+    const src=c.createBufferSource();src.buffer=buf;
+    const f=c.createBiquadFilter();f.type="lowpass";f.frequency.value=900;
+    const g=c.createGain();g.gain.value=vol||.4;
+    src.connect(f).connect(g).connect(c.destination);src.start();
+  }catch(e){}
+}
+const sePop=combo=>{tone(620+Math.min(combo,10)*55,.14,"sine",.2,980+Math.min(combo,10)*70);tone(1240+Math.min(combo,10)*80,.1,"triangle",.1);};
+const seMiss=()=>tone(220,.18,"square",.08,140);
+const seClear=()=>[523,659,784,1047].forEach((f,i)=>tone(f,.22,"triangle",.18,null,i*.11));
+const seBoom=()=>{noiseBurst(.7,.55);tone(160,.7,"sawtooth",.25,38);tone(90,.9,"sine",.4,30,.05);};
+const seAlarm=()=>[0,.22,.44].forEach(d=>tone(880,.18,"square",.09,660,d));
+function bgmStart(){
+  if(bgmTimer||!soundOn)return;
+  const notes=[523,587,659,784,659,587,523,440];
+  bgmTimer=setInterval(()=>{if(state!=="play")return;tone(notes[bgmStep%notes.length],.32,"triangle",.045);if(bgmStep%2===0)tone(262,.4,"sine",.035);bgmStep++;},340);
+}
+function updateSoundBtn(){$("soundBtn").textContent=soundOn?"🔊 音 ON":"🔇 音 OFF";}
+$("soundBtn").addEventListener("click",()=>{
+  soundOn=!soundOn;localStorage.setItem("oshicha_sound",soundOn?"1":"0");updateSoundBtn();
+  if(soundOn){ac();bgmStart();sePop(0);}
+});
+updateSoundBtn();
+
+/* ---------- ゲーム状態 ---------- */
+let state="title", stageIdx=0, score=0, left=0, combo=0, lastTapAt=0, timeLeft=0, stageTime=1;
+let rafId=null, lastFrame=0, bubbleTimer=null, driftT=0, registered=false, finished=false;
+let best=Number(localStorage.getItem("oshicha_best")||0);
+$("bestLine").textContent=best.toLocaleString();
+$("nameInput").value=localStorage.getItem("oshicha_name")||"";
+
+function toast(msg){const t=$("toast");t.textContent=msg;t.classList.add("show");clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove("show"),2200);}
+function updateHud(){
+  $("hudStage").textContent=state==="title"?"-":(stageIdx+1)+" / "+STAGES.length;
+  $("hudLeft").textContent=state==="title"?"-":"あと"+left+"個";
+  $("hudScore").textContent=score.toLocaleString();
+  const r=Math.max(0,timeLeft/stageTime);
+  $("timerBar").style.width=(r*100)+"%";
+  $("timerBar").classList.toggle("low",r<.3&&state==="play");
+}
+function sceneRect(){return $("scene").getBoundingClientRect();}
+function btnCenter(){
+  const w=$("redBtnWrap").getBoundingClientRect(),s=sceneRect();
+  return {x:w.left-s.left+w.width/2,y:w.top-s.top+w.height/2,r:w.width/2};
+}
+function clearTargets(){document.querySelectorAll(".target,.miniRed,.floater,.spark").forEach(e=>e.remove());}
+function placeDeco(st){
+  document.querySelectorAll("#scene .deco").forEach(e=>e.remove());
+  const s=sceneRect();
+  st.deco.forEach((d,i)=>{
+    const el=document.createElement("div");el.className="deco";el.textContent=d;
+    el.style.left=(6+ (i*37)%86)+"%";el.style.top=(4+(i*29)%82)+"%";
+    el.style.transform="rotate("+((i*53)%40-20)+"deg)";
+    $("scene").appendChild(el);
+  });
+}
+function showBubble(text){
+  const b=$("bubble");b.textContent=text;b.classList.add("show");
+  clearTimeout(bubbleTimer);bubbleTimer=setTimeout(()=>b.classList.remove("show"),2100);
+}
+function spawnTarget(){
+  if(state!=="play")return;
+  const st=STAGES[stageIdx],s=sceneRect(),bc=btnCenter();
+  let x=0,y=0,ok=false;
+  for(let i=0;i<60&&!ok;i++){
+    x=44+Math.random()*Math.max(60,s.width-88);
+    y=86+Math.random()*Math.max(60,s.height-150);
+    const dx=x-bc.x,dy=y-bc.y;
+    ok=Math.hypot(dx,dy)>bc.r+58;
+  }
+  const el=document.createElement("button");
+  el.type="button";el.className="target";
+  el.textContent=st.targets[Math.floor(Math.random()*st.targets.length)];
+  el.style.left=x+"px";el.style.top=y+"px";
+  if(stageIdx>=5)el.dataset.move="1";
+  el.addEventListener("pointerdown",e=>{e.preventDefault();e.stopPropagation();hitTarget(el,x,y);});
+  $("scene").appendChild(el);
+  // 後半は小さい赤ボタンも出現（全部押しちゃだめ）
+  if(stageIdx>=3&&Math.random()<.55)spawnMiniRed();
+}
+function spawnMiniRed(){
+  const s=sceneRect(),bc=btnCenter();let x=0,y=0,ok=false;
+  for(let i=0;i<40&&!ok;i++){
+    x=40+Math.random()*Math.max(60,s.width-80);
+    y=86+Math.random()*Math.max(60,s.height-150);
+    ok=Math.hypot(x-bc.x,y-bc.y)>bc.r+52;
+  }
+  const el=document.createElement("button");
+  el.type="button";el.className="miniRed";el.innerHTML="押すな";
+  el.style.left=x+"px";el.style.top=y+"px";
+  el.addEventListener("pointerdown",e=>{e.preventDefault();e.stopPropagation();pressRed();});
+  $("scene").appendChild(el);
+  setTimeout(()=>{if(el.parentNode)el.remove();},2600);
+}
+function floater(x,y,text,color){
+  const el=document.createElement("div");el.className="floater";el.textContent=text;
+  if(color)el.style.color=color;
+  el.style.left=x+"px";el.style.top=y+"px";$("scene").appendChild(el);
+  setTimeout(()=>el.remove(),820);
+}
+function sparks(x,y){
+  ["✨","⭐","💫","🎉"].forEach((em,i)=>{
+    const el=document.createElement("div");el.className="spark";el.textContent=em;
+    const a=i/4*Math.PI*2+Math.random();
+    el.style.setProperty("--dx",Math.cos(a)*64+"px");
+    el.style.setProperty("--dy",Math.sin(a)*64+"px");
+    el.style.left=x+"px";el.style.top=y+"px";$("scene").appendChild(el);
+    setTimeout(()=>el.remove(),680);
+  });
+}
+function hitTarget(el,x,y){
+  if(state!=="play")return;
+  el.remove();
+  const now=performance.now();
+  combo=(now-lastTapAt<1600)?combo+1:1;lastTapAt=now;
+  const gain=100+Math.min(combo-1,10)*20;
+  score+=gain;left--;
+  sePop(combo);sparks(x,y);
+  floater(x,y,"+"+gain+(combo>=3?"  "+combo+"コンボ！":""));
+  if(navigator.vibrate)navigator.vibrate(12);
+  updateHud();
+  if(left<=0){stageClear();return;}
+  spawnTarget();
+}
+function stageClear(){
+  state="clear";
+  const bonus=500+Math.round(timeLeft)*20;
+  score+=bonus;updateHud();seClear();clearTargets();
+  showBubble("くっ…押さなかった…！");
+  floater(sceneRect().width/2,sceneRect().height*.32,"ステージクリア！ +"+bonus,"#2fb457");
+  setTimeout(()=>{
+    if(stageIdx>=STAGES.length-1){gameOver(true,"victory");}
+    else{stageIdx++;showStageIntro();}
+  },1500);
+}
+function startGame(){
+  ac();bgmStart();
+  score=0;stageIdx=0;registered=false;finished=false;
+  $("ovTitle").hidden=true;$("ovOver").hidden=true;
+  showStageIntro();
+}
+function showStageIntro(){
+  state="intro";
+  const st=STAGES[stageIdx];
+  $("scene").style.background=st.bg;
+  $("stageLine").textContent="ステージ"+(stageIdx+1)+"："+st.name;
+  document.documentElement.style.setProperty("--btnSize",st.btn+"px");
+  $("redBtnWrap").style.left="50%";$("redBtnWrap").style.top="52%";
+  $("boom").style.display="none";
+  clearTargets();placeDeco(st);
+  left=st.need;timeLeft=st.time;stageTime=st.time;combo=0;driftT=Math.random()*10;
+  updateHud();
+  $("stageEmoji").textContent=st.emoji;
+  $("resultTitle2").textContent="ステージ"+(stageIdx+1)+"　"+st.name;
+  $("stageDesc").textContent=st.desc;
+  $("stageTask").textContent=st.task+"（あと"+st.need+"個・"+st.time+"秒）／赤いボタンは絶対に押すな！";
+  $("ovStage").hidden=false;
+  tone(659,.18,"triangle",.15);tone(880,.22,"triangle",.15,null,.14);
+  setTimeout(()=>{
+    $("ovStage").hidden=true;
+    state="play";lastFrame=performance.now();lastTapAt=0;
+    spawnTarget();
+    showBubble(stageIdx===0?"押して…？":TEMPT[Math.floor(Math.random()*TEMPT.length)]);
+    cancelAnimationFrame(rafId);rafId=requestAnimationFrame(loop);
+  },1700);
+}
+function loop(now){
+  if(state!=="play")return;
+  const dt=Math.min(.05,(now-lastFrame)/1000);lastFrame=now;
+  timeLeft-=dt;driftT+=dt;
+  // ボタンが少しずつ大きくなる誘惑
+  const st=STAGES[stageIdx];
+  const grow=1+Math.min(.38,(1-timeLeft/stageTime)*.38);
+  document.documentElement.style.setProperty("--btnSize",Math.round(st.btn*grow)+"px");
+  // ステージ3以降はゆっくり動く
+  if(stageIdx>=2){
+    const amp=stageIdx>=5?17:11;
+    $("redBtnWrap").style.left="calc(50% + "+(Math.sin(driftT*.9)*amp)+"px)";
+    $("redBtnWrap").style.top="calc(52% + "+(Math.cos(driftT*.7)*amp*.7)+"px)";
+  }
+  // ステージ6以降はターゲットも動く
+  if(stageIdx>=5){
+    document.querySelectorAll(".target").forEach(el=>{
+      const x=parseFloat(el.style.left)+Math.sin(driftT*2.2)*1.1;
+      const s=sceneRect();
+      el.style.left=Math.max(38,Math.min(s.width-38,x))+"px";
+    });
+  }
+  // たまに誘惑セリフ＆画面ゆれ
+  if(Math.random()<dt*.42)showBubble(TEMPT[Math.floor(Math.random()*TEMPT.length)]);
+  if(stageIdx>=4&&Math.random()<dt*.16){
+    $("scene").classList.remove("shake");void $("scene").offsetWidth;$("scene").classList.add("shake");
+    tone(140,.2,"sine",.12,80);
+  }
+  if(timeLeft<=5.05&&timeLeft+dt>5.05)seAlarm();
+  updateHud();
+  if(timeLeft<=0){timeLeft=0;updateHud();gameOver(false,"timeout");return;}
+  rafId=requestAnimationFrame(loop);
+}
+function pressRed(){
+  if(state!=="play")return;
+  state="boom";cancelAnimationFrame(rafId);
+  seBoom();if(navigator.vibrate)navigator.vibrate([80,40,160]);
+  $("scene").classList.remove("shake");void $("scene").offsetWidth;$("scene").classList.add("shake");
+  $("boom").style.display="flex";clearTargets();$("bubble").classList.remove("show");
+  setTimeout(()=>gameOver(false,"pressed"),950);
+}
+$("redBtn").addEventListener("pointerdown",e=>{e.preventDefault();e.stopPropagation();pressRed();});
+$("scene").addEventListener("pointerdown",e=>{
+  if(state!=="play")return;
+  if(e.target.closest(".target,.miniRed,#redBtn"))return;
+  // 空振り
+  combo=0;timeLeft=Math.max(0,timeLeft-1);seMiss();
+  const s=sceneRect();
+  floater(e.clientX-s.left,e.clientY-s.top,"空振り −1秒","#888");
+  updateHud();
+  if(timeLeft<=0)gameOver(false,"timeout");
+});
+function gameOver(cleared,reason){
+  state="over";cancelAnimationFrame(rafId);clearTargets();
+  $("bubble").classList.remove("show");
+  const st=STAGES[stageIdx];
+  let title,emoji,desc;
+  if(cleared){
+    title="押さなかった勇者！";emoji="👑";
+    desc="宇宙の終わりまで、指一本触れなかった。伝説です。";
+    seClear();setTimeout(seClear,350);
+  }else if(reason==="pressed"){
+    title="押しちゃった！";emoji="💥";desc=st.boom;
+  }else{
+    title="時間切れ…";emoji="⏰";
+    desc="がまんしすぎて、ボタンが拗ねて勝手に押されました。";
+    seAlarm();
+  }
+  $("resultEmoji").textContent=emoji;
+  $("resultTitle").textContent=title;
+  $("resultDesc").textContent=desc;
+  $("resultScore").textContent=score.toLocaleString()+"点";
+  $("resultDetail").textContent="到達ステージ："+(stageIdx+1)+"「"+st.name+"」"+(cleared?"（全クリア！）":"");
+  if(score>best){best=score;localStorage.setItem("oshicha_best",String(best));$("bestLine").textContent=best.toLocaleString();}
+  const btn=$("btnRegister");btn.disabled=false;btn.textContent="🏆 ランキングに登録";
+  $("ovOver").hidden=false;
+  if(!finished){finished=true;postStats();}
+}
+async function postStats(){
+  try{
+    await fetch(SB+"/rest/v1/scores",{method:"POST",
+      headers:{apikey:KEY,Authorization:"Bearer "+KEY,"Content-Type":"application/json",Prefer:"return=minimal"},
+      body:JSON.stringify({game:STATS_KEY,name:"play",score:score,clears:stageIdx+1})});
+  }catch(e){}
+}
+async function loadStats(){
+  try{
+    const res=await fetch(SB+"/rest/v1/scores?game=eq."+STATS_KEY+"&select=score,clears&limit=1000",
+      {headers:{apikey:KEY,Authorization:"Bearer "+KEY}});
+    if(!res.ok)return;
+    const rows=await res.json();
+    if(rows.length)$("statsLine").textContent="これまで"+rows.length.toLocaleString()+"回のがまん挑戦がありました";
+  }catch(e){}
+}
+loadStats();
+
+/* ---------- ランキング ---------- */
+async function fetchRanking(){
+  const res=await fetch(SB+"/rest/v1/scores?game=eq."+GAME_KEY+"&select=name,score,clears,created_at&order=score.desc,created_at.asc&limit=500",
+    {headers:{apikey:KEY,Authorization:"Bearer "+KEY}});
+  if(!res.ok)throw new Error(res.status);
+  const rows=await res.json();const seen=new Map();
+  for(const r of rows){
+    const parts=String(r.name).split("§");
+    const id=parts.length>1?parts[1]:parts[0];
+    if(!seen.has(id))seen.set(id,{name:parts[0],score:r.score,clears:r.clears});
+  }
+  return [...seen.values()].slice(0,20);
+}
+async function showRanking(){
+  $("ovRank").hidden=false;$("rankList").textContent="読み込み中…";
+  try{
+    const list=await fetchRanking();
+    if(!list.length){$("rankList").innerHTML="まだ記録がありません。<br>最初の勇者になろう！🔴";return;}
+    $("rankList").innerHTML=list.map((r,i)=>
+      '<div class="rankRow'+(i===0?" r1":"")+'"><span class="nm">'+(i+1)+"位　"+esc(r.name)+'</span><span>'+Number(r.score).toLocaleString()+"点（S"+Number(r.clears||1)+"）</span></div>"
+    ).join("");
+  }catch(e){$("rankList").textContent="ランキングを読み込めませんでした…";}
+}
+$("btnRegister").addEventListener("click",async()=>{
+  if(registered)return;
+  const name=($("nameInput").value.trim()||"ななし").slice(0,12);
+  localStorage.setItem("oshicha_name",name);
+  const btn=$("btnRegister");btn.disabled=true;btn.textContent="登録中…";
+  try{
+    const res=await fetch(SB+"/rest/v1/scores",{method:"POST",
+      headers:{apikey:KEY,Authorization:"Bearer "+KEY,"Content-Type":"application/json",Prefer:"return=minimal"},
+      body:JSON.stringify({game:GAME_KEY,name:name+"§"+uid,score:score,clears:stageIdx+1})});
+    if(!res.ok)throw new Error(res.status);
+    registered=true;btn.textContent="✅ 登録しました！";toast("ランキングに登録しました🏆");
+  }catch(e){btn.disabled=false;btn.textContent="🏆 ランキングに登録";toast("登録できませんでした…");}
+});
+
+/* ---------- UI ---------- */
+let temptCount=0;
+$("titleRed").addEventListener("click",()=>{
+  ac();temptCount++;seBoom();if(navigator.vibrate)navigator.vibrate(60);
+  const lines=["まだ始まってないのに押した！？","本番だったら即終了だよ…","指が勝手に動いてない？","その調子だと心配だなあ…","もう"+temptCount+"回目だよ！？"];
+  $("temptLine").textContent=lines[Math.min(temptCount-1,lines.length-1)];
+});
+$("btnStart").addEventListener("click",startGame);
+$("btnRetry").addEventListener("click",startGame);
+$("btnTitle").addEventListener("click",()=>{
+  state="title";$("ovOver").hidden=true;$("ovTitle").hidden=false;
+  $("stageLine").textContent="絶対押しちゃだめボタン";updateHud();loadStats();
+});
+$("btnHow").addEventListener("click",()=>{$("ovHow").hidden=false;});
+$("btnRank").addEventListener("click",showRanking);
+document.querySelectorAll("[data-close]").forEach(b=>b.addEventListener("click",()=>{$(b.dataset.close).hidden=true;}));
+$("btnShare").addEventListener("click",()=>{
+  const st=STAGES[stageIdx];
+  const text="絶対押しちゃだめボタンで "+score.toLocaleString()+"点！\nステージ"+(stageIdx+1)+"「"+st.name+"」までがまんした🔴\nhttps://macsgame.vercel.app/oshicha-dame/\n#絶対押しちゃだめボタン #個人開発 #ブラウザゲーム";
+  window.open("https://twitter.com/intent/tweet?text="+encodeURIComponent(text),"_blank");
+});
+/* タイトル背景に1ステージ目を表示 */
+$("scene").style.background=STAGES[0].bg;placeDeco(STAGES[0]);updateHud();
+</script>
+</body>
+</html>
