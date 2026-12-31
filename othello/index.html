@@ -49,6 +49,9 @@ button{border:0;border-radius:12px;padding:12px 18px;font-size:16px;font-weight:
 #replayBar{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin:6px 0;width:min(94vw,440px)}
 #replayBar button{flex:1;padding:12px 8px;font-size:15px;white-space:nowrap}
 .shareX{display:block;width:100%;margin-top:12px;padding:12px 18px;border-radius:12px;background:#000;color:#fff;font-size:16px;font-weight:800;text-align:center;text-decoration:none}
+.zuruLink{display:block;width:100%;margin-top:10px;padding:14px 18px;border-radius:12px;background:linear-gradient(180deg,#ef4444,#b91c1c);color:#fff;font-size:17px;font-weight:900;text-align:center;text-decoration:none;line-height:1.5;box-shadow:0 4px 0 #7f1d1d}
+.zuruLink small{display:block;font-size:13px;font-weight:700;opacity:.92}
+.zuruLink:active{transform:translateY(3px);box-shadow:0 1px 0 #7f1d1d}
 .overlay{position:fixed;inset:0;background:rgba(0,0,0,.65);display:flex;align-items:center;justify-content:center;padding:16px;z-index:10}
 .card{background:#fff;color:#111;border-radius:16px;padding:20px;max-width:420px;width:100%;max-height:88vh;overflow:auto}
 .card h2{margin-top:0;text-align:center}
@@ -172,6 +175,7 @@ td,th{padding:6px;border-bottom:1px solid #eee;text-align:left}
     <a class="shareX" id="shareX" href="#" target="_blank" rel="noopener noreferrer">𝕏 で結果をシェア</a>
     <button class="primary" id="replayBtn" style="width:100%;margin-top:10px;background:#38bdf8;color:#082f49">▶ リプレイ再生</button>
     <button class="ghost" id="copyReplay" style="width:100%;margin-top:10px;background:#e0f2fe;color:#075985">🔗 リプレイURLをコピー</button>
+    <a class="zuruLink" href="../zuru-cpu/">🔀 次はズルされる方に挑戦！<small>「ズルされても勝つオセロ」CPUがズルしてくるよ</small></a>
     <button class="ghost" id="again" style="width:100%;margin-top:10px;background:#e5e7eb;color:#111">もう一回</button>
     <button class="ghost" id="backTitleEnd" style="width:100%;margin-top:10px;background:#dcfce7;color:#14532d">🏠 タイトルに戻る</button>
   </div>
