@@ -95,6 +95,14 @@ td,th{padding:6px;border-bottom:1px solid #eee;text-align:left}
 #unlockBox{display:none;text-align:center;font-weight:900;font-size:18px;color:#4c1d95;background:linear-gradient(180deg,#ede9fe,#ddd6fe);border:2px solid #8b5cf6;border-radius:12px;padding:10px;margin:8px 0}
 #titleBox{display:none;text-align:center;font-weight:900;font-size:20px;color:#713f12;background:linear-gradient(180deg,#fef9c3,#fde047);border:2px solid #eab308;border-radius:12px;padding:10px;margin:8px 0}
 #fxLabel{position:fixed;left:50%;top:16%;transform:translate(-50%,-50%);z-index:31;pointer-events:none;font-size:clamp(32px,9vw,54px);font-weight:900;white-space:nowrap;opacity:0;color:#fde68a;text-shadow:0 0 24px #a855f7,0 4px 0 #581c87,0 8px 26px rgba(0,0,0,.7)}
+
+.nameBox{margin:18px auto 14px;max-width:360px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.25);border-radius:14px;padding:12px 14px;text-align:left}
+.nameBox label{display:block;font-weight:800;font-size:14px;color:#fff;margin-bottom:2px}
+.nameBox input{margin:6px 0 4px;text-align:center;font-weight:800;box-sizing:border-box}
+.nameBox input.nameError{border-color:#f87171;box-shadow:0 0 0 3px rgba(248,113,113,.55);animation:nameShake .35s}
+@keyframes nameShake{0%,100%{transform:translateX(0)}25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.nameNote{font-size:12px;color:rgba(255,255,255,.88);text-align:center;line-height:1.5}
+#autoRankMsg{text-align:center;font-weight:800;color:#14532d;background:#dcfce7;border-radius:12px;padding:9px 10px;margin:8px 0}
 </style>
 </head>
 <body>
@@ -123,6 +131,11 @@ td,th{padding:6px;border-bottom:1px solid #eee;text-align:left}
     <div class="gameTitle"><span class="materialize">うっかり</span><br><span class="accent">オセロ</span></div>
     <div class="diffRow" id="diffRow"></div>
     <div id="diffDesc"></div>
+    <div class="nameBox">
+      <label for="playerName">🏆 ランキングのなまえ（オセロ3種共通）</label>
+      <input id="playerName" maxlength="12" placeholder="最初になまえを決めてね" autocomplete="off">
+      <div class="nameNote" id="nameNote">決着したら自動でランキングに登録されます</div>
+    </div>
     <button id="start">▶ スタート！</button>
     <div class="statsLine" id="titleStats">挑戦数を集計中…</div>
     <div class="titleRules">
@@ -138,7 +151,7 @@ td,th{padding:6px;border-bottom:1px solid #eee;text-align:left}
       <b>🏆 ランキングのルール</b>
       <ul>
         <li>ランキングは難易度（レベル）ごとに分かれています</li>
-        <li>勝っても負けても、最後の自分の石数を登録できます</li>
+        <li>勝っても負けても、最後の自分の石数が自動で登録されます（なまえは最初に決めてね・オセロ3種共通）</li>
         <li>石数が多いほど上位。同点なら勝った人が上です</li>
         <li>同じ人は名前を変えても、一番良い記録だけ表示されます</li>
       </ul>
@@ -160,7 +173,7 @@ td,th{padding:6px;border-bottom:1px solid #eee;text-align:left}
     <p>・先攻（黒）・後攻（白）は毎回ランダムに決まります。</p>
     <p>・置ける場所がないときは自動でパスになります（パスではうっかりのカウントは進みません）。</p>
     <p>・最後に石が多い方の勝ち。</p>
-    <p>・ランキングは難易度ごとに分かれています。勝っても負けても登録できます。</p>
+    <p>・ランキングは難易度ごとに分かれています。勝っても負けても、最初に決めたなまえで自動登録されます。</p>
     <p>・上級に勝つと、隠しモードが解放されるらしい…？</p>
     <button class="primary" onclick="document.getElementById('howtoBox').classList.add('hidden')" style="width:100%">閉じる</button>
   </div>
@@ -175,8 +188,8 @@ td,th{padding:6px;border-bottom:1px solid #eee;text-align:left}
     <p id="endText" style="text-align:center"></p>
     <p id="endStats" style="text-align:center;font-weight:800;color:#581c87;background:#f3e8ff;border-radius:18px;padding:8px 10px;white-space:pre-line;line-height:1.6"></p>
     <div id="entry">
-      <input id="name" maxlength="12" placeholder="なまえ">
-      <button class="primary" id="submit" style="width:100%">ランキングに登録</button>
+      <p id="autoRankMsg">🏆 ランキングに自動登録中…</p>
+      <button class="primary" id="submit" style="width:100%;display:none">もう一度登録する</button>
     </div>
     <div id="rankList"></div>
     <a class="shareX" id="shareX" href="#" target="_blank" rel="noopener noreferrer">𝕏 で結果をシェア</a>
@@ -207,13 +220,13 @@ const DIFFS={
   easy:  {label:"初級",  pEvery:8,randP:.35,look:1},
   medium:{label:"中級",  pEvery:6,randP:.12,look:2},
   hard:  {label:"上級",  pEvery:5,randP:0,  look:3},
-  kenbo: {label:"健忘症",pEvery:3,randP:0,  look:3}
+  kenbo: {label:"健忘症",pEvery:3,randP:0,  look:6,smart:true}
 };
 const DIFF_DESC={
   easy:"初級：CPUは弱め。うっかりはあなただけ8手に1回",
   medium:"中級：CPUはそこそこ。うっかりはあなただけ6手に1回",
   hard:"上級：CPUは強め。うっかりはあなただけ5手に1回",
-  kenbo:"健忘症：あなただけ3手に1回うっかりする大混乱モード…！"
+  kenbo:"健忘症：CPUは上級より賢い。あなただけ3手に1回うっかりする大混乱モード…！"
 };
 const DIFF_CODE={easy:1,medium:2,hard:3,kenbo:4};
 const CODE_DIFF={1:"初級",2:"中級",3:"上級",4:"健忘症"};
@@ -396,7 +409,7 @@ function init(){
   document.getElementById('endBox').classList.add('hidden');
   document.getElementById('howtoBox').classList.add('hidden');
   document.getElementById('rankBox').classList.add('hidden');
-  const submitBtn=document.getElementById('submit');submitBtn.disabled=false;submitBtn.textContent="ランキングに登録";
+  rankRegistered=false;pendingRank=null;const submitBtn=document.getElementById('submit');submitBtn.disabled=false;submitBtn.style.display='none';submitBtn.textContent="もう一度登録する";const arm=document.getElementById('autoRankMsg');if(arm)arm.textContent="🏆 ランキングに自動登録中…";
   render();updateMsg(playerColor===1?"あなたは⚫黒（先攻）です":"あなたは⚪白（後攻）です。CPUから打ちます");
   if(gameStarted&&turn===cpuColor)later(cpuTurn,800);
   const b=localStorage.getItem('ukkari_best_'+diffKey);
@@ -518,29 +531,88 @@ function evalBoard(b,color){
   if(empties<=14)s+=(mine-theirs)*10;
   return s;
 }
-function search(b,color,depth,ukkariIn){
+// 健忘症だけの賢い評価: 角まわりの危険・着手可能数・確定石・フロンティア等を見る
+const CORNERS_UK=[[0,0],[0,7],[7,0],[7,7]];
+const CORNER_ADJ_UK={0:[[0,1],[1,0],[1,1]],7:[[0,6],[1,7],[1,6]],56:[[6,0],[7,1],[6,1]],63:[[6,7],[7,6],[6,6]]};
+function evalSmart(b,color){
+  const opp=3-color;
+  let mine=0,theirs=0,s=0;
+  for(let r=0;r<8;r++)for(let c=0;c<8;c++){
+    if(b[r][c]===color){s+=SQW[r*8+c];mine++}
+    else if(b[r][c]===opp){s-=SQW[r*8+c];theirs++}
+  }
+  const empties=64-mine-theirs;
+  const myMob=moves(b,color).length,opMob=moves(b,opp).length;
+  if(!myMob&&!opMob)return (mine-theirs)*100;
+  for(const[cr,cc]of CORNERS_UK){
+    const corner=b[cr][cc];
+    for(const[ar,ac]of CORNER_ADJ_UK[cr*8+cc]){
+      if(!corner){ // 角が空: 隣の石は危険
+        if(b[ar][ac]===color)s-=35;else if(b[ar][ac]===opp)s+=35;
+      }else if(corner===color){ if(b[ar][ac]===color)s+=30; }
+      else if(b[ar][ac]===opp)s-=30;
+    }
+  }
+  s+=(myMob-opMob)*14;
+  if(!opMob)s+=60; if(!myMob)s-=60;
+  // 潜在的着手可能数とフロンティア石（空きに隣接する石）
+  let myPot=0,opPot=0,myFront=0,opFront=0;
+  for(let r=0;r<8;r++)for(let c=0;c<8;c++){
+    let adjMine=false,adjOpp=false,adjEmpty=false;
+    for(const[dr,dc]of DIRS){
+      const nr=r+dr,nc=c+dc;
+      if(nr<0||nr>7||nc<0||nc>7)continue;
+      if(b[nr][nc]===color)adjMine=true;
+      else if(b[nr][nc]===opp)adjOpp=true;
+      else adjEmpty=true;
+    }
+    if(!b[r][c]){ if(adjOpp)myPot++; if(adjMine)opPot++; }
+    else if(adjEmpty){ if(b[r][c]===color)myFront++; else opFront++; }
+  }
+  s+=(myPot-opPot)*4-(myFront-opFront)*7;
+  // 角からつながる辺の確定石
+  const edges=[[[0,0],[0,1],[0,2],[0,3],[0,4],[0,5],[0,6],[0,7]],
+    [[0,7],[1,7],[2,7],[3,7],[4,7],[5,7],[6,7],[7,7]],
+    [[7,7],[7,6],[7,5],[7,4],[7,3],[7,2],[7,1],[7,0]],
+    [[7,0],[6,0],[5,0],[4,0],[3,0],[2,0],[1,0],[0,0]]];
+  for(const e of edges)for(const[r,c]of e){
+    if(b[r][c]===color)s+=22;else if(b[r][c]===opp)s-=22;else break;
+  }
+  const discW=empties>24?1:empties>16?3:empties>10?6:12;
+  s+=(mine-theirs)*discW;
+  if(empties<=12)s+=(empties%2===1?6:-6); // パリティ
+  return s;
+}
+function search(b,color,depth,ukkariIn,alpha,beta,smart){
   // ukkariIn: この手番の側があと何手目でうっかりするか（相手側は簡略化して通常手扱い）
+  // αβ法で枝刈りするので、健忘症の6手読みでも速く読める（結果は全探索と同じ）
+  if(alpha===undefined){alpha=-Infinity;beta=Infinity}
   const ms=moves(b,color);
-  if(depth===0||(!ms.length&&!moves(b,3-color).length))return evalBoard(b,color);
-  if(!ms.length)return -search(b,3-color,depth-1,99);
+  if(depth===0||(!ms.length&&!moves(b,3-color).length))return smart?evalSmart(b,color):evalBoard(b,color);
+  if(!ms.length)return -search(b,3-color,depth-1,99,-beta,-alpha,smart);
+  ms.sort((x,y)=>SQW[y.r*8+y.c]-SQW[x.r*8+x.c]);
   let best=-Infinity;
   for(const m of ms){
     const nb=b.map(row=>row.slice());
     applyPlay(nb,m.r,m.c,color,ukkariIn===1);
-    const v=-search(nb,3-color,depth-1,99);
+    const v=-search(nb,3-color,depth-1,99,-beta,-alpha,smart);
     if(v>best)best=v;
+    if(best>alpha)alpha=best;
+    if(alpha>=beta)break;
   }
   return best;
 }
 function cpuChoose(){
   const ms=moves(board,cpuColor);
   if(Math.random()<cfg.randP)return ms[Math.floor(Math.random()*ms.length)];
-  let best=ms[0],bestV=-Infinity;
+  let best=ms[0],bestV=-Infinity,alpha=-Infinity;
   for(const m of ms){
     const nb=board.map(row=>row.slice());
     applyPlay(nb,m.r,m.c,cpuColor,false);
-    const v=-search(nb,playerColor,cfg.look-1,99)+Math.random()*4;
+    const raw=-search(nb,playerColor,cfg.look-1,99,-Infinity,-alpha,cfg.smart);
+    const v=raw+Math.random()*4;
     if(v>bestV){bestV=v;best=m}
+    if(raw>alpha)alpha=raw;
   }
   return best;
 }
@@ -622,7 +694,7 @@ function checkEnd(force){
     const prev=+localStorage.getItem('ukkari_best_'+diffKey)||0;
     if(mine>prev)localStorage.setItem('ukkari_best_'+diffKey,mine);
   }
-  loadRank(document.getElementById('rankList'));
+  autoRegisterRank({game:"ukkari",name:(savedPlayerName()||"名無し")+"§"+deviceId(),score:mine,clears:DIFF_CODE[diffKey]*10+(win?1:draw?2:3)});
   recordStats(win,draw,mine);
   later(()=>document.getElementById('endBox').classList.remove('hidden'),600);
   return true;
@@ -708,23 +780,60 @@ async function loadRank(el,selDiff){
     el.innerHTML=tabs+"<p>ランキングを読み込めませんでした</p>";bind();
   }
 }
-document.getElementById('submit').onclick=async()=>{
-  if(!lastFinal)return;
-  const name=(document.getElementById('name').value||"").trim()||"名無し";
-  const btn=document.getElementById('submit');
-  btn.disabled=true;btn.textContent="登録中…";
+// ---- ランキングのなまえ（オセロ3種共通・最初に決める）＆自動登録 ----
+// 名前は共通キーに保存するので、どのオセロで決めても3種すべてに引き継がれる。
+const PLAYER_NAME_KEY='macs_player_name';
+function cleanPlayerName(v){return String(v||'').trim().replace(/§/g,'').slice(0,12)}
+function savedPlayerName(){
   try{
-    const res=await fetch(SB+"/rest/v1/scores",{method:"POST",
-      headers:{apikey:KEY,Authorization:"Bearer "+KEY,"Content-Type":"application/json",Prefer:"return=minimal"},
-      body:JSON.stringify({game:"ukkari",name:name+"§"+deviceId(),score:lastFinal.mine,clears:DIFF_CODE[lastFinal.diff]*10+lastFinal.result})});
-    if(!res.ok)throw new Error(res.status);
-    btn.textContent="登録しました！";
-    loadRank(document.getElementById('rankList'),DIFF_CODE[lastFinal.diff]);
-  }catch(e){
-    btn.disabled=false;btn.textContent="ランキングに登録（失敗、もう一度）";
+    let n=cleanPlayerName(localStorage.getItem(PLAYER_NAME_KEY));
+    if(!n){n=cleanPlayerName(localStorage.getItem('othello_name'));if(n)localStorage.setItem(PLAYER_NAME_KEY,n)}
+    return n;
+  }catch(e){return ''}
+}
+function syncPlayerNameInput(){const el=document.getElementById('playerName');if(el&&document.activeElement!==el)el.value=savedPlayerName()}
+function requirePlayerName(){
+  const el=document.getElementById('playerName');
+  const n=cleanPlayerName(el?el.value:'')||savedPlayerName();
+  const note=document.getElementById('nameNote');
+  if(!n){
+    if(el){el.classList.remove('nameError');void el.offsetWidth;el.classList.add('nameError');el.focus()}
+    if(note)note.textContent='⚠️ スタート前に、なまえを決めてください';
+    return '';
   }
-};
+  try{localStorage.setItem(PLAYER_NAME_KEY,n);localStorage.setItem('othello_name',n)}catch(e){}
+  if(el){el.value=n;el.classList.remove('nameError')}
+  if(note)note.textContent='決着したら自動でランキングに登録されます';
+  return n;
+}
+document.getElementById('playerName').addEventListener('input',e=>{
+  const n=cleanPlayerName(e.target.value);
+  try{if(n){localStorage.setItem(PLAYER_NAME_KEY,n);localStorage.setItem('othello_name',n)}}catch(err){}
+  e.target.classList.remove('nameError');
+});
+syncPlayerNameInput();
+let rankRegistered=false,pendingRank=null;
+async function autoRegisterRank(payload){
+  pendingRank=payload;
+  if(rankRegistered)return;
+  rankRegistered=true; // 二重登録防止（失敗したら解除して再試行できる）
+  const msg=document.getElementById('autoRankMsg'),btn=document.getElementById('submit');
+  if(msg)msg.textContent='🏆 ランキングに自動登録中…';
+  if(btn)btn.style.display='none';
+  try{
+    const res=await fetch(SB+"/rest/v1/scores",{method:"POST",headers:{apikey:KEY,Authorization:"Bearer "+KEY,"Content-Type":"application/json",Prefer:"return=minimal"},body:JSON.stringify(payload)});
+    if(!res.ok)throw new Error(res.status);
+    if(msg)msg.textContent='🏆 「'+savedPlayerName()+'」でランキングに登録しました！';
+    loadRank(document.getElementById('rankList'),DIFF_CODE[diffKey]);
+  }catch(e){
+    rankRegistered=false;
+    if(msg)msg.textContent='⚠️ ランキング登録に失敗しました';
+    if(btn){btn.disabled=false;btn.style.display='';btn.textContent='もう一度登録する'}
+  }
+}
+document.getElementById('submit').onclick=()=>{if(pendingRank)autoRegisterRank(pendingRank)};
 document.getElementById('start').onclick=()=>{
+  if(!requirePlayerName())return;
   ensureAudio();startBgm();
   gameStarted=true;
   document.getElementById('title').classList.add('hidden');
@@ -736,7 +845,7 @@ function backToTitle(){
   gameSession++;gameStarted=false;busy=false;over=false;
   document.getElementById('endBox').classList.add('hidden');
   document.getElementById('title').classList.remove('hidden');
-  renderDiffRow();loadStats();
+  renderDiffRow();syncPlayerNameInput();loadStats();
 }
 document.getElementById('backTitle').onclick=backToTitle;
 document.getElementById('backTitleEnd').onclick=backToTitle;
