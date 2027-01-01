@@ -109,14 +109,21 @@ td,th{padding:6px;border-bottom:1px solid #eee;text-align:left}
 #slimePatternLabel.show{display:none!important;visibility:hidden;opacity:0;transform:translate(-50%,-50%) scale(1)}
 .stone.slimeSquash{animation:slimeSquash .45s ease-out}
 @keyframes slimeSquash{0%{transform:scale(1.18,.78)}45%{transform:scale(.9,1.12)}100%{transform:scale(1,1)}}
-.shopCard{margin:18px auto 0;max-width:360px;background:linear-gradient(180deg,rgba(74,222,128,.22),rgba(22,163,74,.14));border:1px solid rgba(74,222,128,.65);border-radius:14px;padding:14px 16px;text-align:center}
-.shopCard .shopTitle{font-size:18px;font-weight:900;color:#bbf7d0}
+.shopCard{margin:18px auto 0;max-width:360px;background:linear-gradient(180deg,var(--slimeCard1,rgba(74,222,128,.22)),var(--slimeCard2,rgba(22,163,74,.14)));border:1px solid var(--slimeBorder,rgba(74,222,128,.65));border-radius:14px;padding:14px 16px;text-align:center;transition:background .3s,border-color .3s}
+.shopCard .shopTitle{font-size:18px;font-weight:900;color:var(--slimeTitle,#bbf7d0)}
 .shopCard .shopDesc{font-size:13px;line-height:1.6;color:rgba(255,255,255,.92);margin:6px 0 10px}
-.shopCard .buyBtn{display:block;padding:13px 18px;border-radius:12px;background:linear-gradient(180deg,#a3e635,#22c55e);color:#052e16;font-size:17px;font-weight:900;text-decoration:none;box-shadow:0 5px 0 #14532d}
+.shopCard .buyBtn{display:block;padding:13px 18px;border-radius:12px;background:linear-gradient(180deg,var(--slimeBuy1,#a3e635),var(--slimeBuy2,#22c55e));color:#052e16;font-size:17px;font-weight:900;text-decoration:none;box-shadow:0 5px 0 var(--slimeBuyShadow,#14532d)}
 .shopCard .buyBtn:active{transform:translateY(3px);box-shadow:0 2px 0 #14532d}
 .shopCard .subBtn{width:100%;margin-top:8px;padding:10px 14px;font-size:14px;background:rgba(255,255,255,.16);color:#fff}
 .shopCard .shopNote{font-size:11px;line-height:1.6;color:rgba(255,255,255,.75);margin-top:8px}
-.shopCard .shopNote a{color:#bbf7d0}
+.shopCard .shopNote a{color:var(--slimeTitle,#bbf7d0)}
+.slimeColorLabel{font-size:13px;font-weight:900;color:#fff;margin:2px 0 4px}
+.slimeColorRow{display:flex;gap:10px;overflow-x:auto;padding:6px 2px 10px;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;scrollbar-width:thin}
+.slimeColorBtn{flex:0 0 64px;scroll-snap-align:start;background:rgba(255,255,255,.10);color:#fff;padding:8px 2px 7px;border:2px solid transparent;border-radius:14px;font-size:12px;line-height:1.3}
+.slimeColorBtn .blob{display:block;width:38px;height:34px;margin:0 auto 5px;border-radius:48% 52% 55% 45%/58% 60% 40% 42%;box-shadow:inset -6px -7px 10px rgba(0,0,0,.25),inset 5px 6px 8px rgba(255,255,255,.45),0 3px 6px rgba(0,0,0,.35);position:relative}
+.slimeColorBtn .blob::after{content:"";position:absolute;left:7px;top:5px;width:11px;height:7px;border-radius:50%;background:rgba(255,255,255,.85);transform:rotate(-24deg)}
+.slimeColorBtn.selected{border-color:#fff;background:rgba(255,255,255,.24)}
+.slimeColorNow{font-size:12px;color:rgba(255,255,255,.9);margin:0 0 10px}
 .effectStagePanel{margin-top:8px;padding:10px;background:rgba(5,46,22,.38);border:1px solid rgba(187,247,208,.45);border-radius:12px}
 .effectStagePanel .effectStageNote{font-size:12px;line-height:1.55;color:rgba(255,255,255,.9);margin-bottom:8px}
 .effectStageBtns{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
@@ -173,6 +180,9 @@ td,th{padding:6px;border-bottom:1px solid #eee;text-align:left}
     <div class="shopCard" id="slimeShop">
       <div class="shopTitle">🫧 スライムエフェクト</div>
       <div class="shopDesc">あなたが石を置いて裏返すと、3Dのスライムが「どぴゅっ」と飛び散って盤面に広がり、周りの石の表面にも付着します。光沢のある、つやつやしたスライムで、ネバネバした効果音つきです。<br>開発環境のお試しでは実際のオセロ画面で<b>最後まで</b>打てます。<br>演出確認モードでは、1枚・5枚・10枚ひっくり返せる盤面で繰り返し確認できます。<br><b>300円（税込）・買い切り</b></div>
+      <div class="slimeColorLabel">🎨 スライムの色（横にスクロールして選ぶ）</div>
+      <div class="slimeColorRow" id="slimeColorRow" role="radiogroup" aria-label="スライムの色"></div>
+      <div class="slimeColorNow" id="slimeColorNow"></div>
       <button class="subBtn" id="slimeDemo" style="margin-top:0">👀 お試しで打ってみる</button>
       <button class="subBtn" id="effectCheckOpen" aria-expanded="false" aria-controls="effectStagePanel">🎬 演出確認モード</button>
       <div class="effectStagePanel hidden" id="effectStagePanel">
@@ -215,7 +225,7 @@ td,th{padding:6px;border-bottom:1px solid #eee;text-align:left}
     <p>・先攻（黒）・後攻（白）は毎回ランダムに決まります。</p>
     <p>・ズルは3回まで。</p>
 <p>・ズルした1手は、1回目・2回目・3回目で違う演出が出ます。</p>
-<p>・🫧 スライムエフェクト（300円・買い切り）を購入すると、あなたが石を置いて裏返した時に3Dのスライムが飛び散って盤面に広がり、周りの石の表面にも付着します。タイトル画面の「お試しで打ってみる」から、実際のオセロ画面で最後まで試せます（開発環境のため手数制限なし。お試し対局はランキング・挑戦者集計に記録されません）。購入・ON/OFFもタイトル画面からできます。タイトル画面の「🎬 演出確認モード」では、1枚・5枚・10枚ひっくり返せる3ステージで、枚数ごとの演出を繰り返し確認できます（ランキング・挑戦者集計には記録されません）。</p>
+<p>・🫧 スライムエフェクト（300円・買い切り）を購入すると、あなたが石を置いて裏返した時に3Dのスライムが飛び散って盤面に広がり、周りの石の表面にも付着します。タイトル画面の「お試しで打ってみる」から、実際のオセロ画面で最後まで試せます（開発環境のため手数制限なし。お試し対局はランキング・挑戦者集計に記録されません）。購入・ON/OFFもタイトル画面からできます。スライムの色は購入欄を横にスクロールして選べ、選んだ色は保存されます。タイトル画面の「🎬 演出確認モード」では、1枚・5枚・10枚ひっくり返せる3ステージで、枚数ごとの演出を繰り返し確認できます（ランキング・挑戦者集計には記録されません）。</p>
     <p>・ズルを使わずに勝つと特別な称号が出ます。対局後は「あの手が敗因」も教えてくれます。</p>
     <p>・置ける場所がないときは自動でパスになります。</p>
     <p>・最後に石が多い方の勝ち。勝つとランキング登録できます。64石で完全制覇すると「👑 殿堂入り」の別枠に入ります。通常ランキングは64石未満で競います（殿堂入りした人は通常ランキングには表示されません）。どちらの枠も、同じ人はベスト記録1つだけ表示されます。</p>
@@ -460,6 +470,69 @@ function sndCheatFx(n){
 
 // ---- 🫧 スライムエフェクト（課金アイテム・300円） ----
 let slimeOwned=false,slimeOn=true,slimeTrial=false;
+// スライムの色テーマ。購入欄を横スクロールして選ぶ。選んだ色は保存され、
+// 飛沫・付着・盤面の膜・大技の画面付着まで全部その色になる。
+const SLIME_THEMES=[
+ {id:'green',name:'グリーン',colors:["#4ade80","#22c55e","#a3e635","#86efac","#16a34a"],
+  card1:'rgba(74,222,128,.22)',card2:'rgba(22,163,74,.14)',border:'rgba(74,222,128,.65)',title:'#bbf7d0',buy1:'#a3e635',buy2:'#22c55e',buyShadow:'#14532d',
+  blob:'radial-gradient(circle at 35% 30%,#bbf7d0,#22c55e 55%,#15803d)'},
+ {id:'pink',name:'ピンク',colors:["#f9a8d4","#ec4899","#fbcfe8","#f472b6","#db2777"],
+  card1:'rgba(249,168,212,.24)',card2:'rgba(219,39,119,.16)',border:'rgba(249,168,212,.7)',title:'#fbcfe8',buy1:'#f9a8d4',buy2:'#ec4899',buyShadow:'#831843',
+  blob:'radial-gradient(circle at 35% 30%,#fbcfe8,#ec4899 55%,#be185d)'},
+ {id:'sky',name:'水色',colors:["#7dd3fc","#38bdf8","#bae6fd","#22d3ee","#0284c7"],
+  card1:'rgba(125,211,252,.24)',card2:'rgba(2,132,199,.16)',border:'rgba(125,211,252,.7)',title:'#bae6fd',buy1:'#7dd3fc',buy2:'#38bdf8',buyShadow:'#075985',
+  blob:'radial-gradient(circle at 35% 30%,#e0f2fe,#38bdf8 55%,#0369a1)'},
+ {id:'purple',name:'紫',colors:["#c4b5fd","#a855f7","#ddd6fe","#c084fc","#7e22ce"],
+  card1:'rgba(196,181,253,.24)',card2:'rgba(126,34,206,.18)',border:'rgba(196,181,253,.7)',title:'#ddd6fe',buy1:'#c4b5fd',buy2:'#a855f7',buyShadow:'#581c87',
+  blob:'radial-gradient(circle at 35% 30%,#ede9fe,#a855f7 55%,#6b21a8)'},
+ {id:'orange',name:'オレンジ',colors:["#fdba74","#f97316","#fed7aa","#fb923c","#c2410c"],
+  card1:'rgba(253,186,116,.24)',card2:'rgba(194,65,12,.16)',border:'rgba(253,186,116,.7)',title:'#fed7aa',buy1:'#fdba74',buy2:'#f97316',buyShadow:'#7c2d12',
+  blob:'radial-gradient(circle at 35% 30%,#ffedd5,#f97316 55%,#9a3412)'},
+ {id:'lemon',name:'レモン',colors:["#fde047","#eab308","#fef08a","#facc15","#a16207"],
+  card1:'rgba(253,224,71,.22)',card2:'rgba(161,98,7,.16)',border:'rgba(253,224,71,.65)',title:'#fef08a',buy1:'#fde047',buy2:'#eab308',buyShadow:'#713f12',
+  blob:'radial-gradient(circle at 35% 30%,#fef9c3,#eab308 55%,#854d0e)'},
+ {id:'rainbow',name:'レインボー',colors:["#f87171","#fbbf24","#4ade80","#38bdf8","#a78bfa","#f472b6"],
+  card1:'rgba(244,114,182,.20)',card2:'rgba(56,189,248,.16)',border:'rgba(251,191,36,.7)',title:'#fde68a',buy1:'#fbbf24',buy2:'#f472b6',buyShadow:'#831843',
+  blob:'conic-gradient(from 210deg,#f87171,#fbbf24,#4ade80,#38bdf8,#a78bfa,#f472b6,#f87171)'}
+];
+let slimeColorId='green';
+function slimeTheme(){return SLIME_THEMES.find(t=>t.id===slimeColorId)||SLIME_THEMES[0]}
+function slimeHexRgb(hex){const n=parseInt(hex.slice(1),16);return [((n>>16)&255)/255,((n>>8)&255)/255,(n&255)/255]}
+function applySlimeColor(id,save){
+  const theme=SLIME_THEMES.find(t=>t.id===id)||SLIME_THEMES[0];
+  slimeColorId=theme.id;
+  if(save){try{localStorage.setItem('othello_slime_color',theme.id)}catch(e){}}
+  // 既存の色テーブルをその場で書き換える（参照している全描画経路に効く）
+  SLIME_COLORS.length=0;theme.colors.forEach(c=>SLIME_COLORS.push(c));
+  const rgbs=theme.colors.map(slimeHexRgb);
+  SLIME_RGB.length=0;rgbs.forEach(c=>SLIME_RGB.push(c));
+  // 技ごとの色味：テーマ色を明るく／濃くしたバリエーション
+  const factors=[0,-0.08,0.20,0.10,0.24,-0.20,0.30,-0.30,0.38,0.14];
+  SLIME_PATTERN_RGB.length=0;
+  factors.forEach((f,i)=>{
+    const base=theme.id==='rainbow'?rgbs[i%rgbs.length]:rgbs[1];
+    SLIME_PATTERN_RGB.push(base.map(v=>f>=0?v+(1-v)*f:v*(1+f)));
+  });
+  const shop=document.getElementById('slimeShop');
+  if(shop){
+    shop.style.setProperty('--slimeCard1',theme.card1);
+    shop.style.setProperty('--slimeCard2',theme.card2);
+    shop.style.setProperty('--slimeBorder',theme.border);
+    shop.style.setProperty('--slimeTitle',theme.title);
+    shop.style.setProperty('--slimeBuy1',theme.buy1);
+    shop.style.setProperty('--slimeBuy2',theme.buy2);
+    shop.style.setProperty('--slimeBuyShadow',theme.buyShadow);
+  }
+  document.querySelectorAll('.slimeColorBtn').forEach(btn=>{
+    const on=btn.dataset.color===theme.id;
+    btn.classList.toggle('selected',on);
+    btn.setAttribute('aria-checked',on?'true':'false');
+  });
+  const now=document.getElementById('slimeColorNow');
+  if(now)now.textContent='いまの色：'+theme.name;
+  try{document.body.dataset.slimeColor=theme.id}catch(e){}
+  slimeLayerDirty=true;
+}
 let trialMode=false,trialMoves=0; // 開発環境: お試しは手数制限なしで最後まで打てる
 let effectCheckMode=false,effectCheckStage=1,effectCheckDone=false; // 演出確認: 1枚/5枚/10枚ステージ
 try{
@@ -468,6 +541,7 @@ try{
   if(q==='1')slimeTrial=true;
   slimeOwned=localStorage.getItem('othello_slime')==='owned';
   slimeOn=localStorage.getItem('othello_slime_on')!=='off';
+  slimeColorId=localStorage.getItem('othello_slime_color')||'green';
 }catch(e){}
 function slimeActive(){return (slimeOwned&&slimeOn)||slimeTrial||trialMode||effectCheckMode}
 // スライムが消える秒数は手ごとにバラバラに設定する（一手目から最後まで）。
@@ -602,9 +676,9 @@ function drawSlimeBoardLiquid(ctx,now){
   const gx=x0+bw*(0.25+0.12*Math.sin(t*0.35)),gy=y0+bh*(0.2+0.1*Math.cos(t*0.28));
   const film=ctx.createRadialGradient(gx,gy,w*0.4,x0+bw/2,y0+bh/2,bw*0.85);
   const a=(0.035+0.085*coverage)*filmAlpha;
-  film.addColorStop(0,"rgba(163,230,53,"+(a*1.5).toFixed(3)+")");
-  film.addColorStop(0.55,"rgba(34,197,94,"+a.toFixed(3)+")");
-  film.addColorStop(1,"rgba(21,128,61,"+(a*0.55).toFixed(3)+")");
+  film.addColorStop(0,slimeShade(SLIME_COLORS[2],1.05,a*1.5));
+  film.addColorStop(0.55,slimeShade(SLIME_COLORS[1],1,a));
+  film.addColorStop(1,slimeShade(SLIME_COLORS[4],0.85,a*0.55));
   ctx.fillStyle=film;ctx.fillRect(x0,y0,bw,bh);
   // 微細な揺らぎ：汚れたマスの表面に小さな光のうねり（数は品質で制限、決定的配置）
   const sparkN=slimeQuality>=2?20:slimeQuality===1?12:6;
@@ -627,7 +701,7 @@ function drawSlimeBoardLiquid(ctx,now){
       const kk=k-ring*0.18;if(kk<=0||kk>=1)continue;
       const rad=w*(0.30+0.85*kk)*(0.8+0.3*rp.strength);
       ctx.globalAlpha=(1-kk)*0.34*rp.strength;
-      ctx.strokeStyle=ring?"rgba(163,230,53,0.9)":"rgba(236,252,203,0.95)";
+      ctx.strokeStyle=ring?slimeShade(SLIME_COLORS[2],1,0.9):"rgba(255,255,255,0.95)";
       ctx.lineWidth=Math.max(1,w*0.05*(1-kk*0.6));
       ctx.beginPath();ctx.ellipse(ctr.x,ctr.y,rad,rad*0.88,0,0,6.29);ctx.stroke();
     }
@@ -653,6 +727,18 @@ try{
 function syncSlimeShop(){
   const buy=document.getElementById('slimeBuy'),toggle=document.getElementById('slimeToggle');
   if(!buy)return;
+  const row=document.getElementById('slimeColorRow');
+  if(row&&!row.children.length){
+    SLIME_THEMES.forEach(theme=>{
+      const btn=document.createElement('button');
+      btn.type='button';btn.className='slimeColorBtn';btn.dataset.color=theme.id;
+      btn.setAttribute('role','radio');btn.setAttribute('aria-checked','false');
+      btn.innerHTML='<span class="blob" style="background:'+theme.blob+'"></span>'+theme.name;
+      btn.onclick=()=>{applySlimeColor(theme.id,true);slimeBurstDemo()};
+      row.appendChild(btn);
+    });
+  }
+  applySlimeColor(slimeColorId,false);
   buy.classList.toggle('hidden',slimeOwned);
   toggle.classList.toggle('hidden',!slimeOwned);
   toggle.textContent=slimeOn?"🫧 スライムエフェクト ON（タップでOFF）":"🫧 スライムエフェクト OFF（タップでON）";
@@ -896,9 +982,9 @@ function slimeScreenLoop(){
     const film=.13*Math.max(0,1-age/1.5)*fade;
     if(film>.004){
       const g=ctx.createRadialGradient(ev.ox,ev.oy,10,ev.ox,ev.oy,Math.max(ev.w,ev.h)*.75);
-      g.addColorStop(0,"rgba(163,230,53,"+film.toFixed(3)+")");
-      g.addColorStop(.6,"rgba(34,197,94,"+(film*.55).toFixed(3)+")");
-      g.addColorStop(1,"rgba(21,128,61,"+(film*.9).toFixed(3)+")");
+      g.addColorStop(0,slimeShade(SLIME_COLORS[2],1.05,film));
+      g.addColorStop(.6,slimeShade(SLIME_COLORS[1],1,film*.55));
+      g.addColorStop(1,slimeShade(SLIME_COLORS[4],0.85,film*.9));
       ctx.fillStyle=g;ctx.fillRect(0,0,ev.w,ev.h);
     }
     // 付いた飛沫レイヤー（付いた瞬間だけ少し大きく弾けて収まる）
@@ -1027,7 +1113,7 @@ function slimeMergePuddle(r,c,dx,dy,maxRFrac,col,expiresAt){
   const ex=slimePuddles.find(o=>o.ar===r&&o.ac===c);
   if(ex){ex.maxRFrac=Math.min(0.66,Math.max(ex.maxRFrac,maxRFrac));slimeExtend(ex,expiresAt);slimeLayerDirty=true;return ex}
   const o={x:0,y:0,ar:r,ac:c,adx:dx,ady:dy,r:2,rFrac:0.10,maxR:10,maxRFrac,
-    life:0,max:Infinity,permanent:true,expiresAt:slimeExpiry(expiresAt),seed:Math.random()*6.28,col:col||"#22c55e"};
+    life:0,max:Infinity,permanent:true,expiresAt:slimeExpiry(expiresAt),seed:Math.random()*6.28,col:col||SLIME_COLORS[1]};
   slimePuddles.push(o);slimeLayerDirty=true;return o;
 }
 function slimeMergeTendril(r1,c1,r2,c2,widthFrac,occupied,expiresAt){
@@ -1340,15 +1426,15 @@ function initSlime3D(){
     '           +pow(max(dot(N,H1),0.0),26.0)*0.34',
     '           +pow(max(dot(N,H2),0.0),64.0)*0.55;',
     ' vec3 R=reflect(-V,N);',
-    ' vec3 env=mix(vec3(0.05,0.20,0.10),vec3(0.75,0.95,0.80),clamp(R.y*-0.5+0.62,0.0,1.0));',
-    ' vec3 deep=vColor*0.42,mid=vColor,light=min(vColor*1.55+vec3(0.10,0.14,0.05),vec3(1.0));',
+    ' vec3 env=mix(vColor*0.25,mix(vColor,vec3(1.0),0.72),clamp(R.y*-0.5+0.62,0.0,1.0));',
+    ' vec3 deep=vColor*0.42,mid=vColor,light=min(vColor*1.55+vec3(0.10),vec3(1.0));',
     ' vec3 col=mix(deep,mid,clamp(wrap*0.85+mottle*0.30,0.0,1.0));',
     ' col=mix(col,light,clamp(pow(wrap,2.6)*0.75,0.0,1.0));',
     ' col*=0.70+thick*0.38+fill*0.10;              // 中心は濃く、縁は薄く／照り返し',
-    ' col+=vec3(0.45,0.95,0.35)*sss*0.42;         // 透けた光',
+    ' col+=vColor*sss*0.55;         // 透けた光',
     ' col+=env*fres*0.55;                         // 縁の映り込み',
-    ' col+=vec3(0.85,1.0,0.88)*bubble*0.55;       // 気泡の輪郭',
-    ' col+=vec3(0.75,1.0,0.80)*bubbleCore*0.30;   // 気泡の内部の明るさ',
+    ' col+=mix(vColor,vec3(1.0),0.8)*bubble*0.55;       // 気泡の輪郭',
+    ' col+=mix(vColor,vec3(1.0),0.7)*bubbleCore*0.30;   // 気泡の内部の明るさ',
     ' col+=vec3(1.0,1.0,0.98)*spec;               // ハイライト',
     // 透明感：中心は少し透け、縁（表面張力の丸み）は不透明に寄る
     ' float alpha=vAlpha*clamp(0.80+thick*0.06+fres*0.20+bubble*0.10,0.0,1.0);',
@@ -1546,7 +1632,7 @@ function slimeSplat(d){
     const dx=Math.max(-0.34,Math.min(0.34,(d.x-hit.center.x)/w));
     const dy=Math.max(-0.34,Math.min(0.34,(d.y-hit.center.y)/w));
     if(d.r>4.2||Math.random()<0.42){
-      slimeMergePuddle(hit.r,hit.c,dx*0.5,dy*0.5,Math.min(0.60,d.r*R(2.4,3.6)/w),d.r>7?'#16a34a':'#22c55e',d.expiresAt);
+      slimeMergePuddle(hit.r,hit.c,dx*0.5,dy*0.5,Math.min(0.60,d.r*R(2.4,3.6)/w),d.r>7?SLIME_COLORS[4]:SLIME_COLORS[1],d.expiresAt);
     }
     const occupied=typeof board!=="undefined"&&board&&board[hit.r]&&board[hit.r][hit.c];
     if(occupied&&(d.r>3.2||Math.random()<0.45)){
@@ -1565,7 +1651,7 @@ function slimeSplat(d){
   }else{
     if(d.r>4.2||Math.random()<0.42){
       slimePuddles.push({x:d.x,y:d.y,r:Math.max(3,d.r*0.8),maxR:Math.min(d.cell*0.62,d.r*R(2.4,3.6)),
-        life:0,max:R(1.15,1.65),expiresAt:d.expiresAt,seed:Math.random()*6.28,col:d.r>7?'#16a34a':'#22c55e'});
+        life:0,max:R(1.15,1.65),expiresAt:d.expiresAt,seed:Math.random()*6.28,col:d.r>7?SLIME_COLORS[4]:SLIME_COLORS[1]});
       slimeTrimTransient();
     }
     if(Math.random()<0.30){
@@ -1862,10 +1948,10 @@ function slimeSpread(cx,cy,cellSize,big,neighbors,pattern,power,intensity,anchor
   const main=power>=0.8; // 置いた石（と大裏返しの最後）だけ主役。裏返った石は小さな飛沫だけ
   // 1) 盤面に広がる水たまり（その石が裏返るまで取れない。マス単位で統合して太っていく）
   if(anchor&&anchorStick){
-    slimeMergePuddle(anchor.r,anchor.c,0,0,(main?(big?0.62:0.54):0.36)*spreadScale,big?"#16a34a":"#22c55e");
+    slimeMergePuddle(anchor.r,anchor.c,0,0,(main?(big?0.62:0.54):0.36)*spreadScale,big?SLIME_COLORS[4]:SLIME_COLORS[1]);
   }else{
     slimePuddles.push({x:cx,y:cy,r:cellSize*.14,maxR:cellSize*(main?(big?1.15:0.95):0.55)*spreadScale,
-      life:0,max:1.75,expiresAt:slimeExpiry(),seed:Math.random()*6.28,col:big?"#16a34a":"#22c55e"});
+      life:0,max:1.75,expiresAt:slimeExpiry(),seed:Math.random()*6.28,col:big?SLIME_COLORS[4]:SLIME_COLORS[1]});
   }
   // 1.5) 盤面そのものへの汚れ：置いたマスと周りのマス（空きマス含む）に残り続け、
   // 石が裏返っても消えない。裏返った石のマスにも盤面の分は付く。
@@ -1958,7 +2044,7 @@ function drawSlimePermanent(ctx,ox,oy){
         const parts=k.split(","),ctr=slimeCellCenter(+parts[0],+parts[1]);
         if(!ctr)continue;
         ctx.globalAlpha=Math.min(0.34,0.08+film[k]*0.05);
-        ctx.fillStyle="#22c55e";ctx.fillRect(ctr.x-ox-w*0.5,ctr.y-oy-w*0.5,w,w);
+        ctx.fillStyle=SLIME_COLORS[1];ctx.fillRect(ctr.x-ox-w*0.5,ctr.y-oy-w*0.5,w,w);
       }
       ctx.globalAlpha=1;
       for(const o of slimeBoardStains){
@@ -2103,10 +2189,10 @@ function slimeSpread(cx,cy,cellSize,big,neighbors,pattern,power,intensity,anchor
   const main=power>=0.8; // 置いた石（と大裏返しの最後）だけ主役。裏返った石は小さな飛沫だけ
   // 1) 盤面に広がる水たまり（その石が裏返るまで取れない。マス単位で統合して太っていく）
   if(anchor&&anchorStick){
-    slimeMergePuddle(anchor.r,anchor.c,0,0,(main?(big?0.62:0.54):0.36)*spreadScale,big?"#16a34a":"#22c55e");
+    slimeMergePuddle(anchor.r,anchor.c,0,0,(main?(big?0.62:0.54):0.36)*spreadScale,big?SLIME_COLORS[4]:SLIME_COLORS[1]);
   }else{
     slimePuddles.push({x:cx,y:cy,r:cellSize*.14,maxR:cellSize*(main?(big?1.15:0.95):0.55)*spreadScale,
-      life:0,max:1.75,expiresAt:slimeExpiry(),seed:Math.random()*6.28,col:big?"#16a34a":"#22c55e"});
+      life:0,max:1.75,expiresAt:slimeExpiry(),seed:Math.random()*6.28,col:big?SLIME_COLORS[4]:SLIME_COLORS[1]});
   }
   // 1.5) 盤面そのものへの汚れ：置いたマスと周りのマス（空きマス含む）に残り続け、
   // 石が裏返っても消えない。裏返った石のマスにも盤面の分は付く。
@@ -2189,7 +2275,7 @@ function drawSlimePermanent(ctx,ox,oy){
       ctx.clip();
       // マス全体のうっすらした緑の膜（汚れが重なるほど濃くなる）
       ctx.globalAlpha=Math.min(0.34,0.10+list.length*0.022)*Math.max(...list.map(o=>slimeAlpha(o)));
-      ctx.fillStyle="#22c55e";ctx.fillRect(cx-w*0.5,cy-w*0.5,w,w);
+      ctx.fillStyle=SLIME_COLORS[1];ctx.fillRect(cx-w*0.5,cy-w*0.5,w,w);
       ctx.globalAlpha=1;
       for(const o of list){
         const grow=o.life<0.7?0.35+0.65*(o.life/0.7):1; // べちゃっと広がって定着する
@@ -2211,7 +2297,7 @@ function drawSlimePermanent(ctx,ox,oy){
       const u=j/9*reach;
       const wob=Math.sin(u*9+t.seed)*t.width*.35*(1-u);
       const rad=t.width*(1-u*.55)*(0.45+0.55*Math.min(1,t.life/.3));
-      slimeBlob(ctx,t.x1+dx*u+nx*wob-ox,t.y1+dy*u+ny*wob-oy,rad,rad*.78,t.seed+j,0.24*slimeAlpha(t),"#22c55e");
+      slimeBlob(ctx,t.x1+dx*u+nx*wob-ox,t.y1+dy*u+ny*wob-oy,rad,rad*.78,t.seed+j,0.24*slimeAlpha(t),SLIME_COLORS[1]);
     }
   }
   // 石に付着した塊もキャッシュ層へ入れる（重なった分は吸収済みで、定着後は描き直さない）
@@ -2347,7 +2433,7 @@ function slimeLoop(now){
         const wob=Math.sin(u*9+t.seed)*t.width*.35*(1-u);
         const rad=t.width*(1-u*.55)*(0.45+0.55*Math.min(1,t.life/.3));
         slimeBlob(ctx,t.x1+dx*u+nx*wob,t.y1+dy*u+ny*wob,rad,rad*.78,t.seed+j,
-          0.30*slimeFade(t.life/t.max,.55)*slimeAlpha(t),"#22c55e");
+          0.30*slimeFade(t.life/t.max,.55)*slimeAlpha(t),SLIME_COLORS[1]);
       }
     }
   }
