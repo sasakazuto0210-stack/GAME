@@ -115,6 +115,7 @@ td,th{padding:6px;border-bottom:1px solid #eee;text-align:left}
 .shopCard .buyBtn{display:block;padding:13px 18px;border-radius:12px;background:linear-gradient(180deg,var(--slimeBuy1,#a3e635),var(--slimeBuy2,#22c55e));color:#052e16;font-size:17px;font-weight:900;text-decoration:none;box-shadow:0 5px 0 var(--slimeBuyShadow,#14532d)}
 .shopCard .buyBtn:active{transform:translateY(3px);box-shadow:0 2px 0 #14532d}
 .shopCard .subBtn{width:100%;margin-top:8px;padding:10px 14px;font-size:14px;background:rgba(255,255,255,.16);color:#fff}
+.shopCard .purchaseCount{margin-top:8px;font-size:13px;font-weight:900;color:#fff}
 .shopCard .shopNote{font-size:11px;line-height:1.6;color:rgba(255,255,255,.75);margin-top:8px}
 .shopCard .shopNote a{color:var(--slimeTitle,#bbf7d0)}
 .slimeColorLabel{font-size:13px;font-weight:900;color:#fff;margin:2px 0 4px}
@@ -199,6 +200,7 @@ td,th{padding:6px;border-bottom:1px solid #eee;text-align:left}
         </div>
       </div>
       <a class="buyBtn" id="slimeBuy" href="https://buy.stripe.com/cNi3cv5Yjg747xl1JfgA802" target="_blank" rel="noopener noreferrer" style="margin-top:8px">🛒 グリーンを300円で購入する</a>
+      <div class="purchaseCount" id="slimePurchaseCount">🛒 購入回数：集計中…</div>
       <button class="subBtn hidden" id="slimeToggle"></button>
       <div class="shopNote">決済はApple Pay、Google Pay等です。<br><a href="../tokushoho/">特定商取引法に基づく表記</a></div>
     </div>
@@ -3691,6 +3693,31 @@ document.getElementById('submit').onclick=async()=>{
     loadRank(document.getElementById('rankList'));
   }catch(e){btn.disabled=false;btn.textContent="失敗…もう一度押して"}
 };
+// ---- 購入回数カウンター（scores表に game='slime_purchases' で1回1行）----
+async function loadPurchaseCount(){
+  const el=document.getElementById('slimePurchaseCount');if(!el)return;
+  try{
+    const res=await fetch(SB+"/rest/v1/scores?game=eq.slime_purchases&select=id&limit=1",
+      {headers:{apikey:KEY,Authorization:"Bearer "+KEY,Prefer:"count=exact"}});
+    const cr=res.headers.get('content-range');
+    let n=null;
+    if(cr&&cr.includes('/'))n=parseInt(cr.split('/')[1],10);
+    el.textContent=(n===null||isNaN(n))?"🛒 購入回数：—":"🛒 購入回数："+n.toLocaleString()+"回";
+  }catch(e){el.textContent="🛒 購入回数：—"}
+}
+function recordPurchaseClick(){
+  try{
+    fetch(SB+"/rest/v1/scores",{method:"POST",keepalive:true,
+      headers:{apikey:KEY,Authorization:"Bearer "+KEY,"Content-Type":"application/json",Prefer:"return=minimal"},
+      body:JSON.stringify({game:"slime_purchases",name:slimeColorId,score:300})}).then(()=>loadPurchaseCount()).catch(()=>{});
+  }catch(e){}
+}
+for(const id of ['slimeBuy','trialBuy']){
+  const a=document.getElementById(id);
+  if(a)a.addEventListener('click',recordPurchaseClick);
+}
+loadPurchaseCount();
+
 init();
 loadStats();
 (function(){
