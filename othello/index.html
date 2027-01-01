@@ -101,17 +101,6 @@ td,th{padding:6px;border-bottom:1px solid #eee;text-align:left}
 @keyframes cheatShake{0%,100%{transform:translate(0,0) rotate(0)}20%{transform:translate(-7px,3px) rotate(-1deg)}40%{transform:translate(6px,-4px) rotate(1deg)}60%{transform:translate(-5px,-2px)}80%{transform:translate(4px,3px)}}
 @keyframes cheatShakeHard{0%,100%{transform:translate(0,0) rotate(0) scale(1)}15%{transform:translate(-11px,5px) rotate(-1.6deg) scale(1.015)}35%{transform:translate(10px,-7px) rotate(1.6deg)}55%{transform:translate(-8px,-4px) rotate(-1deg) scale(1.01)}75%{transform:translate(7px,5px) rotate(.8deg)}}
 .stone.cheatGlow{animation:cheatGlow 1.2s ease-out;position:relative;z-index:2}
-#slimeFx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:25}
-.stone.slimeSquash{animation:slimeSquash .45s ease-out}
-@keyframes slimeSquash{0%{transform:scale(1.18,.78)}45%{transform:scale(.9,1.12)}100%{transform:scale(1,1)}}
-.shopCard{margin:18px auto 0;max-width:360px;background:linear-gradient(180deg,rgba(74,222,128,.22),rgba(22,163,74,.14));border:1px solid rgba(74,222,128,.65);border-radius:14px;padding:14px 16px;text-align:center}
-.shopCard .shopTitle{font-size:18px;font-weight:900;color:#bbf7d0}
-.shopCard .shopDesc{font-size:13px;line-height:1.6;color:rgba(255,255,255,.92);margin:6px 0 10px}
-.shopCard .buyBtn{display:block;padding:13px 18px;border-radius:12px;background:linear-gradient(180deg,#a3e635,#22c55e);color:#052e16;font-size:17px;font-weight:900;text-decoration:none;box-shadow:0 5px 0 #14532d}
-.shopCard .buyBtn:active{transform:translateY(3px);box-shadow:0 2px 0 #14532d}
-.shopCard .subBtn{width:100%;margin-top:8px;padding:10px 14px;font-size:14px;background:rgba(255,255,255,.16);color:#fff}
-.shopCard .shopNote{font-size:11px;line-height:1.6;color:rgba(255,255,255,.75);margin-top:8px}
-.shopCard .shopNote a{color:#bbf7d0}
 @keyframes cheatGlow{0%{transform:scale(2.1);filter:brightness(2.4) drop-shadow(0 0 18px #fff)}35%{transform:scale(1.35);filter:brightness(1.8) drop-shadow(0 0 14px #facc15)}100%{transform:scale(1);filter:none}}
 </style>
 </head>
@@ -148,15 +137,6 @@ td,th{padding:6px;border-bottom:1px solid #eee;text-align:left}
     <div class="gameTitle"><span class="materialize">ズルしても</span><br>勝てない<br><span class="accent">オセロ</span></div>
     <button id="start">▶ スタート！</button>
     <div class="statsLine" id="titleStats">挑戦数を集計中…</div>
-    <div class="shopCard" id="slimeShop">
-      <div class="shopTitle">🫧 スライムエフェクト</div>
-      <div class="shopDesc">石を裏返すたび、スライムのような液体が「どぴゅっ」と飛び散る課金エフェクトです。<br><b>300円（税込）・買い切り</b></div>
-      <button class="subBtn" id="slimeDemo" style="margin-top:0">👀 お試しで見る</button>
-      <a class="buyBtn" id="slimeBuy" href="https://buy.stripe.com/eVqfZheuP9IG9FtafLgA800" target="_blank" rel="noopener noreferrer" style="margin-top:8px">🛒 300円で購入する</a>
-      <button class="subBtn" id="slimeUnlock">購入が完了したらタップして有効化</button>
-      <button class="subBtn hidden" id="slimeToggle"></button>
-      <div class="shopNote">決済はStripe（カード等）です。購入状態はこのブラウザに保存されます。別のブラウザ・端末では、もう一度「有効化」を押してください。<br><a href="../tokushoho/">特定商取引法に基づく表記</a></div>
-    </div>
     <div class="titleRules">
       <b>🤫 ズルのルール</b>
       <ul>
@@ -185,7 +165,6 @@ td,th{padding:6px;border-bottom:1px solid #eee;text-align:left}
     <p>・先攻（黒）・後攻（白）は毎回ランダムに決まります。</p>
     <p>・ズルは3回まで。</p>
 <p>・ズルした1手は、1回目・2回目・3回目で違う演出が出ます。</p>
-<p>・🫧 スライムエフェクト（300円・買い切り）を購入して有効化すると、石を裏返すたびにスライムのような液体が飛び散ります。タイトル画面から購入・ON/OFFできます。</p>
     <p>・ズルを使わずに勝つと特別な称号が出ます。対局後は「あの手が敗因」も教えてくれます。</p>
     <p>・置ける場所がないときは自動でパスになります。</p>
     <p>・最後に石が多い方の勝ち。勝つとランキング登録できます。64石で完全制覇すると「👑 殿堂入り」の別枠に入ります。通常ランキングは64石未満で競います（殿堂入りした人は通常ランキングには表示されません）。どちらの枠も、同じ人はベスト記録1つだけ表示されます。</p>
@@ -227,7 +206,6 @@ td,th{padding:6px;border-bottom:1px solid #eee;text-align:left}
   </div>
 </div>
 
-<canvas id="slimeFx"></canvas>
 <canvas id="cheatFx"></canvas>
 <div id="cheatFxLabel"></div>
 <script>
@@ -424,113 +402,6 @@ function sndCheatFx(n){
   }
 }
 
-// ---- 🫧 スライムエフェクト（課金アイテム・300円） ----
-let slimeOwned=false,slimeOn=true,slimeTrial=false;
-try{
-  const q=new URLSearchParams(location.search).get('slime');
-  if(q==='on'){localStorage.setItem('othello_slime','owned');localStorage.setItem('othello_slime_on','on')}
-  if(q==='1')slimeTrial=true;
-  slimeOwned=localStorage.getItem('othello_slime')==='owned';
-  slimeOn=localStorage.getItem('othello_slime_on')!=='off';
-}catch(e){}
-function slimeActive(){return (slimeOwned&&slimeOn)||slimeTrial}
-function syncSlimeShop(){
-  const buy=document.getElementById('slimeBuy'),unlock=document.getElementById('slimeUnlock'),toggle=document.getElementById('slimeToggle');
-  if(!buy)return;
-  buy.classList.toggle('hidden',slimeOwned);
-  unlock.classList.toggle('hidden',slimeOwned);
-  toggle.classList.toggle('hidden',!slimeOwned);
-  toggle.textContent=slimeOn?"🫧 スライムエフェクト ON（タップでOFF）":"🫧 スライムエフェクト OFF（タップでON）";
-}
-let slimeParts=[],slimePuddles=[],slimeRaf=null,slimeLast=0;
-const SLIME_COLORS=["#4ade80","#22c55e","#a3e635","#86efac","#16a34a"];
-function slimeBurst(cx,cy,cellSize,big){
-  const n=big?26:15;
-  for(let i=0;i<n;i++){
-    const a=Math.random()*Math.PI*2,sp=(60+Math.random()*260)*(big?1.35:1);
-    slimeParts.push({x:cx,y:cy,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp-190-Math.random()*130,
-      r:(2.5+Math.random()*6.5)*(cellSize/52),life:0,max:.55+Math.random()*.5,
-      col:SLIME_COLORS[(Math.random()*SLIME_COLORS.length)|0],wob:Math.random()*6.28});
-  }
-  // どぴゅっと伸びる糸状のしぶき
-  for(let i=0;i<(big?7:4);i++){
-    const a=Math.random()*Math.PI*2,sp=190+Math.random()*230;
-    slimeParts.push({x:cx,y:cy,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp-160,r:3.2*(cellSize/52),
-      life:0,max:.4+Math.random()*.3,col:"#4ade80",wob:Math.random()*6.28,stretch:true});
-  }
-  slimePuddles.push({x:cx,y:cy,r:cellSize*.18,maxR:cellSize*(big?.62:.5),life:0,max:.85,seed:Math.random()*6.28});
-  if(slimeParts.length>700)slimeParts.splice(0,slimeParts.length-700);
-}
-function slimeLoop(now){
-  const canvas=document.getElementById('slimeFx');if(!canvas){slimeRaf=null;return}
-  const ctx=canvas.getContext('2d');
-  const dpr=Math.min(2,window.devicePixelRatio||1);
-  if(canvas.width!==Math.round(innerWidth*dpr)){canvas.width=innerWidth*dpr;canvas.height=innerHeight*dpr}
-  ctx.setTransform(dpr,0,0,dpr,0,0);
-  const dt=Math.min(.05,slimeLast?(now-slimeLast)/1000:.016);slimeLast=now;
-  ctx.clearRect(0,0,innerWidth,innerHeight);
-  // べちゃっと広がって消える水たまり
-  for(let i=slimePuddles.length-1;i>=0;i--){
-    const p=slimePuddles[i];p.life+=dt;
-    if(p.life>p.max){slimePuddles.splice(i,1);continue}
-    const k=p.life/p.max,rr=p.r+(p.maxR-p.r)*(1-Math.pow(1-k,3));
-    ctx.save();ctx.globalAlpha=.55*(1-k);
-    ctx.fillStyle="#22c55e";ctx.beginPath();
-    for(let j=0;j<=10;j++){const a=j/10*Math.PI*2,w=1+Math.sin(a*3+p.seed)*.16;
-      const px=p.x+Math.cos(a)*rr*w,py=p.y+Math.sin(a)*rr*w*.82;j?ctx.lineTo(px,py):ctx.moveTo(px,py)}
-    ctx.closePath();ctx.fill();
-    ctx.globalAlpha=.35*(1-k);ctx.fillStyle="#bbf7d0";
-    ctx.beginPath();ctx.ellipse(p.x-rr*.3,p.y-rr*.32,rr*.34,rr*.16,-.5,0,6.29);ctx.fill();
-    ctx.restore();
-  }
-  for(let i=slimeParts.length-1;i>=0;i--){
-    const p=slimeParts[i];p.life+=dt;
-    if(p.life>p.max){slimeParts.splice(i,1);continue}
-    p.vy+=980*dt;p.vx*=.992;p.x+=p.vx*dt;p.y+=p.vy*dt;p.wob+=dt*22;
-    const k=1-p.life/p.max,ang=Math.atan2(p.vy,p.vx),sp=Math.hypot(p.vx,p.vy);
-    const stretch=p.stretch?2.6:1+Math.min(1.6,sp/420);
-    ctx.save();ctx.translate(p.x,p.y);ctx.rotate(ang);ctx.globalAlpha=Math.min(1,k*1.8);
-    ctx.fillStyle=p.col;ctx.beginPath();
-    ctx.ellipse(0,0,p.r*stretch*(1+Math.sin(p.wob)*.12),p.r/Math.sqrt(stretch),0,0,6.29);ctx.fill();
-    ctx.globalAlpha*=.75;ctx.fillStyle="#ecfccb";ctx.beginPath();
-    ctx.ellipse(-p.r*.35,-p.r*.38,p.r*.42,p.r*.24,-.4,0,6.29);ctx.fill();
-    ctx.restore();
-  }
-  if(slimeParts.length||slimePuddles.length){slimeRaf=requestAnimationFrame(slimeLoop)}
-  else{ctx.clearRect(0,0,innerWidth,innerHeight);slimeRaf=null;slimeLast=0}
-}
-function slimeKick(){if(!slimeRaf){slimeLast=0;slimeRaf=requestAnimationFrame(slimeLoop)}}
-function sndSlime(i){
-  // どぴゅっ：ピッチが落ちる粘っこい音＋低めのしぶき
-  fxTone(720+Math.random()*240,150,.17,"sine",.16,0);
-  fxNoise(.14,"lowpass",1500,320,.12,0);
-  if(i%3===2)fxTone(430,120,.2,"triangle",.1,.03);
-}
-function slimeFx(flipped){
-  if(!slimeActive()||!flipped||!flipped.length)return;
-  if(window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches)return;
-  const boardEl=document.getElementById('board');if(!boardEl)return;
-  const rect=boardEl.getBoundingClientRect(),cellSize=rect.width/8;
-  const n=Math.min(flipped.length,16);
-  const interval=Math.min(55,Math.max(28,520/Math.max(1,n)));
-  flipped.slice(0,16).forEach(([r,c],i)=>{
-    later(()=>{
-      const cx=rect.left+cellSize*(c+.5),cy=rect.top+cellSize*(r+.5);
-      slimeBurst(cx,cy,cellSize,flipped.length>=6&&i===n-1);
-      slimeKick();sndSlime(i);
-      const cell=boardEl.children[r*8+c];
-      if(cell&&cell.firstChild){cell.firstChild.classList.remove('slimeSquash');void cell.firstChild.offsetWidth;cell.firstChild.classList.add('slimeSquash')}
-    },110+i*interval);
-  });
-  if(navigator.vibrate)navigator.vibrate(flipped.length>=6?[18,30,28]:12);
-}
-function slimeDemo(){
-  const cx=innerWidth/2,cy=innerHeight*.42;
-  slimeBurst(cx,cy,54,true);slimeKick();sndSlime(0);
-  later(()=>{slimeBurst(cx-64,cy+34,54,false);slimeKick();sndSlime(1)},150);
-  later(()=>{slimeBurst(cx+64,cy+34,54,false);slimeKick();sndSlime(2)},300);
-  if(navigator.vibrate)navigator.vibrate([18,30,28]);
-}
 function cheatFx(n,r,c){
   n=Math.max(1,Math.min(3,n));
   const reduced=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -837,7 +708,7 @@ function playerMove(r,c){
   kifu.push({p:playerColor,r,c,cheat:wasArmed?cheatUsed:0});
   if(wasArmed)cheatBlock=2; // ズル後は通常ターンを2回挟むまで次のズル不可
   else if(cheatBlock>0)cheatBlock--;
-  render(set);slimeFx(f);
+  render(set);
   if(wasArmed)cheatFx(cheatUsed,r,c); // 石を置く瞬間に回数ごとの演出（ボイスは直後のnextTurnで重なる）
   later(()=>{busy=false;nextTurn(wasArmed)},420);
 }
@@ -1047,7 +918,7 @@ function maybeTaunt(){
   speakCpu(line); // ボイスOFF設定はspeakCpu側で尊重
 }
 function cpuPlay(best){
-  const set=applyMove(best,cpuColor);sndPlace(best.f.length);kifu.push({p:cpuColor,r:best.r,c:best.c,cheat:0});render(set);slimeFx(best.f);
+  const set=applyMove(best,cpuColor);sndPlace(best.f.length);kifu.push({p:cpuColor,r:best.r,c:best.c,cheat:0});render(set);
   const tookCorner=(best.r===0||best.r===7)&&(best.c===0||best.c===7);
   if(tookCorner){
     const cell=document.getElementById('board').children[best.r*8+best.c];
@@ -1181,7 +1052,7 @@ function replayStep(){
     turn=m.p;
     if(m.p===playerColor)playerMoves++;
     if(m.cheat){cheatUsed=m.cheat;cheats=3-cheatUsed}
-    sndPlace(f.length);render(set);slimeFx(f);
+    sndPlace(f.length);render(set);
     if(m.cheat){
       cheatFx(m.cheat,m.r,m.c);
       document.getElementById('comment').textContent='🤫 ズル'+m.cheat+'回目！CPUの番を飛ばした！';
@@ -1405,18 +1276,7 @@ syncVoiceBtn();
 const bgmBtn=document.getElementById('bgmBtn');
 function syncBgmBtn(){bgmBtn.textContent=bgmOn?"🎵 BGM ON":"🔇 BGM OFF"}
 bgmBtn.onclick=()=>{bgmOn=!bgmOn;localStorage.setItem('othello_bgm',bgmOn?"on":"off");syncBgmBtn();
-syncSlimeShop();
-document.getElementById('slimeDemo').onclick=()=>{unlockVoice();slimeDemo()};
-document.getElementById('slimeUnlock').onclick=()=>{
-  slimeOwned=true;slimeOn=true;
-  try{localStorage.setItem('othello_slime','owned');localStorage.setItem('othello_slime_on','on')}catch(e){}
-  syncSlimeShop();slimeDemo();
-};
-document.getElementById('slimeToggle').onclick=()=>{
-  slimeOn=!slimeOn;
-  try{localStorage.setItem('othello_slime_on',slimeOn?'on':'off')}catch(e){}
-  syncSlimeShop();if(slimeOn)slimeDemo();
-};if(bgmOn)startBgm();else stopBgm()};
+if(bgmOn)startBgm();else stopBgm()};
 syncBgmBtn();
 // 自動再生制限対策：最初のタップ／クリックでBGM開始（スタート画面でも鳴る）
 document.addEventListener('pointerdown',()=>{if(bgmOn)startBgm();unlockVoice()},{once:true});
