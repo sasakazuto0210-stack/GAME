@@ -3231,11 +3231,14 @@ function cpuTurn(){
   },60);
 }
 function maybeTaunt(){
-  if(over||--nextTauntIn>0)return;
-  nextTauntIn=4+Math.floor(Math.random()*4); // 4〜7手に1回程度
+  if(over)return;
+  // お試しモードでは、CPUが打つたびに必ずスライム専用セリフを言う
+  const trialSlime=trialMode&&!effectCheckMode;
+  if(!trialSlime&&--nextTauntIn>0)return;
+  if(!trialSlime)nextTauntIn=4+Math.floor(Math.random()*4); // 4〜7手に1回程度
   const slimeBattle=typeof slimeActive==="function"&&slimeActive()&&!effectCheckMode;
   const roll=Math.random();
-  const pool=slimeBattle?(trialMode||roll<0.55?SLIME_TAUNTS:roll<0.75?SPECIAL_LINES:TAUNTS):(roll<0.25?SPECIAL_LINES:TAUNTS);
+  const pool=trialSlime?SLIME_TAUNTS:slimeBattle?(roll<0.55?SLIME_TAUNTS:roll<0.75?SPECIAL_LINES:TAUNTS):(roll<0.25?SPECIAL_LINES:TAUNTS);
   let line=pool[Math.floor(Math.random()*pool.length)];
   if(line===lastTaunt)line=pool[(pool.indexOf(line)+1)%pool.length];
   lastTaunt=line;
@@ -3252,7 +3255,9 @@ function cpuPlay(best){
   later(()=>{
     busy=false;
     if(checkEnd())return;
-    if(tookCorner){
+    if(trialMode&&!effectCheckMode){
+      maybeTaunt(); // お試しでは角・囁きより優先して必ずスライム専用セリフ
+    }else if(tookCorner){
       const line=CORNER_TAUNTS[Math.floor(Math.random()*CORNER_TAUNTS.length)];
       document.getElementById('comment').textContent="😎 CPU「"+line+"」";
       speakCpu(line);
@@ -3768,11 +3773,16 @@ async function autoRegisterRank(payload){
   }
 }
 document.getElementById('submit').onclick=()=>{if(pendingRank)autoRegisterRank(pendingRank)};
-// ---- 購入回数カウンター（scores表に game='slime_purchases' で1回1行）----
+// ---- 購入回数カウンター ----
+// 購入ボタンを押した時点では数えない。Stripeの決済が完了すると
+// 支払いリンクが ?slime_paid=<色ID> 付きでこのページへ戻すので、
+// その戻りを受け取ったときだけ1回数える（scores表に
+// game='slime_purchases_paid' で1購入1行。旧 game='slime_purchases' は
+// クリック時点で数えていたため使わない）。
 async function loadPurchaseCount(){
   const el=document.getElementById('slimePurchaseCount');if(!el)return;
   try{
-    const res=await fetch(SB+"/rest/v1/scores?game=eq.slime_purchases&select=id&limit=1",
+    const res=await fetch(SB+"/rest/v1/scores?game=eq.slime_purchases_paid&select=id&limit=1",
       {headers:{apikey:KEY,Authorization:"Bearer "+KEY,Prefer:"count=exact"}});
     const cr=res.headers.get('content-range');
     let n=null;
@@ -3780,17 +3790,36 @@ async function loadPurchaseCount(){
     el.textContent=(n===null||isNaN(n))?"🛒 全ユーザーの購入回数：—":"🛒 全ユーザーの購入回数："+n.toLocaleString()+"回";
   }catch(e){el.textContent="🛒 全ユーザーの購入回数：—"}
 }
-function recordPurchaseClick(){
+function handleSlimePaidReturn(){
+  let colorId=null;
+  try{
+    const params=new URLSearchParams(location.search);
+    colorId=params.get('slime_paid');
+    if(!colorId)return;
+    // 再読み込みや戻る操作で二重に数えないよう、URLから印を消す
+    params.delete('slime_paid');
+    const qs=params.toString();
+    history.replaceState(null,'',location.pathname+(qs?'?'+qs:'')+location.hash);
+  }catch(e){return}
+  const theme=SLIME_THEMES.find(t=>t.id===colorId);
+  if(!theme)return;
+  const alreadyOwned=slimeColorOwned(theme.id);
+  if(!alreadyOwned){
+    slimeOwnedColors.push(theme.id);
+    try{localStorage.setItem('othello_slime_owned_colors',JSON.stringify(slimeOwnedColors))}catch(e){}
+  }
+  slimeOn=true;
+  try{localStorage.setItem('othello_slime_on','on')}catch(e){}
+  applySlimeColor(theme.id,true);
+  if(alreadyOwned)return; // 同じ色の購入を数え直さない
   try{
     fetch(SB+"/rest/v1/scores",{method:"POST",keepalive:true,
       headers:{apikey:KEY,Authorization:"Bearer "+KEY,"Content-Type":"application/json",Prefer:"return=minimal"},
-      body:JSON.stringify({game:"slime_purchases",name:slimeColorId,score:300})}).then(()=>loadPurchaseCount()).catch(()=>{});
+      body:JSON.stringify({game:"slime_purchases_paid",name:theme.id,score:theme.price||300})})
+      .then(()=>loadPurchaseCount()).catch(()=>{});
   }catch(e){}
 }
-for(const id of ['slimeBuy','trialBuy']){
-  const a=document.getElementById(id);
-  if(a)a.addEventListener('click',recordPurchaseClick);
-}
+handleSlimePaidReturn();
 loadPurchaseCount();
 
 init();
