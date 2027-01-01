@@ -285,7 +285,7 @@ td,th{padding:6px;border-bottom:1px solid #eee;text-align:left}
 <div class="overlay hidden" id="trialEndBox">
   <div class="card">
     <h2>🫧 お試しはここまで！</h2>
-    <p class="trialEndText" id="trialEndText">スライムエフェクトを購入すると、対局の最後までスライムで遊べます。</p>
+    <p class="trialEndText" id="trialEndText"></p>
     <a class="trialBuyBtn" id="trialBuy" href="https://buy.stripe.com/cNi3cv5Yjg747xl1JfgA802" target="_blank" rel="noopener noreferrer">🛒 グリーンを300円で購入する</a>
     <button class="trialSubBtn" id="trialRetry">👀 もう一度お試しする</button>
     <button class="trialSubBtn" id="trialBackTitle" style="background:#dcfce7;color:#14532d">🏠 タイトルに戻る</button>
@@ -3651,7 +3651,7 @@ function endTrial(){
   const theme=slimeTheme(),owned=slimeColorOwned(theme.id),buy=document.getElementById('trialBuy');
   buy.href=theme.buyUrl;buy.textContent='🛒 '+theme.name+'を'+(theme.price||300)+'円で購入する';
   buy.classList.toggle('hidden',owned);
-  document.getElementById('trialEndText').textContent=owned?theme.name+"は購入済みです。タイトル画面でONにして、対局の最後まで遊べます。":theme.name+"は未購入です。"+(theme.price||300)+"円で購入すると、この色で対局の最後まで遊べます（他の色は別途購入が必要です）。";
+  document.getElementById('trialEndText').textContent=owned?theme.name+"は購入済みです。タイトル画面でONにして、対局の最後まで遊べます。":theme.name+"は未購入です。";
   document.getElementById('trialEndBox').classList.remove('hidden');
 }
 function startTrial(){
