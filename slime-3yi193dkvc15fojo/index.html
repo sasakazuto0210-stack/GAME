@@ -185,7 +185,7 @@ td,th{padding:6px;border-bottom:1px solid #eee;text-align:left}
     <div class="statsLine" id="titleStats">挑戦数を集計中…</div>
     <div class="shopCard" id="slimeShop">
       <div class="shopTitle">🫧 スライムエフェクト</div>
-      <div class="shopDesc">あなたが石を置いて裏返すと、3Dのスライムが「どぴゅっ」と飛び散って盤面に広がり、周りの石の表面にも付着します。<br>お試しでは実際のオセロ画面で<b>3手まで</b>打てます。<br>演出確認モードでは、1枚・5枚・10枚ひっくり返せる盤面で繰り返し確認できます。<br><b>1色につき300円（税込）・買い切り</b></div>
+      <div class="shopDesc">あなたが石を置いて裏返すと、3Dのスライムが「どぴゅっ」と飛び散って盤面に広がり、周りの石の表面にも付着します。<br>お試しでは実際のオセロ画面で<b>3手まで</b>打てます。<br>演出確認モードでは、1枚・5枚・10枚ひっくり返せる盤面で繰り返し確認できます。<br><b>1色300円（税込）・レインボーは500円・買い切り</b></div>
       <div class="slimeColorLabel">🎨 スライムの色</div>
       <div class="slimeColorRow" id="slimeColorRow" role="radiogroup" aria-label="スライムの色"></div>
       <div class="slimeColorNow" id="slimeColorNow"></div>
@@ -232,7 +232,7 @@ td,th{padding:6px;border-bottom:1px solid #eee;text-align:left}
     <p>・先攻（黒）・後攻（白）は毎回ランダムに決まります。</p>
     <p>・ズルは3回まで。</p>
 <p>・ズルした1手は、1回目・2回目・3回目で違う演出が出ます。</p>
-<p>・🫧 スライムエフェクトは<b>1色につき300円（税込）・買い切り</b>です。購入すると、あなたが石を置いて裏返した時に3Dのスライムが飛び散って盤面に広がり、周りの石の表面にも付着します。タイトル画面の「お試しで3手打ってみる」から、実際のオセロ画面で3手まで試せます（お試し対局はランキング・挑戦者集計に記録されません）。購入・ON/OFFもタイトル画面からできます。スライムの色は購入欄を横にスクロールして選べ、選んだ色は保存されます。未購入の色は「お試しで3手打ってみる」で試せます。タイトル画面の「🎬 演出確認モード」では、1枚・5枚・10枚ひっくり返せる3ステージで、枚数ごとの演出を繰り返し確認できます（ランキング・挑戦者集計には記録されません）。</p>
+<p>・🫧 スライムエフェクトは<b>1色300円（税込）・レインボーは500円・買い切り</b>です。購入すると、あなたが石を置いて裏返した時に3Dのスライムが飛び散って盤面に広がり、周りの石の表面にも付着します。タイトル画面の「お試しで3手打ってみる」から、実際のオセロ画面で3手まで試せます（お試し対局はランキング・挑戦者集計に記録されません）。購入・ON/OFFもタイトル画面からできます。スライムの色は購入欄を横にスクロールして選べ、選んだ色は保存されます。未購入の色は「お試しで3手打ってみる」で試せます。タイトル画面の「🎬 演出確認モード」では、1枚・5枚・10枚ひっくり返せる3ステージで、枚数ごとの演出を繰り返し確認できます（ランキング・挑戦者集計には記録されません）。</p>
     <p>・ズルを使わずに勝つと特別な称号が出ます。対局後は「あの手が敗因」も教えてくれます。</p>
     <p>・置ける場所がないときは自動でパスになります。</p>
     <p>・最後に石が多い方の勝ち。勝つとランキング登録できます。64石で完全制覇すると「👑 殿堂入り」の別枠に入ります。通常ランキングは64石未満で競います（殿堂入りした人は通常ランキングには表示されません）。どちらの枠も、同じ人はベスト記録1つだけ表示されます。</p>
@@ -485,7 +485,7 @@ function sndCheatFx(n){
   }
 }
 
-// ---- 🫧 スライムエフェクト（課金アイテム・1色につき300円、色ごとに購入） ----
+// ---- 🫧 スライムエフェクト（課金アイテム・1色300円（レインボー500円）、色ごとに購入） ----
 let slimeOwnedColors=[],slimeOn=true,slimeTrial=false;
 function slimeColorOwned(id){return slimeOwnedColors.includes(id||slimeColorId)}
 // スライムの色テーマ。購入欄を横スクロールして選ぶ。選んだ色は保存され、
@@ -509,7 +509,7 @@ const SLIME_THEMES=[
  {id:'lemon',buyUrl:'https://buy.stripe.com/cNi7sLaez3ki3h5cnTgA807',name:'レモン',colors:["#fde047","#eab308","#fef08a","#facc15","#a16207"],
   card1:'rgba(253,224,71,.22)',card2:'rgba(161,98,7,.16)',border:'rgba(253,224,71,.65)',title:'#fef08a',buy1:'#fde047',buy2:'#eab308',buyShadow:'#713f12',
   blob:'radial-gradient(circle at 35% 30%,#fef9c3,#eab308 55%,#854d0e)'},
- {id:'rainbow',buyUrl:'https://buy.stripe.com/14AeVdaezdYW04T3RngA808',name:'レインボー',colors:["#f87171","#fbbf24","#4ade80","#38bdf8","#a78bfa","#f472b6"],
+ {id:'rainbow',price:500,buyUrl:'https://buy.stripe.com/14A14n4Uf7Ay7xl1JfgA809',name:'レインボー',colors:["#f87171","#fbbf24","#4ade80","#38bdf8","#a78bfa","#f472b6"],
   card1:'rgba(244,114,182,.20)',card2:'rgba(56,189,248,.16)',border:'rgba(251,191,36,.7)',title:'#fde68a',buy1:'#fbbf24',buy2:'#f472b6',buyShadow:'#831843',
   blob:'conic-gradient(from 210deg,#f87171,#fbbf24,#4ade80,#38bdf8,#a78bfa,#f472b6,#f87171)'}
 ];
@@ -546,13 +546,13 @@ function applySlimeColor(id,save){
     const t=SLIME_THEMES.find(x=>x.id===btn.dataset.color);
     btn.classList.toggle('selected',on);
     btn.setAttribute('aria-checked',on?'true':'false');
-    if(t)btn.innerHTML='<span class="blob" style="background:'+t.blob+'"></span>'+t.name+'<br><small>'+(slimeColorOwned(t.id)?'購入済み':'300円')+'</small>';
+    if(t)btn.innerHTML='<span class="blob" style="background:'+t.blob+'"></span>'+t.name+'<br><small>'+(slimeColorOwned(t.id)?'購入済み':(t.price||300)+'円')+'</small>';
   });
   const owned=slimeColorOwned(theme.id);
   const now=document.getElementById('slimeColorNow');
   if(now)now.textContent='いまの色：'+theme.name;
   const buy=document.getElementById('slimeBuy'),toggle=document.getElementById('slimeToggle');
-  if(buy){buy.href=theme.buyUrl;buy.textContent='🛒 '+theme.name+'を300円で購入する';buy.classList.toggle('hidden',owned)}
+  if(buy){buy.href=theme.buyUrl;buy.textContent='🛒 '+theme.name+'を'+(theme.price||300)+'円で購入する';buy.classList.toggle('hidden',owned)}
   if(toggle){toggle.classList.toggle('hidden',!owned);toggle.textContent=slimeOn?'🫧 '+theme.name+' ON（タップでOFF）':'🫧 '+theme.name+' OFF（タップでON）'}
   try{document.body.dataset.slimeColor=theme.id}catch(e){}
   slimeLayerDirty=true;
@@ -3610,9 +3610,9 @@ function endTrial(){
   if(!trialMode||effectCheckMode)return;
   busy=true;
   const theme=slimeTheme(),owned=slimeColorOwned(theme.id),buy=document.getElementById('trialBuy');
-  buy.href=theme.buyUrl;buy.textContent='🛒 '+theme.name+'を300円で購入する';
+  buy.href=theme.buyUrl;buy.textContent='🛒 '+theme.name+'を'+(theme.price||300)+'円で購入する';
   buy.classList.toggle('hidden',owned);
-  document.getElementById('trialEndText').textContent=owned?theme.name+"は購入済みです。タイトル画面でONにして、対局の最後まで遊べます。":theme.name+"は未購入です。1色300円で購入すると、この色で対局の最後まで遊べます（他の色は別途購入が必要です）。";
+  document.getElementById('trialEndText').textContent=owned?theme.name+"は購入済みです。タイトル画面でONにして、対局の最後まで遊べます。":theme.name+"は未購入です。"+(theme.price||300)+"円で購入すると、この色で対局の最後まで遊べます（他の色は別途購入が必要です）。";
   document.getElementById('trialEndBox').classList.remove('hidden');
 }
 function startTrial(){
