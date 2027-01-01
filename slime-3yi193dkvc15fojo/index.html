@@ -550,7 +550,7 @@ function applySlimeColor(id,save){
   });
   const owned=slimeColorOwned(theme.id);
   const now=document.getElementById('slimeColorNow');
-  if(now)now.textContent='いまの色：'+theme.name+(owned?'（購入済み）':'（未購入・1色300円）');
+  if(now)now.textContent='いまの色：'+theme.name;
   const buy=document.getElementById('slimeBuy'),toggle=document.getElementById('slimeToggle');
   if(buy){buy.href=theme.buyUrl;buy.textContent='🛒 '+theme.name+'を300円で購入する';buy.classList.toggle('hidden',owned)}
   if(toggle){toggle.classList.toggle('hidden',!owned);toggle.textContent=slimeOn?'🫧 '+theme.name+' ON（タップでOFF）':'🫧 '+theme.name+' OFF（タップでON）'}
