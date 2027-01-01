@@ -143,6 +143,13 @@ td,th{padding:6px;border-bottom:1px solid #eee;text-align:left}
 #effectCheckBar button{flex:1 1 0;padding:10px 4px;font-size:14px;background:rgba(255,255,255,.16);color:#fff;white-space:nowrap}
 #effectCheckBar button.active{background:linear-gradient(180deg,#a3e635,#22c55e);color:#052e16;box-shadow:0 3px 0 #14532d}
 #effectCheckBar #effectCheckRetry{flex:1.25 1 0;background:rgba(250,204,21,.9);color:#422006}
+.nameBox{margin:18px auto 14px;max-width:360px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.25);border-radius:14px;padding:12px 14px;text-align:left}
+.nameBox label{display:block;font-weight:800;font-size:14px;color:#fff;margin-bottom:2px}
+.nameBox input{margin:6px 0 4px;text-align:center;font-weight:800;box-sizing:border-box}
+.nameBox input.nameError{border-color:#f87171;box-shadow:0 0 0 3px rgba(248,113,113,.55);animation:nameShake .35s}
+@keyframes nameShake{0%,100%{transform:translateX(0)}25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.nameNote{font-size:12px;color:rgba(255,255,255,.88);text-align:center;line-height:1.5}
+#autoRankMsg{text-align:center;font-weight:800;color:#14532d;background:#dcfce7;border-radius:12px;padding:9px 10px;margin:8px 0}
 @keyframes cheatGlow{0%{transform:scale(2.1);filter:brightness(2.4) drop-shadow(0 0 18px #fff)}35%{transform:scale(1.35);filter:brightness(1.8) drop-shadow(0 0 14px #facc15)}100%{transform:scale(1);filter:none}}
 </style>
 </head>
@@ -184,6 +191,11 @@ td,th{padding:6px;border-bottom:1px solid #eee;text-align:left}
 <div class="overlay" id="title">
   <div class="titleWrap">
     <div class="gameTitle"><span class="materialize">ズルしても</span><br>勝てない<br><span class="accent">オセロ</span></div>
+    <div class="nameBox">
+      <label for="playerName">🏆 ランキングのなまえ（オセロ3種共通）</label>
+      <input id="playerName" maxlength="12" placeholder="最初になまえを決めてね" autocomplete="off">
+      <div class="nameNote" id="nameNote">決着したら自動でランキングに登録されます</div>
+    </div>
     <button id="start">▶ スタート！</button>
     <div class="statsLine" id="titleStats">挑戦数を集計中…</div>
     <div class="shopCard" id="slimeShop">
@@ -217,7 +229,7 @@ td,th{padding:6px;border-bottom:1px solid #eee;text-align:left}
     </div>
     <div class="titleRules rankingRules">
       <b>🏆 ランキングのルール</b>
-      <div>64石で完全制覇した人は「👑 殿堂入り」の別枠に入ります。殿堂入りの順位はズル回数で決まります。通常ランキングは64石未満の記録で競い、勝った時の石数が多いほど上位です。ズルを使いこなして、石を多く取って勝とう！</div>
+      <div>64石で完全制覇した人は「👑 殿堂入り」の別枠に入ります。殿堂入りの順位はズル回数で決まります。通常ランキングは64石未満の記録で競い、勝った時の石数が多いほど上位です。ズルを使いこなして、石を多く取って勝とう！なまえは最初に決めてね（オセロ3種共通）。勝ったら自動で登録されます。</div>
     </div>
     <a class="sisterLink" href="../zuru-cpu/">🔀 姉妹ゲーム<br>「ズルされても勝つオセロ」で遊ぶ</a>
     <a class="sisterLink" href="../ukkari/">🔀 姉妹ゲーム<br>「うっかりオセロ」で遊ぶ</a>
@@ -238,7 +250,7 @@ td,th{padding:6px;border-bottom:1px solid #eee;text-align:left}
 <p>・🫧 スライムエフェクトは<b class="slimePriceText">1色300円（税込）・レインボーは500円・買い切り</b>です。購入すると、あなたが石を置いて裏返した時に3Dのスライムが飛び散って盤面に広がり、周りの石の表面にも付着します。タイトル画面の「お試しで3手打ってみる」から、実際のオセロ画面で3手まで試せます（お試し対局はランキング・挑戦者集計に記録されません）。購入・ON/OFFもタイトル画面からできます。スライムの色は購入欄を横にスクロールして選べ、選んだ色は保存されます。未購入の色は「お試しで3手打ってみる」で試せます。タイトル画面の「🎬 演出確認モード」では、1枚・5枚・10枚ひっくり返せる3ステージで、枚数ごとの演出を繰り返し確認できます（ランキング・挑戦者集計には記録されません）。</p>
     <p>・ズルを使わずに勝つと特別な称号が出ます。対局後は「あの手が敗因」も教えてくれます。</p>
     <p>・置ける場所がないときは自動でパスになります。</p>
-    <p>・最後に石が多い方の勝ち。勝つとランキング登録できます。64石で完全制覇すると「👑 殿堂入り」の別枠に入ります。通常ランキングは64石未満で競います（殿堂入りした人は通常ランキングには表示されません）。どちらの枠も、同じ人はベスト記録1つだけ表示されます。</p>
+    <p>・最後に石が多い方の勝ち。勝つと、最初に決めたなまえでランキングに自動登録されます。64石で完全制覇すると「👑 殿堂入り」の別枠に入ります。通常ランキングは64石未満で競います（殿堂入りした人は通常ランキングには表示されません）。どちらの枠も、同じ人はベスト記録1つだけ表示されます。</p>
     <p>・名前を変えても、このブラウザに保存したランダムなIDで同じ人として扱い、ランキングには最新の名前でベスト記録1つだけ表示されます。ただし別のブラウザ・別の端末（ブラウザのデータを消した場合も含む）は別の人になります。IPアドレスのチェックではありません。</p>
     <p>・対局後はリプレイ再生ができます。リプレイURLを共有すると、開いた人の画面でその対局が再生されます。</p>
     <button class="primary" onclick="document.getElementById('howtoBox').classList.add('hidden')" style="width:100%">閉じる</button>
@@ -254,8 +266,8 @@ td,th{padding:6px;border-bottom:1px solid #eee;text-align:left}
     <p id="endBlame" style="text-align:center;font-weight:700;color:#7c2d12;background:#fff7ed;border:1px solid #fed7aa;border-radius:10px;padding:8px 10px"></p>
     <p id="endStats" style="text-align:center;font-weight:800;color:#14532d;background:#dcfce7;border-radius:18px;padding:8px 10px;white-space:pre-line;line-height:1.6"></p>
     <div id="entry">
-      <input id="name" maxlength="12" placeholder="なまえ">
-      <button class="primary" id="submit" style="width:100%">ランキングに登録</button>
+      <p id="autoRankMsg">🏆 ランキングに自動登録中…</p>
+      <button class="primary" id="submit" style="width:100%;display:none">もう一度登録する</button>
     </div>
     <div id="rankList"></div>
     <a class="shareX" id="shareX" href="#" target="_blank" rel="noopener noreferrer">𝕏 で結果をシェア</a>
@@ -2867,7 +2879,7 @@ function init(){
   document.getElementById('trialEndBox').classList.add('hidden');
   document.getElementById('howtoBox').classList.add('hidden');
   document.getElementById('rankBox').classList.add('hidden');
-  const submitBtn=document.getElementById('submit');submitBtn.disabled=false;submitBtn.textContent="ランキングに登録";
+  rankRegistered=false;pendingRank=null;const submitBtn=document.getElementById('submit');submitBtn.disabled=false;submitBtn.style.display='none';submitBtn.textContent="もう一度登録する";const arm=document.getElementById('autoRankMsg');if(arm)arm.textContent="🏆 ランキングに自動登録中…";
   const copyBtn=document.getElementById('copyReplay');copyBtn.textContent="🔗 リプレイURLをコピー";
   render();updateMsg(trialMode&&!effectCheckMode?"🫧 お試し中：あと"+TRIAL_LIMIT+"手打てます（あなたの番）":(playerColor===1?"あなたは⚫黒（先攻）です":"あなたは⚪白（後攻）です。CPUから打ちます"));
   if(gameStarted&&turn===cpuColor)later(cpuTurn,800);
@@ -3288,7 +3300,8 @@ function checkEnd(force){
       if(mine>prev)localStorage.setItem('othello_best',mine);
     }
   }
-  loadRank(document.getElementById('rankList'));
+  if(win&&!trialMode)autoRegisterRank({game:"othello",name:(savedPlayerName()||"名無し")+"§"+deviceId(),score:mine,clears:cheatUsed});
+  else loadRank(document.getElementById('rankList'));
   if(!trialMode)recordStats(win,draw,mine); // お試し対局は挑戦者集計に記録しない
   else loadStats();
   later(()=>document.getElementById('endBox').classList.remove('hidden'),600);
@@ -3443,6 +3456,8 @@ document.getElementById('replayPause').onclick=()=>{
 document.getElementById('replayRestart').onclick=()=>{if(replayData)startReplay(replayData,replayReturn)};
 document.getElementById('replayExit').onclick=exitReplay;
 document.getElementById('replayChallenge').onclick=()=>{
+  if(!savedPlayerName()){stopReplay();exitEffectCheck();trialMode=false;gameStarted=false;init();document.getElementById('title').classList.remove('hidden');syncPlayerNameInput();return}
+  exitEffectCheck();trialMode=false;
   stopReplay();
   try{history.replaceState(null,'',location.pathname)}catch(e){}
   document.getElementById('title').classList.add('hidden');
@@ -3700,23 +3715,59 @@ document.getElementById('backTitle').onclick=backToTitle;
 document.getElementById('backTitleEnd').onclick=backToTitle;
 document.getElementById('howto').onclick=()=>document.getElementById('howtoBox').classList.remove('hidden');
 document.getElementById('rankBtn').onclick=()=>{document.getElementById('rankBox').classList.remove('hidden');loadRank(document.getElementById('rankList2'))};
-document.getElementById('start').onclick=()=>{exitEffectCheck();trialMode=false;trialMoves=0;document.getElementById('title').classList.add('hidden');beep(660,.1);unlockVoice();if(bgmOn)startBgm();gameStarted=true;if(turn===cpuColor&&!over)later(cpuTurn,700)};
-try{
-  const savedName=localStorage.getItem('othello_name');
-  if(savedName)document.getElementById('name').value=savedName;
-}catch(e){}
-document.getElementById('submit').onclick=async()=>{
-  const dispName=document.getElementById('name').value.trim().replace(/§/g,"").slice(0,12)||"名無し";
-  const name=dispName+"§"+deviceId();
-  try{localStorage.setItem('othello_name',dispName)}catch(e){}
-  const btn=document.getElementById('submit');btn.disabled=true;btn.textContent="登録中…";
+document.getElementById('start').onclick=()=>{if(!requirePlayerName())return;exitEffectCheck();trialMode=false;trialMoves=0;document.getElementById('title').classList.add('hidden');beep(660,.1);unlockVoice();if(bgmOn)startBgm();gameStarted=true;if(turn===cpuColor&&!over)later(cpuTurn,700)};
+// ---- ランキングのなまえ（オセロ3種共通・最初に決める）＆自動登録 ----
+// 名前は共通キーに保存するので、どのオセロで決めても3種すべてに引き継がれる。
+const PLAYER_NAME_KEY='macs_player_name';
+function cleanPlayerName(v){return String(v||'').trim().replace(/§/g,'').slice(0,12)}
+function savedPlayerName(){
   try{
-    const res=await fetch(SB+"/rest/v1/scores",{method:"POST",headers:{apikey:KEY,Authorization:"Bearer "+KEY,"Content-Type":"application/json",Prefer:"return=minimal"},body:JSON.stringify({game:"othello",name,score:count(playerColor),clears:cheatUsed})});
+    let n=cleanPlayerName(localStorage.getItem(PLAYER_NAME_KEY));
+    if(!n){n=cleanPlayerName(localStorage.getItem('othello_name'));if(n)localStorage.setItem(PLAYER_NAME_KEY,n)}
+    return n;
+  }catch(e){return ''}
+}
+function syncPlayerNameInput(){const el=document.getElementById('playerName');if(el&&document.activeElement!==el)el.value=savedPlayerName()}
+function requirePlayerName(){
+  const el=document.getElementById('playerName');
+  const n=cleanPlayerName(el?el.value:'')||savedPlayerName();
+  const note=document.getElementById('nameNote');
+  if(!n){
+    if(el){el.classList.remove('nameError');void el.offsetWidth;el.classList.add('nameError');el.focus()}
+    if(note)note.textContent='⚠️ スタート前に、なまえを決めてください';
+    return '';
+  }
+  try{localStorage.setItem(PLAYER_NAME_KEY,n);localStorage.setItem('othello_name',n)}catch(e){}
+  if(el){el.value=n;el.classList.remove('nameError')}
+  if(note)note.textContent='決着したら自動でランキングに登録されます';
+  return n;
+}
+document.getElementById('playerName').addEventListener('input',e=>{
+  const n=cleanPlayerName(e.target.value);
+  try{if(n){localStorage.setItem(PLAYER_NAME_KEY,n);localStorage.setItem('othello_name',n)}}catch(err){}
+  e.target.classList.remove('nameError');
+});
+syncPlayerNameInput();
+let rankRegistered=false,pendingRank=null;
+async function autoRegisterRank(payload){
+  pendingRank=payload;
+  if(rankRegistered)return;
+  rankRegistered=true; // 二重登録防止（失敗したら解除して再試行できる）
+  const msg=document.getElementById('autoRankMsg'),btn=document.getElementById('submit');
+  if(msg)msg.textContent='🏆 ランキングに自動登録中…';
+  if(btn)btn.style.display='none';
+  try{
+    const res=await fetch(SB+"/rest/v1/scores",{method:"POST",headers:{apikey:KEY,Authorization:"Bearer "+KEY,"Content-Type":"application/json",Prefer:"return=minimal"},body:JSON.stringify(payload)});
     if(!res.ok)throw new Error(res.status);
-    btn.textContent="登録しました！";
+    if(msg)msg.textContent='🏆 「'+savedPlayerName()+'」でランキングに登録しました！';
     loadRank(document.getElementById('rankList'));
-  }catch(e){btn.disabled=false;btn.textContent="失敗…もう一度押して"}
-};
+  }catch(e){
+    rankRegistered=false;
+    if(msg)msg.textContent='⚠️ ランキング登録に失敗しました';
+    if(btn){btn.disabled=false;btn.style.display='';btn.textContent='もう一度登録する'}
+  }
+}
+document.getElementById('submit').onclick=()=>{if(pendingRank)autoRegisterRank(pendingRank)};
 // ---- 購入回数カウンター（scores表に game='slime_purchases' で1回1行）----
 async function loadPurchaseCount(){
   const el=document.getElementById('slimePurchaseCount');if(!el)return;
