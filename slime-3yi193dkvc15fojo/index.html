@@ -184,9 +184,8 @@ td,th{padding:6px;border-bottom:1px solid #eee;text-align:left}
         </div>
       </div>
       <a class="buyBtn" id="slimeBuy" href="https://buy.stripe.com/eVqfZheuP9IG9FtafLgA800" target="_blank" rel="noopener noreferrer" style="margin-top:8px">🛒 300円で購入する</a>
-      <button class="subBtn" id="slimeUnlock">購入が完了したらタップして有効化</button>
       <button class="subBtn hidden" id="slimeToggle"></button>
-      <div class="shopNote">決済はStripe（カード等）です。購入状態はこのブラウザに保存されます。別のブラウザ・端末では、もう一度「有効化」を押してください。<br><a href="../tokushoho/">特定商取引法に基づく表記</a></div>
+      <div class="shopNote">決済はStripe（カード等）です。<br><a href="../tokushoho/">特定商取引法に基づく表記</a></div>
     </div>
     <div class="titleRules">
       <b>🤫 ズルのルール</b>
@@ -216,7 +215,7 @@ td,th{padding:6px;border-bottom:1px solid #eee;text-align:left}
     <p>・先攻（黒）・後攻（白）は毎回ランダムに決まります。</p>
     <p>・ズルは3回まで。</p>
 <p>・ズルした1手は、1回目・2回目・3回目で違う演出が出ます。</p>
-<p>・🫧 スライムエフェクト（300円・買い切り）を購入して有効化すると、あなたが石を置いて裏返した時に3Dのスライムが飛び散って盤面に広がり、周りの石の表面にも付着します。タイトル画面の「お試しで打ってみる」から、実際のオセロ画面で最後まで試せます（開発環境のため手数制限なし。お試し対局はランキング・挑戦者集計に記録されません）。購入・ON/OFFもタイトル画面からできます。タイトル画面の「🎬 演出確認モード」では、1枚・5枚・10枚ひっくり返せる3ステージで、枚数ごとの演出を繰り返し確認できます（ランキング・挑戦者集計には記録されません）。</p>
+<p>・🫧 スライムエフェクト（300円・買い切り）を購入すると、あなたが石を置いて裏返した時に3Dのスライムが飛び散って盤面に広がり、周りの石の表面にも付着します。タイトル画面の「お試しで打ってみる」から、実際のオセロ画面で最後まで試せます（開発環境のため手数制限なし。お試し対局はランキング・挑戦者集計に記録されません）。購入・ON/OFFもタイトル画面からできます。タイトル画面の「🎬 演出確認モード」では、1枚・5枚・10枚ひっくり返せる3ステージで、枚数ごとの演出を繰り返し確認できます（ランキング・挑戦者集計には記録されません）。</p>
     <p>・ズルを使わずに勝つと特別な称号が出ます。対局後は「あの手が敗因」も教えてくれます。</p>
     <p>・置ける場所がないときは自動でパスになります。</p>
     <p>・最後に石が多い方の勝ち。勝つとランキング登録できます。64石で完全制覇すると「👑 殿堂入り」の別枠に入ります。通常ランキングは64石未満で競います（殿堂入りした人は通常ランキングには表示されません）。どちらの枠も、同じ人はベスト記録1つだけ表示されます。</p>
@@ -652,10 +651,9 @@ try{
   window.addEventListener("scroll",slimeViewportKick,{passive:true});
 }catch(e){}
 function syncSlimeShop(){
-  const buy=document.getElementById('slimeBuy'),unlock=document.getElementById('slimeUnlock'),toggle=document.getElementById('slimeToggle');
+  const buy=document.getElementById('slimeBuy'),toggle=document.getElementById('slimeToggle');
   if(!buy)return;
   buy.classList.toggle('hidden',slimeOwned);
-  unlock.classList.toggle('hidden',slimeOwned);
   toggle.classList.toggle('hidden',!slimeOwned);
   toggle.textContent=slimeOn?"🫧 スライムエフェクト ON（タップでOFF）":"🫧 スライムエフェクト OFF（タップでON）";
 }
@@ -3530,11 +3528,6 @@ document.querySelectorAll('[data-effect-stage]').forEach(btn=>{
   btn.onclick=()=>startEffectCheck(+btn.dataset.effectStage);
 });
 document.getElementById('effectCheckRetry').onclick=()=>startEffectCheck(effectCheckStage);
-document.getElementById('slimeUnlock').onclick=()=>{
-  slimeOwned=true;slimeOn=true;
-  try{localStorage.setItem('othello_slime','owned');localStorage.setItem('othello_slime_on','on')}catch(e){}
-  syncSlimeShop();slimeBurstDemo();
-};
 document.getElementById('slimeToggle').onclick=()=>{
   slimeOn=!slimeOn;
   try{localStorage.setItem('othello_slime_on',slimeOn?'on':'off')}catch(e){}
