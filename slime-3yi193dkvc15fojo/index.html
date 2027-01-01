@@ -129,6 +129,11 @@ td,th{padding:6px;border-bottom:1px solid #eee;text-align:left}
 .effectStageBtns{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
 .effectStageBtns button{padding:11px 4px;font-size:15px;background:linear-gradient(180deg,#bbf7d0,#4ade80);color:#052e16;box-shadow:0 3px 0 #14532d}
 .effectStageBtns button:active{transform:translateY(2px);box-shadow:0 1px 0 #14532d}
+#trialEndBox{z-index:35}
+.trialEndText{text-align:center;line-height:1.7;margin:8px 0 16px}
+.trialBuyBtn{display:block;width:100%;padding:14px 18px;border-radius:12px;background:linear-gradient(180deg,#a3e635,#22c55e);color:#052e16;font-size:17px;font-weight:900;text-align:center;text-decoration:none;box-shadow:0 5px 0 #14532d;box-sizing:border-box}
+.trialBuyBtn:active{transform:translateY(3px);box-shadow:0 2px 0 #14532d}
+.trialSubBtn{width:100%;margin-top:10px;background:#e5e7eb;color:#111}
 #effectCheckBar{width:min(94vw,440px);display:flex;flex-wrap:wrap;gap:7px;justify-content:center;align-items:center;margin:6px 0 2px;padding:9px;background:rgba(74,222,128,.16);border:1px solid rgba(74,222,128,.55);border-radius:14px}
 #effectCheckLabel{flex:1 1 100%;text-align:center;font-weight:900;color:#bbf7d0;font-size:15px}
 #effectCheckBar button{flex:1 1 0;padding:10px 4px;font-size:14px;background:rgba(255,255,255,.16);color:#fff;white-space:nowrap}
@@ -179,11 +184,11 @@ td,th{padding:6px;border-bottom:1px solid #eee;text-align:left}
     <div class="statsLine" id="titleStats">挑戦数を集計中…</div>
     <div class="shopCard" id="slimeShop">
       <div class="shopTitle">🫧 スライムエフェクト</div>
-      <div class="shopDesc">あなたが石を置いて裏返すと、3Dのスライムが「どぴゅっ」と飛び散って盤面に広がり、周りの石の表面にも付着します。光沢のある、つやつやしたスライムで、ネバネバした効果音つきです。<br>開発環境のお試しでは実際のオセロ画面で<b>最後まで</b>打てます。<br>演出確認モードでは、1枚・5枚・10枚ひっくり返せる盤面で繰り返し確認できます。<br><b>300円（税込）・買い切り</b></div>
+      <div class="shopDesc">あなたが石を置いて裏返すと、3Dのスライムが「どぴゅっ」と飛び散って盤面に広がり、周りの石の表面にも付着します。光沢のある、つやつやしたスライムで、ネバネバした効果音つきです。<br>お試しでは実際のオセロ画面で<b>3手まで</b>打てます。<br>演出確認モードでは、1枚・5枚・10枚ひっくり返せる盤面で繰り返し確認できます。<br><b>300円（税込）・買い切り</b></div>
       <div class="slimeColorLabel">🎨 スライムの色（横にスクロールして選ぶ）</div>
       <div class="slimeColorRow" id="slimeColorRow" role="radiogroup" aria-label="スライムの色"></div>
       <div class="slimeColorNow" id="slimeColorNow"></div>
-      <button class="subBtn" id="slimeDemo" style="margin-top:0">👀 お試しで打ってみる</button>
+      <button class="subBtn" id="slimeDemo" style="margin-top:0">👀 お試しで3手打ってみる</button>
       <button class="subBtn" id="effectCheckOpen" aria-expanded="false" aria-controls="effectStagePanel">🎬 演出確認モード</button>
       <div class="effectStagePanel hidden" id="effectStagePanel">
         <div class="effectStageNote">ステージを選ぶと、光っている場所に置いた時に、その枚数だけ必ずひっくり返る盤面になります。打った後はCPUに進まず、何度でも繰り返せます。</div>
@@ -225,7 +230,7 @@ td,th{padding:6px;border-bottom:1px solid #eee;text-align:left}
     <p>・先攻（黒）・後攻（白）は毎回ランダムに決まります。</p>
     <p>・ズルは3回まで。</p>
 <p>・ズルした1手は、1回目・2回目・3回目で違う演出が出ます。</p>
-<p>・🫧 スライムエフェクト（300円・買い切り）を購入すると、あなたが石を置いて裏返した時に3Dのスライムが飛び散って盤面に広がり、周りの石の表面にも付着します。タイトル画面の「お試しで打ってみる」から、実際のオセロ画面で最後まで試せます（開発環境のため手数制限なし。お試し対局はランキング・挑戦者集計に記録されません）。購入・ON/OFFもタイトル画面からできます。スライムの色は購入欄を横にスクロールして選べ、選んだ色は保存されます。タイトル画面の「🎬 演出確認モード」では、1枚・5枚・10枚ひっくり返せる3ステージで、枚数ごとの演出を繰り返し確認できます（ランキング・挑戦者集計には記録されません）。</p>
+<p>・🫧 スライムエフェクト（300円・買い切り）を購入すると、あなたが石を置いて裏返した時に3Dのスライムが飛び散って盤面に広がり、周りの石の表面にも付着します。タイトル画面の「お試しで3手打ってみる」から、実際のオセロ画面で3手まで試せます（お試し対局はランキング・挑戦者集計に記録されません）。購入・ON/OFFもタイトル画面からできます。スライムの色は購入欄を横にスクロールして選べ、選んだ色は保存されます。タイトル画面の「🎬 演出確認モード」では、1枚・5枚・10枚ひっくり返せる3ステージで、枚数ごとの演出を繰り返し確認できます（ランキング・挑戦者集計には記録されません）。</p>
     <p>・ズルを使わずに勝つと特別な称号が出ます。対局後は「あの手が敗因」も教えてくれます。</p>
     <p>・置ける場所がないときは自動でパスになります。</p>
     <p>・最後に石が多い方の勝ち。勝つとランキング登録できます。64石で完全制覇すると「👑 殿堂入り」の別枠に入ります。通常ランキングは64石未満で競います（殿堂入りした人は通常ランキングには表示されません）。どちらの枠も、同じ人はベスト記録1つだけ表示されます。</p>
@@ -259,6 +264,16 @@ td,th{padding:6px;border-bottom:1px solid #eee;text-align:left}
   </div>
 </div>
 
+
+<div class="overlay hidden" id="trialEndBox">
+  <div class="card">
+    <h2>🫧 お試しはここまで！</h2>
+    <p class="trialEndText" id="trialEndText">スライムエフェクトを購入すると、対局の最後までスライムで遊べます。</p>
+    <a class="trialBuyBtn" id="trialBuy" href="https://buy.stripe.com/eVqfZheuP9IG9FtafLgA800" target="_blank" rel="noopener noreferrer">🛒 300円で購入する</a>
+    <button class="trialSubBtn" id="trialRetry">👀 もう一度お試しする</button>
+    <button class="trialSubBtn" id="trialBackTitle" style="background:#dcfce7;color:#14532d">🏠 タイトルに戻る</button>
+  </div>
+</div>
 
 <div class="overlay hidden" id="rankBox">
   <div class="card">
@@ -533,7 +548,8 @@ function applySlimeColor(id,save){
   try{document.body.dataset.slimeColor=theme.id}catch(e){}
   slimeLayerDirty=true;
 }
-let trialMode=false,trialMoves=0; // 開発環境: お試しは手数制限なしで最後まで打てる
+let trialMode=false,trialMoves=0; // お試しは3手まで（本番仕様）
+const TRIAL_LIMIT=3;
 let effectCheckMode=false,effectCheckStage=1,effectCheckDone=false; // 演出確認: 1枚/5枚/10枚ステージ
 try{
   const q=new URLSearchParams(location.search).get('slime');
@@ -2822,11 +2838,12 @@ function init(){
   turn=1;busy=false;cheats=3;armed=false;cheatUsed=0;lastMove=null;over=false;playerMoves=0;cheatBlock=0;nextTauntIn=3+Math.floor(Math.random()*4);lastTaunt="";moveHistory=[];whispered=false;kifu=[];
   document.getElementById('comment').textContent=trialMode?"🫧 スライムエフェクトお試し中（あなたは⚫黒・先攻）":("あなたは"+(playerColor===1?"⚫黒（先攻）":"⚪白（後攻）")+"です");
   document.getElementById('endBox').classList.add('hidden');
+  document.getElementById('trialEndBox').classList.add('hidden');
   document.getElementById('howtoBox').classList.add('hidden');
   document.getElementById('rankBox').classList.add('hidden');
   const submitBtn=document.getElementById('submit');submitBtn.disabled=false;submitBtn.textContent="ランキングに登録";
   const copyBtn=document.getElementById('copyReplay');copyBtn.textContent="🔗 リプレイURLをコピー";
-  render();updateMsg(trialMode?"🫧 お試し中：最後まで打てます（あなたの番）":(playerColor===1?"あなたは⚫黒（先攻）です":"あなたは⚪白（後攻）です。CPUから打ちます"));
+  render();updateMsg(trialMode&&!effectCheckMode?"🫧 お試し中：あと"+TRIAL_LIMIT+"手打てます（あなたの番）":(playerColor===1?"あなたは⚫黒（先攻）です":"あなたは⚪白（後攻）です。CPUから打ちます"));
   if(gameStarted&&turn===cpuColor)later(cpuTurn,800);
   const b=localStorage.getItem('othello_best');
   document.getElementById('best').textContent=b?("自己ベスト: "+b+"石"):"";
@@ -2844,6 +2861,7 @@ function flips(b,r,c,p){
 function moves(b,p){const m=[];for(let r=0;r<8;r++)for(let c=0;c<8;c++){const f=flips(b,r,c,p);if(f.length)m.push({r,c,f})}return m}
 function count(p){return board.flat().filter(v=>v===p).length}
 function cheatBlockReason(){
+  if(trialMode&&!effectCheckMode)return "お試し中はズルは使えません";
   if(armed)return null; // 発動中は取り消し可能
   if(playerMoves<4)return "ズルは5手目から使えます（今は"+(playerMoves+1)+"手目）";
   if(cheatBlock>0)return "ズルした次のターンは使えません（あと"+cheatBlock+"ターン通常で打ってください）";
@@ -2879,7 +2897,7 @@ function render(flipSet){
   document.getElementById('cheatNote').textContent=effectCheckMode?"演出確認モードではズルは使えません":((!replaying&&!replayFinished&&!armed&&turn===playerColor&&!over&&block)?block:"");
 }
 function updateMsg(t){
-  document.getElementById('msg').textContent=t||(over?"終了":effectCheckMode?(effectCheckDone?"🎬 演出確認中：もう一度見る場合はステージを選んでください":"🎬 "+effectCheckStage+"枚ステージ：あなたの番です"):trialMode?(turn===playerColor?"🫧 お試し中：あなたの番です":"CPUの番です…"):turn===playerColor?"あなたの番です":"CPUの番です…");
+  document.getElementById('msg').textContent=t||(over?"終了":effectCheckMode?(effectCheckDone?"🎬 演出確認中：もう一度見る場合はステージを選んでください":"🎬 "+effectCheckStage+"枚ステージ：あなたの番です"):trialMode&&!effectCheckMode?("🫧 お試し中：あと"+Math.max(0,TRIAL_LIMIT-trialMoves)+"手打てます"+(turn===playerColor?"（あなたの番）":"（CPUの番です…）")):turn===playerColor?"あなたの番です":"CPUの番です…");
 }
 function applyMove(m,p,opts){
   slimeRemoveOnFlip(m.f,m.r,m.c,opts&&opts.silent); // 裏返った石のスライムは完全に取れる
@@ -2963,12 +2981,18 @@ function playerMove(r,c){
   else if(cheatBlock>0)cheatBlock--;
   render(set);slimeFx(f,r,c); // あなたの手だけ3Dスライムが飛び散る
   if(wasArmed)cheatFx(cheatUsed,r,c); // 石を置く瞬間に回数ごとの演出（ボイスは直後のnextTurnで重なる）
-  if(trialMode)trialMoves++; // 開発環境: 手数制限なし、そのまま対局を続ける
+  if(trialMode&&!effectCheckMode)trialMoves++; // お試しは3手まで
   if(effectCheckMode){
     effectCheckDone=true;busy=true; // CPU・結果画面へ進めず、演出を見たまま繰り返せるようにする
     document.getElementById('comment').textContent="🎬 演出確認モード（"+effectCheckStage+"枚ステージ）";
     updateMsg("🎬 "+f.length+"枚ひっくり返しました。もう一度見る場合は「↻ もう一度」かステージを押してください");
     syncEffectCheckBar();
+    return;
+  }
+  if(trialMode&&trialMoves>=TRIAL_LIMIT){
+    busy=true; // 4手目は打てない。演出を見せてから終了画面へ
+    updateMsg("🫧 お試しはここまでです");
+    later(endTrial,1100);
     return;
   }
   later(()=>{busy=false;nextTurn(wasArmed)},420);
@@ -3578,8 +3602,16 @@ function startEffectCheck(n){
   document.getElementById('comment').textContent="🎬 演出確認モード（あなたは⚫黒）";
   updateMsg("🎬 "+n+"枚ステージ：光っている場所に置くと"+n+"枚ひっくり返ります");
 }
+function endTrial(){
+  if(!trialMode||effectCheckMode)return;
+  busy=true;
+  document.getElementById('trialBuy').classList.toggle('hidden',slimeOwned);
+  document.getElementById('trialEndText').textContent=slimeOwned?"購入済みです。タイトル画面でスライムエフェクトをONにして、対局の最後まで遊べます。":"スライムエフェクトを購入すると、対局の最後までスライムで遊べます。";
+  document.getElementById('trialEndBox').classList.remove('hidden');
+}
 function startTrial(){
   exitEffectCheck();
+  document.getElementById('trialEndBox').classList.add('hidden');
   trialMode=true;trialMoves=0;gameStarted=true;
   document.getElementById('title').classList.add('hidden');
   beep(660,.1);unlockVoice();if(bgmOn)startBgm();
@@ -3603,6 +3635,8 @@ function syncBgmBtn(){bgmBtn.textContent=bgmOn?"🎵 BGM ON":"🔇 BGM OFF"}
 bgmBtn.onclick=()=>{bgmOn=!bgmOn;localStorage.setItem('othello_bgm',bgmOn?"on":"off");syncBgmBtn();if(bgmOn)startBgm();else stopBgm()};
 syncSlimeShop();
 document.getElementById('slimeDemo').onclick=()=>{startTrial()};
+document.getElementById('trialRetry').onclick=()=>{document.getElementById('trialEndBox').classList.add('hidden');startTrial()};
+document.getElementById('trialBackTitle').onclick=()=>{document.getElementById('trialEndBox').classList.add('hidden');backToTitle()};
 document.getElementById('effectCheckOpen').onclick=()=>{
   const panel=document.getElementById('effectStagePanel');
   const willOpen=panel.classList.contains('hidden');
