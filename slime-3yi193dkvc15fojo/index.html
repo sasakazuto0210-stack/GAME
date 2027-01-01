@@ -200,7 +200,7 @@ td,th{padding:6px;border-bottom:1px solid #eee;text-align:left}
         </div>
       </div>
       <a class="buyBtn" id="slimeBuy" href="https://buy.stripe.com/cNi3cv5Yjg747xl1JfgA802" target="_blank" rel="noopener noreferrer" style="margin-top:8px">🛒 グリーンを300円で購入する</a>
-      <div class="purchaseCount" id="slimePurchaseCount">🛒 購入回数：集計中…</div>
+      <div class="purchaseCount" id="slimePurchaseCount">🛒 全ユーザーの購入回数：集計中…</div>
       <button class="subBtn hidden" id="slimeToggle"></button>
       <div class="shopNote">決済はApple Pay、Google Pay等です。<br><a href="../tokushoho/">特定商取引法に基づく表記</a></div>
     </div>
@@ -3702,8 +3702,8 @@ async function loadPurchaseCount(){
     const cr=res.headers.get('content-range');
     let n=null;
     if(cr&&cr.includes('/'))n=parseInt(cr.split('/')[1],10);
-    el.textContent=(n===null||isNaN(n))?"🛒 購入回数：—":"🛒 購入回数："+n.toLocaleString()+"回";
-  }catch(e){el.textContent="🛒 購入回数：—"}
+    el.textContent=(n===null||isNaN(n))?"🛒 全ユーザーの購入回数：—":"🛒 全ユーザーの購入回数："+n.toLocaleString()+"回";
+  }catch(e){el.textContent="🛒 全ユーザーの購入回数：—"}
 }
 function recordPurchaseClick(){
   try{
