@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>開発者おみくじ</title>
-<meta name="claude:search" content="ゲーム開発者向けの「あるある」おみくじ。ボタンを押すと運勢が出て、一度だけ引けて、結果をXに投稿できる。赤と白のお正月風デザイン。">
+<meta name="claude:search" content="ゲーム開発者向けの「あるある」おみくじ。ボタンを押すと運勢が出て、何度でも引けて、結果をXに投稿できる。赤と白のお正月風デザイン。">
 <style>
 :root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);--bg:#b3202e;--paper:#fff;--ink:#231815;--red:#b3202e;--gold:#e8c36a}
 @media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#4a0d14;--paper:#221a1a;--ink:#f6ecec;--red:#ff7a7a}}
@@ -27,7 +27,7 @@ a{color:#fff;text-align:center;width:min(100%,300px)}
 </head>
 <body>
 <h1>開発者おみくじ</h1>
-<p id="once">おみくじが引けるのは一度だけ！</p>
+<p id="once">今日の開発運は？ 何度でも引けます！</p>
 <div id="slip" aria-live="polite"><p id="luck">？</p><p id="text">今日の開発運を占います</p></div>
 <button id="draw">おみくじを引く</button>
 <button id="voice" hidden>🔊 声で聞く</button>
@@ -157,7 +157,6 @@ function withDialect(c){
 }
 const $=id=>document.getElementById(id);
 const KEY="omikuji";
-const OWNER=location.hash==="#mac-7q2x";
 let current=null;
 function wrap(ctx,text,maxWidth){
   const lines=[];let line="";
@@ -211,7 +210,8 @@ function show(c){
   $("voice").hidden=false;
   $("voice").onclick=()=>speak(c);
   const txt=withDialect(c);
-  $("luck").textContent=c[0];$("text").textContent=txt;$("draw").hidden=!OWNER;
+  $("luck").textContent=c[0];$("text").textContent=txt;
+  $("draw").hidden=false;$("draw").textContent="もう一度引く";
   const t=`【開発者おみくじ】\n${c[0]}：${txt}\n▼引いてみる\nhttps://katenaiothello.vercel.app/omikuji/\n▼製作者まっくすんゲーム置き場\nhttps://katenaiothello.vercel.app/\n#ゲーム制作 #個人開発 #個人開発ゲーム`;
   const web="https://x.com/intent/post?text="+encodeURIComponent(t);
   $("post").href=web;$("post").hidden=false;
@@ -249,7 +249,7 @@ $("draw").onclick=()=>{
   show(c);
   speak(c);
 };
-try{const c=JSON.parse(localStorage.getItem(KEY));if(c&&!OWNER)show(c)}catch(e){}
+try{const c=JSON.parse(localStorage.getItem(KEY));if(c)show(c)}catch(e){}
 
 let ac,timer,step=0;
 function tone(f,at,len,vol,type){
