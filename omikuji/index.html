@@ -216,30 +216,50 @@ function show(c){
   const t=`【開発者おみくじ】\n${c[0]}：${txt}\n▼引いてみる\nhttps://katenaiothello.vercel.app/omikuji/\n▼製作者まっくすんゲーム置き場\nhttps://katenaiothello.vercel.app/\n#ゲーム制作 #個人開発 #個人開発ゲーム`;
   const web="https://x.com/intent/post?text="+encodeURIComponent(t);
   $("post").href=web;$("post").hidden=false;
-  $("post").onclick=async e=>{
+  // 画像は結果表示の時点で先に作っておく。クリック後に非同期で作ると
+  // ダウンロードとアプリ遷移が競合して、ボタンが無反応になることがある
+  let postBlob=null;
+  makeImage([c[0],txt]).then(b=>{postBlob=b}).catch(()=>{});
+  $("post").onclick=e=>{
     e.preventDefault();
-    const blob=await makeImage([c[0],txt]);
-    const file=new File([blob],"omikuji.png",{type:"image/png"});
-    const ua=navigator.userAgent||"";
-    const isAndroid=/Android/i.test(ua),isIOS=/iPhone|iPad|iPod/i.test(ua);
-    if(isAndroid||isIOS){
-      // 画像を保存してからXアプリの投稿画面を直接開く（アプリ未導入時はWeb投稿へ）
-      const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="omikuji.png";a.click();
-      setTimeout(()=>URL.revokeObjectURL(a.href),4000);
-      if(isAndroid){
-        location.href="intent://post?message="+encodeURIComponent(t)
-          +"#Intent;scheme=twitter;package=com.twitter.android;S.browser_fallback_url="+encodeURIComponent(web)+";end";
+    try{
+      const ua=navigator.userAgent||"";
+      const isAndroid=/Android/i.test(ua),isIOS=/iPhone|iPad|iPod/i.test(ua);
+      const download=()=>{
+        if(!postBlob)return;
+        const a=document.createElement("a");
+        a.href=URL.createObjectURL(postBlob);a.download="omikuji.png";
+        document.body.appendChild(a);a.click();a.remove();
+        setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+      };
+      if(isAndroid||isIOS){
+        // 画像を保存してから少し置いてXアプリの投稿画面を開く。
+        // アプリが開かなかった場合（アプリ内ブラウザ等）はWeb投稿へ進む
+        download();
+        let wentHidden=false;
+        const onVis=()=>{if(document.hidden)wentHidden=true};
+        document.addEventListener("visibilitychange",onVis);
+        setTimeout(()=>{
+          if(isAndroid){
+            location.href="intent://post?message="+encodeURIComponent(t)
+              +"#Intent;scheme=twitter;package=com.twitter.android;S.browser_fallback_url="+encodeURIComponent(web)+";end";
+          }else{
+            location.href="twitter://post?message="+encodeURIComponent(t);
+          }
+        },400);
+        setTimeout(()=>{
+          document.removeEventListener("visibilitychange",onVis);
+          if(!wentHidden&&!document.hidden)location.href=web;
+        },2200);
+      }else if(postBlob&&navigator.canShare&&navigator.canShare({files:[new File([postBlob],"omikuji.png",{type:"image/png"})]})){
+        navigator.share({text:t,files:[new File([postBlob],"omikuji.png",{type:"image/png"})]})
+          .catch(()=>window.open(web,"_blank","noopener"));
       }else{
-        const started=Date.now();
-        location.href="twitter://post?message="+encodeURIComponent(t);
-        setTimeout(()=>{if(!document.hidden&&Date.now()-started<2500)location.href=web},1500);
+        download();
+        window.open(web,"_blank","noopener");
       }
-    }else if(navigator.canShare&&navigator.canShare({files:[file]})){
-      try{await navigator.share({text:t,files:[file]})}catch(err){}
-    }else{
-      const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="omikuji.png";a.click();
-      setTimeout(()=>URL.revokeObjectURL(a.href),4000);
-      window.open(web,"_blank","noopener");
+    }catch(err){
+      location.href=web;
     }
   };
 }
