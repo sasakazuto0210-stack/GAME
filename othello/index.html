@@ -115,6 +115,10 @@ td,th{padding:6px;border-bottom:1px solid #eee;text-align:left}
 .shopCard .buyBtn{display:block;padding:13px 18px;border-radius:14px;background:radial-gradient(110% 120% at 18% 0%,rgba(255,255,255,.5),rgba(255,255,255,0) 52%),linear-gradient(180deg,var(--slimeBuy1,rgba(163,230,53,.78)),var(--slimeBuy2,rgba(34,197,94,.62)));border:1px solid rgba(255,255,255,.55);color:var(--slimeBuyText,#052e16);font-size:17px;font-weight:900;text-decoration:none;text-shadow:0 1px 2px rgba(255,255,255,.35);box-shadow:inset 0 1px 0 rgba(255,255,255,.65),inset 0 -12px 18px var(--slimeInnerShadow,rgba(22,163,74,.35)),0 5px 0 var(--slimeBuyShadow,rgba(20,83,45,.55));backdrop-filter:blur(5px) saturate(1.5);-webkit-backdrop-filter:blur(5px) saturate(1.5)}
 .shopCard .buyBtn:active{transform:translateY(3px);box-shadow:0 2px 0 #14532d}
 .shopCard .subBtn{width:100%;margin-top:8px;padding:10px 14px;font-size:14px;background:radial-gradient(110% 130% at 16% 0%,rgba(255,255,255,.34),rgba(255,255,255,0) 55%),linear-gradient(180deg,var(--slimeSub1,rgba(134,239,172,.30)),var(--slimeSub2,rgba(34,197,94,.18)));border:1px solid var(--slimeBorder,rgba(134,239,172,.6));color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.45);backdrop-filter:blur(5px) saturate(1.45);-webkit-backdrop-filter:blur(5px) saturate(1.45)}
+.restorePanel{margin-top:8px;text-align:left;font-size:12px;line-height:1.6;color:#fff}
+.restorePanel label{display:block;font-weight:900;margin-top:6px}
+.restorePanel input{width:100%;box-sizing:border-box;padding:10px;border-radius:10px;border:1px solid rgba(255,255,255,.6);background:#fff;color:#052e16;font-size:16px}
+.slimeBuyMsg{margin-top:8px;padding:9px 10px;border-radius:10px;background:rgba(0,0,0,.42);color:#fff;font-size:13px;font-weight:700;line-height:1.6;white-space:pre-line}
 .shopCard .purchaseCount{margin-top:8px;font-size:13px;font-weight:900;color:#fff}
 .shopCard .shopNote{font-size:11px;line-height:1.6;color:rgba(255,255,255,.75);margin-top:8px}
 .shopCard .shopNote a{color:var(--slimeTitle,#bbf7d0)}
@@ -153,6 +157,65 @@ td,th{padding:6px;border-bottom:1px solid #eee;text-align:left}
 #autoRankMsg{text-align:center;font-weight:800;color:#14532d;background:#dcfce7;border-radius:12px;padding:9px 10px;margin:8px 0}
 @keyframes cheatGlow{0%{transform:scale(2.1);filter:brightness(2.4) drop-shadow(0 0 18px #fff)}35%{transform:scale(1.35);filter:brightness(1.8) drop-shadow(0 0 14px #facc15)}100%{transform:scale(1);filter:none}}
 </style>
+<script>
+// ---- 旧URL(macsgame)で遊んだ記録を正式URL(katenaiothello)へ引き継ぐ ----
+// ブラウザの記録はURL(ドメイン)ごとに別なので、署名付きの短命トークンで渡す。
+// 失敗した時は移動せず、今のURLのまま普通に遊べる。
+(function(){
+  const OLD='macsgame.vercel.app',NEW='katenaiothello.vercel.app';
+  const KEYS=['macs_player_name','othello_name','othello_device_id','othello_best','othello_voice','othello_bgm','othello_slime_on','othello_slime_color'];
+  const api=async body=>{
+    const c=new AbortController(),timer=setTimeout(()=>c.abort(),5000);
+    try{
+      const r=await fetch('/api/slime-purchase',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),signal:c.signal});
+      if(!r.ok)throw new Error(r.status);
+      return await r.json();
+    }finally{clearTimeout(timer)}
+  };
+  const cover=()=>{
+    const el=document.createElement('div');
+    el.textContent='データを引き継いでいます…';
+    el.style.cssText='position:fixed;inset:0;z-index:99999;display:flex;align-items:center;justify-content:center;background:#052e16;color:#fff;font:900 16px sans-serif';
+    document.documentElement.appendChild(el);
+    return el;
+  };
+  const readColors=()=>{
+    let a=[];
+    try{a=JSON.parse(localStorage.getItem('othello_slime_owned_colors')||'[]')}catch(e){}
+    if(!Array.isArray(a))a=[];
+    if(localStorage.getItem('othello_slime')==='owned'&&!a.includes('green'))a.push('green');
+    return a;
+  };
+  try{
+    if(location.hostname===OLD){
+      const values={},colors=readColors();
+      KEYS.forEach(k=>{const v=localStorage.getItem(k);if(v!==null)values[k]=v});
+      const to='https://'+NEW+location.pathname+location.search;
+      if(!colors.length&&!Object.keys(values).length){location.replace(to);return}
+      const el=cover();
+      api({action:'export',colors,values}).then(r=>location.replace(to+'#transfer='+r.token)).catch(()=>el.remove());
+      return;
+    }
+    const m=location.hash.match(/^#transfer=([\w.-]+)$/);
+    if(!m)return;
+    // ゲーム本体が新しいIDを作る前に、元から記録があったかを控えておく
+    const had={};KEYS.forEach(k=>{had[k]=localStorage.getItem(k)!==null});
+    const clean=location.pathname+location.search;
+    history.replaceState(null,'',clean);
+    const el=cover();
+    api({action:'import',token:m[1]}).then(r=>{
+      const colors=readColors();
+      r.colors.forEach(c=>{if(!colors.includes(c))colors.push(c)});
+      if(colors.length)localStorage.setItem('othello_slime_owned_colors',JSON.stringify(colors));
+      Object.keys(r.values).forEach(k=>{
+        if(k==='othello_best'){if(+r.values[k]>(+localStorage.getItem(k)||0))localStorage.setItem(k,r.values[k])}
+        else if(!had[k])localStorage.setItem(k,r.values[k]);
+      });
+      location.reload();
+    }).catch(()=>el.remove());
+  }catch(e){}
+})();
+</script>
 </head>
 <body>
 <h1>🤫 ズルしても勝てないオセロ</h1>
@@ -218,7 +281,18 @@ td,th{padding:6px;border-bottom:1px solid #eee;text-align:left}
       <a class="buyBtn" id="slimeBuy" href="https://buy.stripe.com/cNi3cv5Yjg747xl1JfgA802" target="_blank" rel="noopener noreferrer" style="margin-top:8px">🛒 グリーンを300円で購入する</a>
       <div class="purchaseCount" id="slimePurchaseCount">🛒 全ユーザーの購入回数：集計中…</div>
       <button class="subBtn hidden" id="slimeToggle"></button>
-      <div class="shopNote">決済はApple Pay、Google Pay、クレジットカードです。<br><a href="../tokushoho/">特定商取引法に基づく表記</a></div>
+      <div class="slimeBuyMsg hidden" id="slimeBuyMsg" role="status"></div>
+      <div class="slimeBuyMsg hidden" id="slimeCodes"></div>
+      <button class="subBtn" id="restoreOpen" aria-expanded="false" aria-controls="restorePanel">🔄 購入を復元</button>
+      <form class="restorePanel hidden" id="restorePanel">
+        機種変更などで購入済みの色が消えた時に使います。色ごとに復元してください。
+        <label for="restoreEmail">購入時のメールアドレス</label>
+        <input id="restoreEmail" type="email" autocomplete="email" maxlength="254" required>
+        <label for="restoreCode">復元コード または 領収書番号</label>
+        <input id="restoreCode" autocomplete="off" maxlength="30" placeholder="SL-XXXXX-XXXXX" required>
+        <button class="subBtn" id="restoreSubmit" type="submit">復元する</button>
+      </form>
+      <div class="shopNote">決済はApple Pay、Google Pay、クレジットカードです。<br>購入の記録はこのブラウザに保存されます。別の端末やブラウザでは「購入を復元」を使ってください。<br><a href="../tokushoho/">特定商取引法に基づく表記</a></div>
     </div>
     <div class="titleRules">
       <b>🤫 ズルのルール</b>
@@ -3784,11 +3858,9 @@ async function autoRegisterRank(payload){
 }
 document.getElementById('submit').onclick=()=>{if(pendingRank)autoRegisterRank(pendingRank)};
 // ---- 購入回数カウンター ----
-// 購入ボタンを押した時点では数えない。Stripeの決済が完了すると
-// 支払いリンクが ?slime_paid=<色ID> 付きでこのページへ戻すので、
-// その戻りを受け取ったときだけ1回数える（scores表に
-// game='slime_purchases_paid' で1購入1行。旧 game='slime_purchases' は
-// クリック時点で数えていたため使わない）。
+// 購入ボタンを押した時点では数えない。サーバーが支払い済みと確認し、
+// このブラウザで新しく解放した時だけ1回数える（scores表に
+// game='slime_purchases_paid' で1購入1行。復元では数えない）。
 async function loadPurchaseCount(){
   const el=document.getElementById('slimePurchaseCount');if(!el)return;
   try{
@@ -3800,35 +3872,105 @@ async function loadPurchaseCount(){
     el.textContent=(n===null||isNaN(n))?"🛒 全ユーザーの購入回数：—":"🛒 全ユーザーの購入回数："+n.toLocaleString()+"回";
   }catch(e){el.textContent="🛒 全ユーザーの購入回数：—"}
 }
-function handleSlimePaidReturn(){
-  let colorId=null;
-  try{
-    const params=new URLSearchParams(location.search);
-    colorId=params.get('slime_paid');
-    if(!colorId)return;
-    // 再読み込みや戻る操作で二重に数えないよう、URLから印を消す
-    params.delete('slime_paid');
-    const qs=params.toString();
-    history.replaceState(null,'',location.pathname+(qs?'?'+qs:'')+location.hash);
-  }catch(e){return}
-  const theme=SLIME_THEMES.find(t=>t.id===colorId);
-  if(!theme)return;
-  const alreadyOwned=slimeColorOwned(theme.id);
-  if(!alreadyOwned){
-    slimeOwnedColors.push(theme.id);
-    try{localStorage.setItem('othello_slime_owned_colors',JSON.stringify(slimeOwnedColors))}catch(e){}
-  }
-  slimeOn=true;
-  try{localStorage.setItem('othello_slime_on','on')}catch(e){}
-  applySlimeColor(theme.id,true);
-  if(alreadyOwned)return; // 同じ色の購入を数え直さない
-  try{
-    fetch(SB+"/rest/v1/scores",{method:"POST",keepalive:true,
-      headers:{apikey:KEY,Authorization:"Bearer "+KEY,"Content-Type":"application/json",Prefer:"return=minimal"},
-      body:JSON.stringify({game:"slime_purchases_paid",name:theme.id,score:theme.price||300})})
-      .then(()=>loadPurchaseCount()).catch(()=>{});
-  }catch(e){}
+// ---- 購入の確認と復元 ----
+// 支払いリンクは ?slime_paid=<色ID>&slime_session=<決済セッションID> で戻る。
+// slime_paid だけでは解放しない（誰でも書けるため）。必ずサーバーがStripeに確認する。
+const SLIME_PENDING_KEY='othello_slime_pending';
+function slimeBuyMsg(text){
+  const el=document.getElementById('slimeBuyMsg');
+  el.textContent=text;el.classList.toggle('hidden',!text);
+  if(text)el.scrollIntoView({block:'center'});
 }
+function slimeCodes(){try{const o=JSON.parse(localStorage.getItem('othello_slime_codes')||'{}');return o&&typeof o==='object'?o:{}}catch(e){return {}}}
+function syncSlimeCodes(){
+  const codes=slimeCodes(),el=document.getElementById('slimeCodes');
+  const lines=SLIME_THEMES.filter(t=>codes[t.id]).map(t=>t.name+'：'+codes[t.id]);
+  el.classList.toggle('hidden',!lines.length);
+  el.textContent=lines.length?'🔑 復元コード（スクショで保存してね）\n'+lines.join('\n'):'';
+}
+async function slimePurchaseApi(body){
+  let res;
+  try{res=await fetch('/api/slime-purchase',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})}
+  catch(e){throw new Error('unavailable')}
+  const data=await res.json().catch(()=>({}));
+  if(!res.ok)throw new Error(data.error||'unavailable');
+  return data;
+}
+// 解放した色のうち、このブラウザで初めてのものを返す
+function grantSlime(result){
+  const added=result.colors.filter(id=>SLIME_THEMES.some(t=>t.id===id)&&!slimeColorOwned(id));
+  slimeOwnedColors.push(...added);slimeOn=true;
+  const codes=slimeCodes();result.colors.forEach(id=>{codes[id]=result.code});
+  try{
+    localStorage.setItem('othello_slime_owned_colors',JSON.stringify(slimeOwnedColors));
+    localStorage.setItem('othello_slime_on','on');
+    localStorage.setItem('othello_slime_codes',JSON.stringify(codes));
+  }catch(e){}
+  applySlimeColor(result.colors[0],true);syncSlimeCodes();
+  return added;
+}
+const slimeNames=ids=>ids.map(id=>(SLIME_THEMES.find(t=>t.id===id)||{name:id}).name).join('・');
+async function handleSlimePaidReturn(){
+  const params=new URLSearchParams(location.search);
+  const fromUrl=params.get('slime_session'),paidOnly=params.has('slime_paid')&&!fromUrl;
+  if(fromUrl||paidOnly){
+    params.delete('slime_paid');params.delete('slime_session');
+    const qs=params.toString();
+    try{
+      if(fromUrl)localStorage.setItem(SLIME_PENDING_KEY,fromUrl);
+      history.replaceState(null,'',location.pathname+(qs?'?'+qs:'')+location.hash);
+    }catch(e){}
+  }
+  let session=fromUrl;
+  // 前回、通信エラーなどで確認できなかった購入があれば続きから確認する
+  if(!session)try{session=localStorage.getItem(SLIME_PENDING_KEY)}catch(e){}
+  if(!session){
+    if(paidOnly)slimeBuyMsg('購入の確認が必要です。下の「購入を復元」から、購入時のメールアドレスと領収書番号を入れてください。');
+    return;
+  }
+  if(fromUrl)slimeBuyMsg('お支払いを確認しています…');
+  const done=()=>{try{localStorage.removeItem(SLIME_PENDING_KEY)}catch(e){}};
+  try{
+    const result=await slimePurchaseApi({action:'claim',session});
+    const added=grantSlime(result);done();
+    slimeBuyMsg('✅ '+slimeNames(result.colors)+'が使えるようになりました！下の復元コードをスクショなどで保存してください。');
+    added.forEach(id=>{
+      const theme=SLIME_THEMES.find(t=>t.id===id);
+      fetch(SB+"/rest/v1/scores",{method:"POST",keepalive:true,
+        headers:{apikey:KEY,Authorization:"Bearer "+KEY,"Content-Type":"application/json",Prefer:"return=minimal"},
+        body:JSON.stringify({game:"slime_purchases_paid",name:theme.id,score:theme.price||300})})
+        .then(()=>loadPurchaseCount()).catch(()=>{});
+    });
+  }catch(e){
+    if(['not_found','refunded','bad_request'].includes(e.message)){
+      done();
+      slimeBuyMsg(e.message==='refunded'?'この購入は返金済みです。':'購入を確認できませんでした。支払い済みの場合は「購入を復元」を試してください。');
+    }else if(e.message==='payment_pending')slimeBuyMsg('お支払いの処理中です。少し待ってからページを開き直してください。');
+    else slimeBuyMsg('いま購入を確認できません。お支払いの記録は残っています。時間をおいてページを開き直してください。');
+  }
+}
+document.getElementById('restoreOpen').onclick=e=>{
+  const hidden=document.getElementById('restorePanel').classList.toggle('hidden');
+  e.currentTarget.setAttribute('aria-expanded',hidden?'false':'true');
+};
+document.getElementById('restorePanel').onsubmit=async e=>{
+  e.preventDefault();
+  const btn=document.getElementById('restoreSubmit');
+  btn.disabled=true;slimeBuyMsg('購入を探しています…');
+  try{
+    const result=await slimePurchaseApi({action:'restore',
+      email:document.getElementById('restoreEmail').value,code:document.getElementById('restoreCode').value});
+    grantSlime(result);
+    document.getElementById('restoreCode').value='';
+    slimeBuyMsg('✅ '+slimeNames(result.colors)+'を復元しました！');
+  }catch(err){
+    slimeBuyMsg({not_found:'一致する購入が見つかりません。メールアドレスと番号を確かめてください。',
+      bad_request:'メールアドレスか番号の形が正しくありません。',
+      refunded:'この購入は返金済みです。',payment_pending:'お支払いの処理中です。少し待ってから試してください。'}[err.message]
+      ||'いま復元できません。時間をおいて試してください。');
+  }finally{btn.disabled=false}
+};
+syncSlimeCodes();
 handleSlimePaidReturn();
 loadPurchaseCount();
 
