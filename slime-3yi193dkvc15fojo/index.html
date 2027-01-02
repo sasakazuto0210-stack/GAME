@@ -109,39 +109,40 @@ td,th{padding:6px;border-bottom:1px solid #eee;text-align:left}
 #slimePatternLabel.show{display:none!important;visibility:hidden;opacity:0;transform:translate(-50%,-50%) scale(1)}
 .stone.slimeSquash{animation:slimeSquash .45s ease-out}
 @keyframes slimeSquash{0%{transform:scale(1.18,.78)}45%{transform:scale(.9,1.12)}100%{transform:scale(1,1)}}
-.shopCard{margin:18px auto 0;max-width:360px;background:linear-gradient(180deg,var(--slimeCard1,rgba(74,222,128,.22)),var(--slimeCard2,rgba(22,163,74,.14)));border:1px solid var(--slimeBorder,rgba(74,222,128,.65));border-radius:14px;padding:14px 16px;text-align:center;transition:background .3s,border-color .3s}
+.shopCard{margin:18px auto 0;max-width:360px;background:radial-gradient(120% 85% at 16% 0%,rgba(255,255,255,.38),rgba(255,255,255,0) 48%),linear-gradient(165deg,var(--slimeCard1,rgba(134,239,172,.36)),var(--slimeCard2,rgba(34,197,94,.27)) 56%,var(--slimeCard3,rgba(22,163,74,.34)));border:1px solid var(--slimeBorder,rgba(134,239,172,.75));border-radius:22px;padding:14px 16px;text-align:center;box-shadow:inset 0 1px 0 rgba(255,255,255,.5),inset 0 -20px 30px var(--slimeInnerShadow,rgba(22,163,74,.35)),0 12px 30px rgba(0,0,0,.30);backdrop-filter:blur(7px) saturate(1.55);-webkit-backdrop-filter:blur(7px) saturate(1.55);transition:background .3s,border-color .3s}
 .shopCard .shopTitle{font-size:18px;font-weight:900;color:var(--slimeTitle,#bbf7d0)}
 .shopCard .shopDesc{font-size:13px;line-height:1.6;color:rgba(255,255,255,.92);margin:6px 0 10px}
-.shopCard .buyBtn{display:block;padding:13px 18px;border-radius:12px;background:linear-gradient(180deg,var(--slimeBuy1,#a3e635),var(--slimeBuy2,#22c55e));color:#052e16;font-size:17px;font-weight:900;text-decoration:none;box-shadow:0 5px 0 var(--slimeBuyShadow,#14532d)}
+.shopCard .buyBtn{display:block;padding:13px 18px;border-radius:14px;background:radial-gradient(110% 120% at 18% 0%,rgba(255,255,255,.5),rgba(255,255,255,0) 52%),linear-gradient(180deg,var(--slimeBuy1,rgba(163,230,53,.78)),var(--slimeBuy2,rgba(34,197,94,.62)));border:1px solid rgba(255,255,255,.55);color:var(--slimeBuyText,#052e16);font-size:17px;font-weight:900;text-decoration:none;text-shadow:0 1px 2px rgba(255,255,255,.35);box-shadow:inset 0 1px 0 rgba(255,255,255,.65),inset 0 -12px 18px var(--slimeInnerShadow,rgba(22,163,74,.35)),0 5px 0 var(--slimeBuyShadow,rgba(20,83,45,.55));backdrop-filter:blur(5px) saturate(1.5);-webkit-backdrop-filter:blur(5px) saturate(1.5)}
 .shopCard .buyBtn:active{transform:translateY(3px);box-shadow:0 2px 0 #14532d}
-.shopCard .subBtn{width:100%;margin-top:8px;padding:10px 14px;font-size:14px;background:rgba(255,255,255,.16);color:#fff}
+.shopCard .subBtn{width:100%;margin-top:8px;padding:10px 14px;font-size:14px;background:radial-gradient(110% 130% at 16% 0%,rgba(255,255,255,.34),rgba(255,255,255,0) 55%),linear-gradient(180deg,var(--slimeSub1,rgba(134,239,172,.30)),var(--slimeSub2,rgba(34,197,94,.18)));border:1px solid var(--slimeBorder,rgba(134,239,172,.6));color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.45);backdrop-filter:blur(5px) saturate(1.45);-webkit-backdrop-filter:blur(5px) saturate(1.45)}
 .shopCard .purchaseCount{margin-top:8px;font-size:13px;font-weight:900;color:#fff}
 .shopCard .shopNote{font-size:11px;line-height:1.6;color:rgba(255,255,255,.75);margin-top:8px}
 .shopCard .shopNote a{color:var(--slimeTitle,#bbf7d0)}
 .slimePriceText{color:#4ade80;transition:color .3s}
 .slimeColorLabel{font-size:13px;font-weight:900;color:#fff;margin:2px 0 4px}
 .slimeColorRow{display:flex;gap:10px;overflow-x:auto;padding:6px 2px 10px;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;scrollbar-width:thin}
-.slimeColorBtn{flex:0 0 64px;scroll-snap-align:start;background:rgba(255,255,255,.10);color:#fff;padding:8px 2px 7px;border:2px solid transparent;border-radius:14px;font-size:12px;line-height:1.3}
-.slimeColorBtn .blob{display:block;width:38px;height:34px;margin:0 auto 5px;border-radius:48% 52% 55% 45%/58% 60% 40% 42%;box-shadow:inset -6px -7px 10px rgba(0,0,0,.25),inset 5px 6px 8px rgba(255,255,255,.45),0 3px 6px rgba(0,0,0,.35);position:relative}
+.slimeColorBtn{flex:0 0 64px;scroll-snap-align:start;background:radial-gradient(110% 100% at 20% 0%,rgba(255,255,255,.30),rgba(255,255,255,0) 55%),linear-gradient(180deg,rgba(255,255,255,.16),rgba(255,255,255,.06));color:#fff;padding:8px 2px 7px;border:2px solid transparent;border-radius:16px;font-size:12px;line-height:1.3;box-shadow:inset 0 1px 0 rgba(255,255,255,.4)}
+.slimeColorBtn .blob{display:block;width:38px;height:34px;margin:0 auto 5px;border-radius:48% 52% 55% 45%/58% 60% 40% 42%;opacity:.92;box-shadow:inset -6px -7px 10px rgba(0,0,0,.25),inset 5px 6px 8px rgba(255,255,255,.55),inset 0 -8px 12px rgba(255,255,255,.18),0 3px 6px rgba(0,0,0,.35);position:relative}
 .slimeColorBtn .blob::after{content:"";position:absolute;left:7px;top:5px;width:11px;height:7px;border-radius:50%;background:rgba(255,255,255,.85);transform:rotate(-24deg)}
 .slimeColorBtn{white-space:nowrap}
 .slimeColorBtn[data-color="rainbow"]{font-size:10px;letter-spacing:-.02em}
-.slimeColorBtn.selected{border-color:#fff;background:rgba(255,255,255,.24)}
+.slimeColorBtn.selected{border-color:rgba(255,255,255,.92);background:radial-gradient(110% 100% at 20% 0%,rgba(255,255,255,.42),rgba(255,255,255,0) 55%),linear-gradient(180deg,var(--slimeSelected,rgba(134,239,172,.38)),rgba(255,255,255,.10));box-shadow:inset 0 1px 0 rgba(255,255,255,.6),0 0 14px var(--slimeSelected,rgba(134,239,172,.38))}
 .slimeColorNow{font-size:12px;color:rgba(255,255,255,.9);margin:0 0 10px}
-.effectStagePanel{margin-top:8px;padding:10px;background:rgba(5,46,22,.38);border:1px solid rgba(187,247,208,.45);border-radius:12px}
+.effectStagePanel{margin-top:8px;padding:10px;background:radial-gradient(110% 100% at 16% 0%,rgba(255,255,255,.26),rgba(255,255,255,0) 55%),linear-gradient(165deg,var(--slimeSub1,rgba(134,239,172,.30)),var(--slimePanel,rgba(22,163,74,.28)));border:1px solid var(--slimeBorder,rgba(134,239,172,.55));border-radius:16px;box-shadow:inset 0 1px 0 rgba(255,255,255,.4)}
 .effectStagePanel .effectStageNote{font-size:12px;line-height:1.55;color:rgba(255,255,255,.9);margin-bottom:8px}
 .effectStageBtns{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
-.effectStageBtns button{padding:11px 4px;font-size:15px;background:linear-gradient(180deg,#bbf7d0,#4ade80);color:#052e16;box-shadow:0 3px 0 #14532d}
+.effectStageBtns button{padding:11px 4px;font-size:15px;background:radial-gradient(110% 120% at 18% 0%,rgba(255,255,255,.48),rgba(255,255,255,0) 52%),linear-gradient(180deg,var(--slimeBuy1,rgba(163,230,53,.78)),var(--slimeBuy2,rgba(34,197,94,.62)));border:1px solid rgba(255,255,255,.5);color:var(--slimeBuyText,#052e16);box-shadow:inset 0 1px 0 rgba(255,255,255,.6),0 3px 0 var(--slimeBuyShadow,rgba(20,83,45,.55))}
 .effectStageBtns button:active{transform:translateY(2px);box-shadow:0 1px 0 #14532d}
 #trialEndBox{z-index:35}
 .trialEndText{text-align:center;line-height:1.7;margin:8px 0 16px}
-.trialBuyBtn{display:block;width:100%;padding:14px 18px;border-radius:12px;background:linear-gradient(180deg,#a3e635,#22c55e);color:#052e16;font-size:17px;font-weight:900;text-align:center;text-decoration:none;box-shadow:0 5px 0 #14532d;box-sizing:border-box}
+.trialBuyBtn{display:block;width:100%;padding:14px 18px;border-radius:14px;background:radial-gradient(110% 120% at 18% 0%,rgba(255,255,255,.5),rgba(255,255,255,0) 52%),linear-gradient(180deg,var(--slimeBuy1,rgba(163,230,53,.78)),var(--slimeBuy2,rgba(34,197,94,.62)));border:1px solid rgba(255,255,255,.55);color:var(--slimeBuyText,#052e16);font-size:17px;font-weight:900;text-align:center;text-decoration:none;text-shadow:0 1px 2px rgba(255,255,255,.35);box-shadow:inset 0 1px 0 rgba(255,255,255,.65),inset 0 -12px 18px var(--slimeInnerShadow,rgba(22,163,74,.35)),0 5px 0 var(--slimeBuyShadow,rgba(20,83,45,.55));box-sizing:border-box;backdrop-filter:blur(5px) saturate(1.5);-webkit-backdrop-filter:blur(5px) saturate(1.5)}
 .trialBuyBtn:active{transform:translateY(3px);box-shadow:0 2px 0 #14532d}
-.trialSubBtn{width:100%;margin-top:10px;background:#e5e7eb;color:#111}
-#effectCheckBar{width:min(94vw,440px);display:flex;flex-wrap:wrap;gap:7px;justify-content:center;align-items:center;margin:6px 0 2px;padding:9px;background:rgba(74,222,128,.16);border:1px solid rgba(74,222,128,.55);border-radius:14px}
-#effectCheckLabel{flex:1 1 100%;text-align:center;font-weight:900;color:#bbf7d0;font-size:15px}
+.trialSubBtn{width:100%;margin-top:10px;background:radial-gradient(110% 130% at 16% 0%,rgba(255,255,255,.34),rgba(255,255,255,0) 55%),linear-gradient(180deg,var(--slimeSub1,rgba(134,239,172,.30)),var(--slimeSub2,rgba(34,197,94,.18)));border:1px solid var(--slimeBorder,rgba(134,239,172,.6));color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.45)}
+#trialEndBox .card{background:radial-gradient(120% 85% at 16% 0%,rgba(255,255,255,.38),rgba(255,255,255,0) 48%),linear-gradient(165deg,var(--slimeCard1,rgba(134,239,172,.36)),var(--slimeCard2,rgba(34,197,94,.27)) 56%,var(--slimeCard3,rgba(22,163,74,.34)));color:#fff;border:1px solid var(--slimeBorder,rgba(134,239,172,.75));border-radius:22px;box-shadow:inset 0 1px 0 rgba(255,255,255,.5),inset 0 -20px 30px var(--slimeInnerShadow,rgba(22,163,74,.35)),0 12px 30px rgba(0,0,0,.35);backdrop-filter:blur(8px) saturate(1.55);-webkit-backdrop-filter:blur(8px) saturate(1.55)}
+#effectCheckBar{width:min(94vw,440px);display:flex;flex-wrap:wrap;gap:7px;justify-content:center;align-items:center;margin:6px 0 2px;padding:9px;background:radial-gradient(110% 100% at 16% 0%,rgba(255,255,255,.30),rgba(255,255,255,0) 55%),linear-gradient(165deg,var(--slimeCard1,rgba(134,239,172,.36)),var(--slimeCard2,rgba(34,197,94,.27)));border:1px solid var(--slimeBorder,rgba(134,239,172,.65));border-radius:18px;box-shadow:inset 0 1px 0 rgba(255,255,255,.45);backdrop-filter:blur(6px) saturate(1.5);-webkit-backdrop-filter:blur(6px) saturate(1.5)}
+#effectCheckLabel{flex:1 1 100%;text-align:center;font-weight:900;color:var(--slimeTitle,#bbf7d0);font-size:15px}
 #effectCheckBar button{flex:1 1 0;padding:10px 4px;font-size:14px;background:rgba(255,255,255,.16);color:#fff;white-space:nowrap}
-#effectCheckBar button.active{background:linear-gradient(180deg,#a3e635,#22c55e);color:#052e16;box-shadow:0 3px 0 #14532d}
+#effectCheckBar button.active{background:radial-gradient(110% 120% at 18% 0%,rgba(255,255,255,.48),rgba(255,255,255,0) 52%),linear-gradient(180deg,var(--slimeBuy1,rgba(163,230,53,.78)),var(--slimeBuy2,rgba(34,197,94,.62)));color:var(--slimeBuyText,#052e16);box-shadow:inset 0 1px 0 rgba(255,255,255,.6),0 3px 0 var(--slimeBuyShadow,rgba(20,83,45,.55))}
 #effectCheckBar #effectCheckRetry{flex:1.25 1 0;background:rgba(250,204,21,.9);color:#422006}
 .nameBox{margin:18px auto 14px;max-width:360px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.25);border-radius:14px;padding:12px 14px;text-align:left}
 .nameBox label{display:block;font-weight:800;font-size:14px;color:#fff;margin-bottom:2px}
@@ -288,7 +289,7 @@ td,th{padding:6px;border-bottom:1px solid #eee;text-align:left}
     <p class="trialEndText" id="trialEndText"></p>
     <a class="trialBuyBtn" id="trialBuy" href="https://buy.stripe.com/cNi3cv5Yjg747xl1JfgA802" target="_blank" rel="noopener noreferrer">🛒 グリーンを300円で購入する</a>
     <button class="trialSubBtn" id="trialRetry">👀 もう一度お試しする</button>
-    <button class="trialSubBtn" id="trialBackTitle" style="background:#dcfce7;color:#14532d">🏠 タイトルに戻る</button>
+    <button class="trialSubBtn" id="trialBackTitle">🏠 タイトルに戻る</button>
   </div>
 </div>
 
@@ -557,16 +558,25 @@ function applySlimeColor(id,save){
     const base=theme.id==='rainbow'?rgbs[i%rgbs.length]:rgbs[1];
     SLIME_PATTERN_RGB.push(base.map(v=>f>=0?v+(1-v)*f:v*(1+f)));
   });
+  // 購入画面はプレイ中のスライム色（theme.colors）を半透明にした見た目にする（全色共通）
+  const rgba=(hex,a)=>{const c=slimeHexRgb(hex);return 'rgba('+Math.round(c[0]*255)+','+Math.round(c[1]*255)+','+Math.round(c[2]*255)+','+a+')'};
+  const rainbow=theme.id==='rainbow';
+  const cardCols=rainbow?[theme.colors[5],theme.colors[2],theme.colors[3]]:[theme.colors[0],theme.colors[1],theme.colors[4]];
+  // 半透明の購入ボタン（濃い背景に重なる想定）でも読める文字色を選ぶ
+  const buyRgb=slimeHexRgb(theme.buy2).map((v,i)=>v*.62+[5,46,22][i]/255*.38);
+  const relLum=buyRgb.map(v=>v<=.03928?v/12.92:Math.pow((v+.055)/1.055,2.4)).reduce((s,v,i)=>s+v*[.2126,.7152,.0722][i],0);
+  const buyText=(1.05/(relLum+.05))>((relLum+.05)/.055)?'#ffffff':'#052e16';
+  const shopVars={
+    '--slimeCard1':rgba(cardCols[0],.36),'--slimeCard2':rgba(cardCols[1],.27),'--slimeCard3':rgba(cardCols[2],.34),
+    '--slimeBorder':rainbow?theme.border:rgba(theme.colors[0],.75),'--slimeTitle':theme.title,
+    '--slimeBuy1':rgba(theme.buy1,.78),'--slimeBuy2':rgba(theme.buy2,.62),
+    '--slimeBuyShadow':rgba(theme.buyShadow,.55),'--slimeBuyText':buyText,
+    '--slimeSub1':rgba(theme.colors[0],.30),'--slimeSub2':rgba(theme.colors[1],.18),
+    '--slimePanel':rgba(cardCols[2],.28),'--slimeSelected':rgba(theme.colors[0],.38),
+    '--slimeInnerShadow':rgba(cardCols[2],.35)
+  };
   const shop=document.getElementById('slimeShop');
-  if(shop){
-    shop.style.setProperty('--slimeCard1',theme.card1);
-    shop.style.setProperty('--slimeCard2',theme.card2);
-    shop.style.setProperty('--slimeBorder',theme.border);
-    shop.style.setProperty('--slimeTitle',theme.title);
-    shop.style.setProperty('--slimeBuy1',theme.buy1);
-    shop.style.setProperty('--slimeBuy2',theme.buy2);
-    shop.style.setProperty('--slimeBuyShadow',theme.buyShadow);
-  }
+  [document.documentElement,shop].forEach(el=>{if(el)Object.keys(shopVars).forEach(k=>el.style.setProperty(k,shopVars[k]))});
   document.querySelectorAll('.slimePriceText').forEach(el=>{
     if(theme.id==='rainbow'){
       el.style.background='linear-gradient(90deg,'+theme.colors.join(',')+')';
