@@ -213,53 +213,61 @@ function show(c){
   const txt=withDialect(c);
   $("luck").textContent=c[0];$("text").textContent=txt;
   $("draw").hidden=false;$("draw").textContent="もう一度引く";
-  const t=`【開発者おみくじ】\n${c[0]}：${txt}\n▼引いてみる\nhttps://katenaiothello.vercel.app/omikuji/\n▼製作者まっくすんゲーム置き場\nhttps://katenaiothello.vercel.app/\n#ゲーム制作 #個人開発 #個人開発ゲーム`;
+  const t=`【開発者おみくじ】\n${c[0]}：${txt}\n▼引いてみる\nhttps://macsgame.vercel.app/omikuji/\n▼製作者まっくすんゲーム置き場\nhttps://macsgame.vercel.app/\n#ゲーム制作 #個人開発 #個人開発ゲーム`;
   const web="https://x.com/intent/post?text="+encodeURIComponent(t);
   $("post").href=web;$("post").hidden=false;
   // 画像は結果表示の時点で先に作っておく。クリック後に非同期で作ると
   // ダウンロードとアプリ遷移が競合して、ボタンが無反応になることがある
   let postBlob=null;
   makeImage([c[0],txt]).then(b=>{postBlob=b}).catch(()=>{});
-  $("post").onclick=e=>{
+  $("post").onclick=async e=>{
     e.preventDefault();
-    try{
-      const ua=navigator.userAgent||"";
-      const isAndroid=/Android/i.test(ua),isIOS=/iPhone|iPad|iPod/i.test(ua);
-      const download=()=>{
-        if(!postBlob)return;
-        const a=document.createElement("a");
-        a.href=URL.createObjectURL(postBlob);a.download="omikuji.png";
-        document.body.appendChild(a);a.click();a.remove();
-        setTimeout(()=>URL.revokeObjectURL(a.href),4000);
-      };
-      if(isAndroid||isIOS){
-        // 画像を保存してから少し置いてXアプリの投稿画面を開く。
-        // アプリが開かなかった場合（アプリ内ブラウザ等）はWeb投稿へ進む
-        download();
-        let wentHidden=false;
-        const onVis=()=>{if(document.hidden)wentHidden=true};
-        document.addEventListener("visibilitychange",onVis);
-        setTimeout(()=>{
-          if(isAndroid){
-            location.href="intent://post?message="+encodeURIComponent(t)
-              +"#Intent;scheme=twitter;package=com.twitter.android;S.browser_fallback_url="+encodeURIComponent(web)+";end";
-          }else{
-            location.href="twitter://post?message="+encodeURIComponent(t);
-          }
-        },400);
-        setTimeout(()=>{
-          document.removeEventListener("visibilitychange",onVis);
-          if(!wentHidden&&!document.hidden)location.href=web;
-        },2200);
-      }else if(postBlob&&navigator.canShare&&navigator.canShare({files:[new File([postBlob],"omikuji.png",{type:"image/png"})]})){
-        navigator.share({text:t,files:[new File([postBlob],"omikuji.png",{type:"image/png"})]})
-          .catch(()=>window.open(web,"_blank","noopener"));
-      }else{
-        download();
-        window.open(web,"_blank","noopener");
+    const ua=navigator.userAgent||"";
+    const isAndroid=/Android/i.test(ua),isIOS=/iPhone|iPad|iPod/i.test(ua);
+    const download=()=>{
+      if(!postBlob)return;
+      const a=document.createElement("a");
+      a.href=URL.createObjectURL(postBlob);a.download="omikuji.png";
+      document.body.appendChild(a);a.click();a.remove();
+      setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+    };
+    // 画像がまだ出来ていなければ待つ（通常は結果表示時に生成済み）
+    if(!postBlob){try{postBlob=await makeImage([c[0],txt])}catch(err){}}
+    // 文章＋結果画像を両方下書きに入れるには共有シート経由が確実。
+    // Xアプリを選ぶと、文章と画像が付いた投稿画面が開く
+    if(postBlob&&navigator.canShare){
+      const file=new File([postBlob],"omikuji.png",{type:"image/png"});
+      if(navigator.canShare({files:[file]})){
+        try{
+          await navigator.share({text:t,files:[file]});
+          return;
+        }catch(err){
+          if(err&&err.name==="AbortError")return; // ユーザーが閉じただけ
+        }
       }
-    }catch(err){
-      location.href=web;
+    }
+    if(isAndroid||isIOS){
+      // 共有が使えない環境向け: 画像を保存し、文章入りのXアプリ投稿画面を開く
+      // （画像は保存したものを手動で添付）。開かなければWeb投稿へ
+      download();
+      let wentHidden=false;
+      const onVis=()=>{if(document.hidden)wentHidden=true};
+      document.addEventListener("visibilitychange",onVis);
+      setTimeout(()=>{
+        if(isAndroid){
+          location.href="intent://post?text="+encodeURIComponent(t)
+            +"#Intent;scheme=twitter;package=com.twitter.android;S.browser_fallback_url="+encodeURIComponent(web)+";end";
+        }else{
+          location.href="twitter://post?text="+encodeURIComponent(t);
+        }
+      },400);
+      setTimeout(()=>{
+        document.removeEventListener("visibilitychange",onVis);
+        if(!wentHidden&&!document.hidden)location.href=web;
+      },2200);
+    }else{
+      download();
+      window.open(web,"_blank","noopener");
     }
   };
 }
