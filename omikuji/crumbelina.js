@@ -190,6 +190,12 @@ function setBone(name, ax, ay, az, base) {
 }
 
 let animTime = 0;
+// smooth 0->1->0 envelope for a motion phase inside the loop
+function phaseWeight(cycle, start, end, fade) {
+  const f = fade || 0.6;
+  const smooth = x => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); };
+  return smooth((cycle - start) / f) * smooth((end - cycle) / f);
+}
 function animateCharacter(dt) {
   if (!boneByName['CC_Base_Hip']) return;
   animTime += dt;
@@ -198,40 +204,89 @@ function animateCharacter(dt) {
   const bounce = Math.sin(t * 5.2);
   const slow = Math.sin(t * 1.3 + 1.0);
 
+  // 24-second choreography loop on top of the idle sway:
+  // idle -> wave -> clap -> bow -> jump -> spin -> march -> idle
+  const cycle = t % 24;
+  const wave = phaseWeight(cycle, 4, 7);          // raise right hand and wave
+  const waveOsc = Math.sin((cycle - 4) * 9) * wave;
+  const clapEnv = phaseWeight(cycle, 7, 10, 0.45);
+  const clap = clapEnv * (0.5 - 0.5 * Math.cos((cycle - 7) * Math.PI * 2 * 1.4));
+  const bowLocal = Math.max(0, Math.min(1, (cycle - 10) / 3));
+  const bow = (cycle >= 10 && cycle < 13) ? 0.5 - 0.5 * Math.cos(bowLocal * Math.PI * 2) : 0;
+  const jumpEnv = phaseWeight(cycle, 13, 16, 0.45);
+  const jumpLocal = Math.max(0, cycle - 13);
+  const air = (cycle >= 13 && cycle < 16)
+    ? Math.sin(Math.PI * ((jumpLocal % 1.5) / 1.5)) : 0;
+  const jumpHeight = 8 * Math.pow(air, 1.5) * jumpEnv;
+  const spinEnv = phaseWeight(cycle, 16, 19, 0.45);
+  const spinLocal = Math.max(0, Math.min(1, (cycle - 16) / 3));
+  const spinTurn = (!reducedMotion && cycle >= 16 && cycle < 19)
+    ? Math.PI * 2 * (spinLocal * spinLocal * (3 - 2 * spinLocal)) : 0;
+  const march = phaseWeight(cycle, 19, 22, 0.45);
+  const step = Math.sin((cycle - 19) * 5.2);
+  const liftL = Math.max(0, step) * march;
+  const liftR = Math.max(0, -step) * march;
+
   const hip = boneByName['CC_Base_Hip'];
   hip.position.copy(bindPose['CC_Base_Hip'].pos);
-  hip.position.y += Math.abs(Math.sin(t * 2.6)) * 1.4 * AMP;
+  hip.position.z += (Math.abs(Math.sin(t * 2.6)) * 1.4 + jumpHeight
+    + Math.abs(step) * 1.6 * march - bow * 2.0) * AMP;
   hip.position.x += sway * 0.9 * AMP;
-  setBone('CC_Base_Hip', 0.02 * bounce, 0.03 * slow, 0.035 * sway);
-  setBone('CC_Base_Waist', 0.015 * bounce, 0, -0.025 * sway);
-  setBone('CC_Base_Spine01', 0.015 * bounce, 0.02 * slow, -0.02 * sway);
-  setBone('CC_Base_Spine02', 0.02 * Math.sin(t * 5.2 + 0.5), 0.04 * slow, -0.02 * sway);
-  setBone('CC_Base_NeckTwist01', 0.02 * bounce, 0.05 * slow, 0.03 * Math.sin(t * 2.6 + 0.6));
-  setBone('CC_Base_Head', 0.045 * Math.sin(t * 5.2 + 0.4), 0.09 * slow, 0.05 * Math.sin(t * 2.6 + 0.6));
+  setBone('CC_Base_Hip', 0.02 * bounce + 0.05 * bow, 0.03 * slow, 0.035 * sway);
+  setBone('CC_Base_Waist', 0.015 * bounce + 0.26 * bow, 0, -0.025 * sway);
+  setBone('CC_Base_Spine01', 0.015 * bounce + 0.20 * bow, 0.02 * slow, -0.02 * sway);
+  setBone('CC_Base_Spine02', 0.02 * Math.sin(t * 5.2 + 0.5) + 0.16 * bow, 0.04 * slow, -0.02 * sway);
+  setBone('CC_Base_NeckTwist01', 0.02 * bounce + 0.08 * bow, 0.05 * slow, 0.03 * Math.sin(t * 2.6 + 0.6));
+  setBone('CC_Base_Head',
+    0.045 * Math.sin(t * 5.2 + 0.4) + 0.12 * bow + 0.05 * clap - 0.06 * jumpEnv,
+    0.09 * slow,
+    0.05 * Math.sin(t * 2.6 + 0.6) + 0.12 * wave);
   setBone('CC_Base_L_Eye', 0, 0.15 * slow, 0);
   setBone('CC_Base_R_Eye', 0, 0.15 * slow, 0);
 
-  // arms start in an A-pose, clear of the torso; wave them mirrored
+  // arms start in an A-pose, clear of the torso; wave them mirrored.
+  // Motion offsets: wave raises the right arm, clap brings both hands to
+  // the front centre, bow lowers the arms, jump/spin spread them wide,
+  // march swings them opposite to the legs.
   setBone('CC_Base_L_Clavicle', 0, 0, 0.03 * Math.sin(t * 5.2));
-  setBone('CC_Base_R_Clavicle', 0, 0, -0.03 * Math.sin(t * 5.2 + 0.9));
-  setBone('CC_Base_L_Upperarm', 0.05 * Math.sin(t * 5.2), 0, 0.20 * Math.sin(t * 5.2), [0, 0, 0.10]);
-  setBone('CC_Base_R_Upperarm', 0.05 * Math.sin(t * 5.2 + 0.9), 0, -0.20 * Math.sin(t * 5.2 + 0.9), [0, 0, -0.10]);
-  setBone('CC_Base_L_Forearm', 0, -0.14 * Math.sin(t * 2.6 + 0.7), 0.05 * Math.sin(t * 5.2), [0, -0.22, 0]);
-  setBone('CC_Base_R_Forearm', 0, 0.14 * Math.sin(t * 2.6 + 1.6), -0.05 * Math.sin(t * 5.2 + 0.9), [0, 0.22, 0]);
+  setBone('CC_Base_R_Clavicle', 0, 0, -0.03 * Math.sin(t * 5.2 + 0.9) - 0.05 * wave);
+  setBone('CC_Base_L_Upperarm',
+    0.05 * Math.sin(t * 5.2) - 0.80 * clap + 0.15 * bow + 0.45 * step * march,
+    0,
+    0.20 * Math.sin(t * 5.2) * (1 - clapEnv) - 0.95 * clap - 0.35 * bow
+      + 0.55 * jumpEnv + 0.35 * spinEnv,
+    [0, 0, 0.10]);
+  setBone('CC_Base_R_Upperarm',
+    0.05 * Math.sin(t * 5.2 + 0.9) - 0.80 * clap + 0.15 * bow - 0.45 * step * march,
+    0,
+    -0.20 * Math.sin(t * 5.2 + 0.9) * (1 - clapEnv) * (1 - wave) - 0.80 * wave + 0.95 * clap
+      + 0.35 * bow - 0.55 * jumpEnv - 0.35 * spinEnv,
+    [0, 0, -0.10]);
+  setBone('CC_Base_L_Forearm',
+    0,
+    -0.14 * Math.sin(t * 2.6 + 0.7) * (1 - clapEnv) - 1.25 * clap - 0.10 * jumpEnv,
+    0.05 * Math.sin(t * 5.2) - 0.10 * clap + 0.25 * jumpEnv,
+    [0, -0.22, 0]);
+  setBone('CC_Base_R_Forearm',
+    0,
+    0.14 * Math.sin(t * 2.6 + 1.6) * (1 - clapEnv) + 1.25 * clap + 0.10 * wave + 0.10 * jumpEnv,
+    -0.05 * Math.sin(t * 5.2 + 0.9) - 0.50 * wave + 0.28 * waveOsc
+      + 0.10 * clap - 0.25 * jumpEnv,
+    [0, 0.22, 0]);
   setBone('CC_Base_L_Hand', 0, 0, 0.22 * Math.sin(t * 7.8));
-  setBone('CC_Base_R_Hand', 0, 0, -0.22 * Math.sin(t * 7.8 + 1.2));
+  setBone('CC_Base_R_Hand', 0, 0, -0.22 * Math.sin(t * 7.8 + 1.2) - 0.35 * waveOsc);
 
-  // small alternating steps, legs kept slightly apart
-  setBone('CC_Base_L_Thigh', 0.05 * sway, 0, 0, [0, 0, 0.02]);
-  setBone('CC_Base_R_Thigh', -0.05 * sway, 0, 0, [0, 0, -0.02]);
-  setBone('CC_Base_L_Calf', 0.07 * Math.max(0, -sway), 0, 0);
-  setBone('CC_Base_R_Calf', 0.07 * Math.max(0, sway), 0, 0);
-  setBone('CC_Base_L_Foot', 0.04 * Math.sin(t * 5.2 + 0.6), 0, 0);
-  setBone('CC_Base_R_Foot', 0.04 * Math.sin(t * 5.2 + 0.6 + Math.PI), 0, 0);
+  // small alternating steps, legs kept slightly apart; march lifts each
+  // knee in turn and jump tucks both legs while airborne
+  setBone('CC_Base_L_Thigh', 0.05 * sway - 0.50 * liftL - 0.18 * air * jumpEnv, 0, 0, [0, 0, 0.02]);
+  setBone('CC_Base_R_Thigh', -0.05 * sway - 0.50 * liftR - 0.18 * air * jumpEnv, 0, 0, [0, 0, -0.02]);
+  setBone('CC_Base_L_Calf', 0.07 * Math.max(0, -sway) + 0.55 * liftL + 0.40 * air * jumpEnv, 0, 0);
+  setBone('CC_Base_R_Calf', 0.07 * Math.max(0, sway) + 0.55 * liftR + 0.40 * air * jumpEnv, 0, 0);
+  setBone('CC_Base_L_Foot', 0.04 * Math.sin(t * 5.2 + 0.6) + 0.20 * liftL, 0, 0);
+  setBone('CC_Base_R_Foot', 0.04 * Math.sin(t * 5.2 + 0.6 + Math.PI) + 0.20 * liftR, 0, 0);
 
-  model.rotation.y = 0.04 * slow * AMP;
+  model.rotation.y = 0.04 * slow * AMP + spinTurn;
 }
-
 async function load() {
   const bytes = b64bytes(DATA.rig);
   const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
