@@ -84,7 +84,41 @@ async function verify(ids) {
   return items;
 }
 
-// 購入直後の確認と、復元リンク
+// 購入直後の確認。購入ボタンを押した時に画面側が作った推測できない番号(ref)を、
+// 支払いリンクの client_reference_id としてStripeに渡してあるので、それで探す。
+const REF_RE = /^sl-[a-f0-9]{32}$/;
+const DAY = 24 * 60 * 60;
+async function purchase(body, req, res) {
+  const refs = Array.isArray(body.refs) ? body.refs : [];
+  if (!refs.length || refs.length > 20 || !refs.every((r) => typeof r === 'string' && REF_RE.test(r))) {
+    throw new ApiError(400, 'bad_request');
+  }
+  const now = Math.floor(Date.now() / 1000);
+  // 端末の時計がずれていても見つかるよう、1日分広めに探す
+  const since = Math.max(Math.min(Number(body.since) || now, now) - DAY, now - 8 * DAY);
+  const items = [];
+  let error = null;
+  let after = null;
+  for (let page = 0; page < 10; page++) {
+    const list = await stripeGet('checkout/sessions', [
+      ['created[gte]', String(since)], ['status', 'complete'], ['limit', '100'],
+      ['expand[]', 'data.payment_link'], ['expand[]', 'data.payment_intent.latest_charge'],
+      ...(after ? [['starting_after', after]] : [])]);
+    for (const session of list.data) {
+      if (!refs.includes(session.client_reference_id)) continue;
+      try {
+        items.push({ color: paidColor(session), session: session.id, ref: session.client_reference_id });
+      } catch (e) { error = e; }
+    }
+    if (!list.has_more || !list.data.length) break;
+    after = list.data[list.data.length - 1].id;
+  }
+  if (!items.length) throw error || new ApiError(404, 'not_found');
+  rememberSessions(req, res, items.map((i) => i.session));
+  return { items };
+}
+
+// 復元リンク
 async function claim(body, req, res) {
   const ids = Array.isArray(body.sessions) ? [...new Set(body.sessions)] : [];
   if (!ids.length || ids.length > MAX_SESSIONS || !ids.every((id) => typeof id === 'string' && SESSION_RE.test(id))) {
@@ -160,7 +194,7 @@ function importToken(body) {
   return cleanTransfer(payload);
 }
 
-const ACTIONS = { claim, auto, restore, export: exportToken, import: importToken };
+const ACTIONS = { purchase, claim, auto, restore, export: exportToken, import: importToken };
 
 module.exports = async (req, res) => {
   res.setHeader('Cache-Control', 'no-store');

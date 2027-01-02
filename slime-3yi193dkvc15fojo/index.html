@@ -3876,9 +3876,25 @@ async function loadPurchaseCount(){
   }catch(e){el.textContent="🛒 全ユーザーの購入回数：—"}
 }
 // ---- 購入の確認と復元 ----
-// 支払いリンクは ?slime_paid=<色ID>&slime_session=<決済セッションID> で戻る。
-// slime_paid だけでは解放しない（誰でも書けるため）。必ずサーバーがStripeに確認する。
+// 購入ボタンを押すたびに推測できない番号を作り、client_reference_id としてStripeに渡す。
+// 戻ってきたら（?slime_paid=<色ID>）、その番号で支払い済みかをサーバーがStripeに確認する。
+// slime_paid だけでは解放しない（誰でも書けるため）。
 // 復元リンクは ?restore=<決済セッションID>.<決済セッションID>…
+const SLIME_REFS_KEY='othello_slime_refs',SLIME_REF_DAYS=3;
+function slimeRefs(){
+  try{
+    const a=JSON.parse(localStorage.getItem(SLIME_REFS_KEY)||'[]');
+    return Array.isArray(a)?a.filter(r=>r&&r.ref&&Date.now()-r.t<SLIME_REF_DAYS*864e5):[];
+  }catch(e){return []}
+}
+function saveSlimeRefs(a){try{a.length?localStorage.setItem(SLIME_REFS_KEY,JSON.stringify(a)):localStorage.removeItem(SLIME_REFS_KEY)}catch(e){}}
+['slimeBuy','trialBuy'].forEach(id=>{
+  document.getElementById(id).addEventListener('click',e=>{
+    const ref='sl-'+[...crypto.getRandomValues(new Uint8Array(16))].map(b=>b.toString(16).padStart(2,'0')).join('');
+    saveSlimeRefs([...slimeRefs(),{ref,t:Date.now()}].slice(-20));
+    e.currentTarget.href=slimeTheme().buyUrl+'?client_reference_id='+ref;
+  });
+});
 const SLIME_PENDING_KEY='othello_slime_pending';
 function slimeBuyMsg(text){
   const el=document.getElementById('slimeBuyMsg');
@@ -3938,38 +3954,56 @@ function useSlime(id){
 const slimeNames=ids=>ids.map(id=>(SLIME_THEMES.find(t=>t.id===id)||{name:id}).name).join('・');
 async function handleSlimePaidReturn(){
   const params=new URLSearchParams(location.search);
-  const bought=params.get('slime_session'),link=params.get('restore');
-  const paidOnly=params.has('slime_paid')&&!bought;
-  // 「r:」付きは復元。購入回数には数えない
-  const fromUrl=bought||(link?'r:'+link:'');
-  if(fromUrl||paidOnly){
-    ['slime_paid','slime_session','restore'].forEach(k=>params.delete(k));
+  const back=params.has('slime_paid');
+  let link=params.get('restore');
+  if(back||link){
+    ['slime_paid','restore'].forEach(k=>params.delete(k));
     const qs=params.toString();
     try{
-      if(fromUrl)localStorage.setItem(SLIME_PENDING_KEY,fromUrl);
+      if(link)localStorage.setItem(SLIME_PENDING_KEY,link);
       history.replaceState(null,'',location.pathname+(qs?'?'+qs:'')+location.hash);
     }catch(e){}
   }
-  let pending=fromUrl;
-  // 前回、通信エラーなどで確認できなかった分があれば続きから確認する
-  if(!pending)try{pending=localStorage.getItem(SLIME_PENDING_KEY)}catch(e){}
-  if(!pending){
-    if(paidOnly)slimeBuyMsg('購入を確認できませんでした。お支払い済みなら、下の「買った色が消えた・復元リンクがない時」から復元してください。');
-    else await autoRestoreSlime();
-    return;
-  }
-  const isRestore=pending.startsWith('r:');
-  if(fromUrl)slimeBuyMsg(isRestore?'購入を復元しています…':'お支払いを確認しています…');
+  const shown=back||!!link; // 本人の操作で来た時だけ結果を知らせる
+  // 前回、通信エラーで復元できなかったリンクがあれば続きから
+  if(!link)try{link=localStorage.getItem(SLIME_PENDING_KEY)}catch(e){}
+  if(link)await openRestoreLink(link,shown);
+  const refs=slimeRefs();
+  if(refs.length)await checkPurchase(refs,back);
+  else if(back)slimeBuyMsg(SLIME_NOT_FOUND);
+  await autoRestoreSlime();
+}
+const SLIME_NOT_FOUND='購入を確認できませんでした。お支払い済みなら、下の「買った色が消えた・復元リンクがない時」から復元してください。';
+const slimeErrorText=code=>({refunded:'この購入は返金済みです。',not_found:SLIME_NOT_FOUND,bad_request:SLIME_NOT_FOUND,
+  payment_pending:'お支払いの処理中です。少し待ってからページを開き直してください。'}[code]
+  ||'いま購入を確認できません。お支払いの記録は残っています。時間をおいてページを開き直してください。');
+async function openRestoreLink(link,shown){
+  if(shown)slimeBuyMsg('購入を復元しています…');
   const done=()=>{try{localStorage.removeItem(SLIME_PENDING_KEY)}catch(e){}};
   try{
-    const {items}=await slimePurchaseApi({action:'claim',sessions:pending.replace(/^r:/,'').split('.')});
-    const added=grantSlime(items);useSlime(items[0].color);done();
-    const names=slimeNames(items.map(i=>i.color));
-    if(isRestore){
-      slimeBuyMsg('✅ '+names+'を復元しました！'+(looksInApp()?'\n今はアプリの中の画面です。ChromeやSafariで遊ぶ時は、そちらでもう一度リンクを開いてください。':''));
-      return;
+    const {items}=await slimePurchaseApi({action:'claim',sessions:link.split('.')});
+    grantSlime(items);useSlime(items[0].color);done();
+    slimeBuyMsg('✅ '+slimeNames(items.map(i=>i.color))+'を復元しました！'+(looksInApp()?'\n今はアプリの中の画面です。ChromeやSafariで遊ぶ時は、そちらでもう一度リンクを開いてください。':''));
+  }catch(e){
+    if(['not_found','refunded','bad_request'].includes(e.message))done();
+    if(shown)slimeBuyMsg(slimeErrorText(e.message));
+  }
+}
+// back=決済画面から戻ってきた直後。そうでない時は、払ったのに戻らず閉じた人のための静かな確認
+async function checkPurchase(refs,back){
+  if(back)slimeBuyMsg('お支払いを確認しています…');
+  const ask=()=>slimePurchaseApi({action:'purchase',refs:refs.map(r=>r.ref),since:Math.floor(Math.min(...refs.map(r=>r.t))/1000)});
+  try{
+    let result;
+    try{result=await ask()}catch(e){
+      if(!back||e.message!=='not_found')throw e;
+      await new Promise(r=>setTimeout(r,2500)); // Stripe側の反映待ち
+      result=await ask();
     }
-    slimeBuyMsg('✅ '+names+'が使えるようになりました！下の復元リンクを保存しておいてね。');
+    const {items}=result,found=items.map(i=>i.ref);
+    const added=grantSlime(items);useSlime(items[0].color);
+    saveSlimeRefs(slimeRefs().filter(r=>!found.includes(r.ref)));
+    slimeBuyMsg('✅ '+slimeNames([...new Set(items.map(i=>i.color))])+'が使えるようになりました！下の復元リンクを保存しておいてね。');
     added.forEach(id=>{
       const theme=SLIME_THEMES.find(t=>t.id===id);
       fetch(SB+"/rest/v1/scores",{method:"POST",keepalive:true,
@@ -3977,13 +4011,7 @@ async function handleSlimePaidReturn(){
         body:JSON.stringify({game:"slime_purchases_paid",name:theme.id,score:theme.price||300})})
         .then(()=>loadPurchaseCount()).catch(()=>{});
     });
-  }catch(e){
-    if(['not_found','refunded','bad_request'].includes(e.message)){
-      done();
-      slimeBuyMsg(e.message==='refunded'?'この購入は返金済みです。':'購入を確認できませんでした。お支払い済みなら、下の「買った色が消えた・復元リンクがない時」から復元してください。');
-    }else if(e.message==='payment_pending')slimeBuyMsg('お支払いの処理中です。少し待ってからページを開き直してください。');
-    else slimeBuyMsg('いま購入を確認できません。お支払いの記録は残っています。時間をおいてページを開き直してください。');
-  }
+  }catch(e){if(back)slimeBuyMsg(slimeErrorText(e.message))}
 }
 // ブラウザの記録だけが消えていたら、サーバーが発行したCookieから自動で戻す
 async function autoRestoreSlime(){
