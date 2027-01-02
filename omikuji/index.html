@@ -13,7 +13,7 @@ body{margin:0;background:var(--bg);font-family:"Hiragino Mincho ProN","Yu Mincho
 h1{color:#fff;margin:0;font-size:1.8rem}
 #slip{background:var(--paper);color:var(--ink);width:min(100%,300px);min-height:360px;border:6px double var(--gold);padding:24px;text-align:center;display:flex;flex-direction:column;justify-content:center}
 #luck{font-size:4.5rem;color:var(--red);margin:0 0 12px}
-#text{font-size:1.15rem;line-height:1.8;margin:0}
+#text{font-size:1.15rem;line-height:1.8;margin:0;white-space:pre-line}
 button{font:bold 1.1rem inherit;width:min(100%,300px);padding:14px;border:2px solid var(--gold);border-radius:4px;background:var(--gold);color:#231815;cursor:pointer}
 #copy{background:transparent;color:#fff}
 .shake{animation:s .15s 5}
@@ -135,6 +135,25 @@ PR投稿の直後に誤字を見つける。
 「これは消していいファイル」ではない。
 飲み物がキーボードへ。今すぐ離せ。`};
 const R=Object.entries(G).flatMap(([k,v])=>v.split("\n").map(t=>[k,t]));
+const DIALECTS=[
+["北海道弁","なまら、ええ感じだべさ"],
+["津軽弁","わいは、まんだまだだべ"],
+["秋田弁","んだんだ、へばええな"],
+["仙台弁","いぎなり、ええっちゃ"],
+["新潟弁","そいがー、ええがね"],
+["江戸っ子","いいじゃねえか、べらぼうめ"],
+["名古屋弁","ええがや、でらええがや"],
+["京都弁","ええどすなぁ、ほんまに"],
+["大阪弁","ほんま、ええやんか"],
+["広島弁","ぶちええじゃん、ほんまに"],
+["博多弁","よかばい、ばりよか"],
+["鹿児島弁","よかど、わっぜよか"],
+["沖縄方言","でーじ、いいさー"]];
+function withDialect(c){
+  let h=0;for(const ch of c[0]+c[1])h=(h*31+ch.codePointAt(0))>>>0;
+  const d=DIALECTS[h%DIALECTS.length];
+  return c[1]+"\n"+d[1]+"（"+d[0]+"）";
+}
 const $=id=>document.getElementById(id);
 const KEY="omikuji";
 const OWNER=location.hash==="#mac-7q2x";
@@ -158,7 +177,7 @@ function makeImage(c){
     x.fillStyle="#b3202e";x.font="bold 220px 'Hiragino Mincho ProN','Yu Mincho',serif";
     x.fillText(c[0],540,560);
     x.fillStyle="#231815";x.font="52px 'Hiragino Mincho ProN','Yu Mincho',serif";
-    wrap(x,c[1],640).forEach((l,i)=>x.fillText(l,540,720+i*86));
+    c[1].split("\n").flatMap(p=>wrap(x,p,640)).forEach((l,i)=>x.fillText(l,540,700+i*80));
     x.font="40px 'Hiragino Mincho ProN','Yu Mincho',serif";x.fillStyle="#8a6d2f";
     x.fillText("製作者まっくすんゲーム置き場 🥐",540,1140);
     cv.toBlob(b=>resolve(b),"image/png");
@@ -166,19 +185,35 @@ function makeImage(c){
 }
 function show(c){
   current=c;
-  $("luck").textContent=c[0];$("text").textContent=c[1];$("draw").hidden=!OWNER;
-  const t=`【開発者おみくじ】\n${c[0]}：${c[1]}\n▼引いてみる\nhttps://katenaiothello.vercel.app/omikuji/\n▼製作者まっくすんゲーム置き場\nhttps://katenaiothello.vercel.app/\n#ゲーム制作 #個人開発 #個人開発ゲーム`;
-  $("post").href="https://x.com/intent/post?text="+encodeURIComponent(t);$("post").hidden=false;
+  const txt=withDialect(c);
+  $("luck").textContent=c[0];$("text").textContent=txt;$("draw").hidden=!OWNER;
+  const t=`【開発者おみくじ】\n${c[0]}：${txt}\n▼引いてみる\nhttps://katenaiothello.vercel.app/omikuji/\n▼製作者まっくすんゲーム置き場\nhttps://katenaiothello.vercel.app/\n#ゲーム制作 #個人開発 #個人開発ゲーム`;
+  const web="https://x.com/intent/post?text="+encodeURIComponent(t);
+  $("post").href=web;$("post").hidden=false;
   $("post").onclick=async e=>{
     e.preventDefault();
-    const blob=await makeImage(c);
+    const blob=await makeImage([c[0],txt]);
     const file=new File([blob],"omikuji.png",{type:"image/png"});
-    if(navigator.canShare&&navigator.canShare({files:[file]})){
+    const ua=navigator.userAgent||"";
+    const isAndroid=/Android/i.test(ua),isIOS=/iPhone|iPad|iPod/i.test(ua);
+    if(isAndroid||isIOS){
+      // 画像を保存してからXアプリの投稿画面を直接開く（アプリ未導入時はWeb投稿へ）
+      const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="omikuji.png";a.click();
+      setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+      if(isAndroid){
+        location.href="intent://post?message="+encodeURIComponent(t)
+          +"#Intent;scheme=twitter;package=com.twitter.android;S.browser_fallback_url="+encodeURIComponent(web)+";end";
+      }else{
+        const started=Date.now();
+        location.href="twitter://post?message="+encodeURIComponent(t);
+        setTimeout(()=>{if(!document.hidden&&Date.now()-started<2500)location.href=web},1500);
+      }
+    }else if(navigator.canShare&&navigator.canShare({files:[file]})){
       try{await navigator.share({text:t,files:[file]})}catch(err){}
     }else{
       const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="omikuji.png";a.click();
       setTimeout(()=>URL.revokeObjectURL(a.href),4000);
-      window.open($("post").href,"_blank","noopener");
+      window.open(web,"_blank","noopener");
     }
   };
 }
