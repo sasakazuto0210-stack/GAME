@@ -157,16 +157,21 @@ function buildRigged(rig) {
   }
 }
 
-// rotate a bone by world-axis angles (x: nod/swing, y: twist, z: tilt) from its bind pose
+// rotate a bone by world-axis angles (x: nod/swing, y: twist, z: tilt) from its bind pose.
+// `base` is a fixed pose offset that is NOT scaled by AMP (reduced-motion must not
+// collapse the pose back into the bind pose, where the arms are raised into the head).
 const _dq = new THREE.Quaternion(), _q = new THREE.Quaternion();
-function setBone(name, ax, ay, az) {
+function setBone(name, ax, ay, az, base) {
   const bone = boneByName[name];
   if (!bone) return;
   const bp = bindPose[name];
+  const tx = (base ? base[0] : 0) + ax * AMP;
+  const ty = (base ? base[1] : 0) + ay * AMP;
+  const tz = (base ? base[2] : 0) + az * AMP;
   _dq.identity();
-  if (ax) _dq.multiply(_q.setFromAxisAngle(bp.axes.x, ax * AMP));
-  if (ay) _dq.multiply(_q.setFromAxisAngle(bp.axes.y, ay * AMP));
-  if (az) _dq.multiply(_q.setFromAxisAngle(bp.axes.z, az * AMP));
+  if (tx) _dq.multiply(_q.setFromAxisAngle(bp.axes.x, tx));
+  if (ty) _dq.multiply(_q.setFromAxisAngle(bp.axes.y, ty));
+  if (tz) _dq.multiply(_q.setFromAxisAngle(bp.axes.z, tz));
   bone.quaternion.copy(_dq).multiply(bp.quat);
 }
 
@@ -181,44 +186,49 @@ function animateCharacter(dt) {
 
   const root = boneByName.Root_M;
   root.position.copy(bindPose.Root_M.pos);
-  root.position.y += Math.abs(Math.sin(t * 3.6)) * 0.22 * AMP;
-  root.position.x += sway * 0.10 * AMP;
-  setBone('Root_M', 0.03 * bounce, 0.05 * slow, 0.07 * sway);
-  setBone('Spine1_M', 0.04 * bounce, 0, -0.05 * sway);
-  setBone('Chest_M', 0.05 * Math.sin(t * 7.2 + 0.5), 0.04 * slow, -0.06 * sway);
-  setBone('Neck_M', 0.04 * bounce, 0.08 * slow, 0.05 * Math.sin(t * 3.6 + 0.6));
-  setBone('Head_M', 0.07 * Math.sin(t * 7.2 + 0.4), 0.08 * slow, 0.11 * Math.sin(t * 3.6 + 0.6));
-  setBone('Hat0_M', 0.03 * bounce, 0, 0.06 * Math.sin(t * 7.2 + 1.0));
-  setBone('Eye_R', 0, 3.14 + 0.18 * slow, 0);
-  setBone('Eye_L', 0, 3.14 + 0.18 * slow, 0);
+  root.position.y += Math.abs(Math.sin(t * 3.6)) * 0.14 * AMP;
+  root.position.x += sway * 0.06 * AMP;
+  setBone('Root_M', 0.02 * bounce, 0.03 * slow, 0.04 * sway);
+  setBone('Spine1_M', 0.02 * bounce, 0, -0.03 * sway);
+  setBone('Chest_M', 0.03 * Math.sin(t * 7.2 + 0.5), 0.02 * slow, -0.03 * sway);
+  setBone('Neck_M', 0.02 * bounce, 0.05 * slow, 0.03 * Math.sin(t * 3.6 + 0.6));
+  setBone('Head_M', 0.04 * Math.sin(t * 7.2 + 0.4), 0.05 * slow, 0.06 * Math.sin(t * 3.6 + 0.6));
+  setBone('Hat0_M', 0.02 * bounce, 0, 0.04 * Math.sin(t * 7.2 + 1.0));
+  setBone('Eye_R', 0, 0.18 * slow, 0, [0, 3.14, 0]);
+  setBone('Eye_L', 0, 0.18 * slow, 0, [0, 3.14, 0]);
   setBone('Jaw_M', 0.035 * (0.5 + 0.5 * bounce), 0, 0);
 
-  // arms: flap and wave continuously, alternating
-  setBone('Shoulder_R', 0.38 + 0.20 * Math.sin(t * 7.2), 0, 0.28 * sway);
-  setBone('Shoulder_L', 0.38 + 0.20 * Math.sin(t * 7.2 + 0.9), 0, 0.28 * sway);
-  setBone('Elbow_R', 0.12 * bounce, 0, 0.32 * Math.sin(t * 3.6 + 0.7));
-  setBone('Elbow_L', 0.12 * bounce, 0, 0.32 * Math.sin(t * 3.6 + 0.7));
-  setBone('Wrist_R', 0, 0, 0.42 * Math.sin(t * 10.8));
-  setBone('Wrist_L', 0, 0, 0.42 * Math.sin(t * 10.8 + 1.2));
-  setBone('Scapula_R', 0, 0, 0.08 * bounce);
-  setBone('Scapula_L', 0, 0, -0.08 * bounce);
+  // Arms: the rig's bind pose has both arms raised diagonally into the head/torso
+  // (right wrist crosses the face), so a fixed base pose opens them out to the sides,
+  // clear of the body. The two sides need different base angles to end up symmetric,
+  // and the flap oscillation is mirrored (opposite z signs) so neither arm swings
+  // back into the torso.
+  setBone('Shoulder_R', 0.07 * Math.sin(t * 7.2), 0, 0.16 * Math.sin(t * 7.2), [0.10, 0, 1.65]);
+  setBone('Shoulder_L', 0.07 * Math.sin(t * 7.2 + 0.9), 0, -0.16 * Math.sin(t * 7.2 + 0.9), [0.10, 0, -1.05]);
+  setBone('Elbow_R', 0.05 * bounce, 0, 0.14 * Math.sin(t * 3.6 + 0.7), [0, 0, 0.18]);
+  setBone('Elbow_L', 0.05 * bounce, 0, -0.14 * Math.sin(t * 3.6 + 0.7), [0, 0, -0.18]);
+  setBone('Wrist_R', 0, 0, 0.30 * Math.sin(t * 10.8));
+  setBone('Wrist_L', 0, 0, -0.30 * Math.sin(t * 10.8 + 1.2));
+  setBone('Scapula_R', 0, 0, 0.04 * bounce);
+  setBone('Scapula_L', 0, 0, -0.04 * bounce);
 
-  // legs: small alternating steps in place
-  setBone('Hip_R', 0.07 * sway, 0, 0.03 * sway);
-  setBone('Hip_L', -0.07 * sway, 0, 0.03 * sway);
-  setBone('Knee_R', -0.12 * Math.max(0, sway), 0, 0);
-  setBone('Knee_L', -0.12 * Math.max(0, -sway), 0, 0);
-  setBone('Ankle_R', 0.08 * Math.sin(t * 7.2 + 0.6), 0, 0);
-  setBone('Ankle_L', 0.08 * Math.sin(t * 7.2 + 0.6 + Math.PI), 0, 0);
+  // Legs: small alternating steps, with a fixed outward offset so the legs
+  // never swing into each other.
+  setBone('Hip_R', 0.04 * sway, 0, -0.015 * sway, [0, 0, -0.04]);
+  setBone('Hip_L', -0.04 * sway, 0, 0.015 * sway, [0, 0, 0.04]);
+  setBone('Knee_R', -0.08 * Math.max(0, sway), 0, 0);
+  setBone('Knee_L', -0.08 * Math.max(0, -sway), 0, 0);
+  setBone('Ankle_R', 0.05 * Math.sin(t * 7.2 + 0.6), 0, 0);
+  setBone('Ankle_L', 0.05 * Math.sin(t * 7.2 + 0.6 + Math.PI), 0, 0);
 
-  // pigtails lag behind the sway
+  // pigtails lag behind the sway (mirrored twist so they stay off the face)
   for (let i = 1; i <= 3; i++) {
     const lag = t * 3.6 - i * 0.55;
-    setBone('Pigtail' + i + '_R', 0.10 * Math.sin(lag + 0.8), 0, 0.13 * Math.sin(lag));
-    setBone('Pigtail' + i + '_L', 0.10 * Math.sin(lag + 0.8), 0, 0.13 * Math.sin(lag));
+    setBone('Pigtail' + i + '_R', 0.07 * Math.sin(lag + 0.8), 0, 0.08 * Math.sin(lag));
+    setBone('Pigtail' + i + '_L', 0.07 * Math.sin(lag + 0.8), 0, -0.08 * Math.sin(lag));
   }
-  setBone('Ear0_R', 0, 0, 0.08 * bounce);
-  setBone('Ear0_L', 0, 0, -0.08 * bounce);
+  setBone('Ear0_R', 0, 0, 0.05 * bounce);
+  setBone('Ear0_L', 0, 0, -0.05 * bounce);
 
   model.rotation.y = 0.04 * slow * AMP;
 }
