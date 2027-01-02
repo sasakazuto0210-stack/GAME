@@ -30,6 +30,7 @@ a{color:#fff;text-align:center;width:min(100%,300px)}
 <p id="once">おみくじが引けるのは一度だけ！</p>
 <div id="slip" aria-live="polite"><p id="luck">？</p><p id="text">今日の開発運を占います</p></div>
 <button id="draw">おみくじを引く</button>
+<button id="voice" hidden>🔊 声で聞く</button>
 <a id="post" target="_blank" rel="noopener" hidden>結果を画像付きでXに投稿する</a>
 <a href="https://katenaiothello.vercel.app/" target="_blank" rel="noopener">作った人のゲームで遊ぶ<br>「ズルしても勝てないオセロ」など無料！<br>まっくすのゲーム置き場 🥐</a>
 <script>
@@ -183,8 +184,32 @@ function makeImage(c){
     cv.toBlob(b=>resolve(b),"image/png");
   });
 }
+const VOICE_SLUG={"大吉":"daikichi","中吉":"chukichi","小吉":"shokichi","吉":"kichi","末吉":"suekichi","凶":"kyo","大凶":"daikyo"};
+let voiceAudio=null,voicePlaying=false;
+function speak(c){
+  const idx=R.findIndex(r=>r[0]===c[0]&&r[1]===c[1]);
+  if(idx<0)return;
+  const play=()=>{
+    const b64=(window.OMIKUJI_VOICE||{})[idx];
+    if(!b64)return;
+    if(voiceAudio)voiceAudio.pause();
+    voiceAudio=new Audio("data:audio/mpeg;base64,"+b64);
+    voicePlaying=true;
+    voiceAudio.onended=voiceAudio.onerror=()=>{voicePlaying=false};
+    voiceAudio.play().catch(()=>{voicePlaying=false});
+  };
+  if((window.OMIKUJI_VOICE||{})[idx])play();
+  else{
+    const s=document.createElement("script");
+    s.src="voice-"+VOICE_SLUG[c[0]]+".js";
+    s.onload=play;
+    document.head.appendChild(s);
+  }
+}
 function show(c){
   current=c;
+  $("voice").hidden=false;
+  $("voice").onclick=()=>speak(c);
   const txt=withDialect(c);
   $("luck").textContent=c[0];$("text").textContent=txt;$("draw").hidden=!OWNER;
   const t=`【開発者おみくじ】\n${c[0]}：${txt}\n▼引いてみる\nhttps://katenaiothello.vercel.app/omikuji/\n▼製作者まっくすんゲーム置き場\nhttps://katenaiothello.vercel.app/\n#ゲーム制作 #個人開発 #個人開発ゲーム`;
@@ -222,6 +247,7 @@ $("draw").onclick=()=>{
   const c=R[Math.floor(Math.random()*R.length)];
   try{localStorage.setItem(KEY,JSON.stringify(c))}catch(e){}
   show(c);
+  speak(c);
 };
 try{const c=JSON.parse(localStorage.getItem(KEY));if(c&&!OWNER)show(c)}catch(e){}
 
@@ -235,7 +261,7 @@ function tone(f,at,len,vol,type){
 const BGM=[587,659,784,880,784,659,587,0,880,988,1175,988,880,784,659,0];
 function start(){
   ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume();
-  if(!timer)timer=setInterval(()=>{const f=BGM[step++%BGM.length];if(f)tone(f,0,.5,.05,"triangle")},300);
+  if(!timer)timer=setInterval(()=>{const f=BGM[step++%BGM.length];if(f&&!voicePlaying)tone(f,0,.5,.05,"triangle")},300);
 }
 $("draw").addEventListener("click",()=>{
   start();
