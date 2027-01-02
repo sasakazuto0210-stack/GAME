@@ -34,7 +34,7 @@ a{color:#fff;text-align:center;width:min(100%,300px)}
 <div id="crumbelina-wrap"><canvas id="crumbelina-view" aria-label="キャラクター"></canvas></div>
 <div id="slip" aria-live="polite"><p id="luck">？</p><p id="text">今日の開発運を占います</p></div>
 <button id="draw">おみくじを引く</button>
-<a id="post" target="_blank" rel="noopener" hidden>結果を画像付きでXに投稿する</a>
+<a id="post" target="_blank" rel="noopener" hidden>結果をXに投稿する</a>
 <a href="https://katenaiothello.vercel.app/" target="_blank" rel="noopener">作った人のゲームで遊ぶ<br>「ズルしても勝てないオセロ」など無料！<br>まっくすのゲーム置き場 🥐</a>
 <script>
 const G={
@@ -213,63 +213,9 @@ function show(c){
   const txt=withDialect(c);
   $("luck").textContent=c[0];$("text").textContent=txt;
   $("draw").hidden=false;$("draw").textContent="もう一度引く";
-  const t=`【開発者おみくじ】\n${c[0]}：${txt}\n▼引いてみる\nhttps://macsgame.vercel.app/omikuji/\n▼製作者まっくすんゲーム置き場\nhttps://macsgame.vercel.app/\n#ゲーム制作 #個人開発 #個人開発ゲーム`;
+  const t=`【開発者おみくじ】\n${c[0]}：${txt}\n▼引いてみる（まっくすのゲーム置き場）\nhttps://macsgame.vercel.app/omikuji/share/${VOICE_SLUG[c[0]]}.html\n#ゲーム制作 #個人開発 #個人開発ゲーム`;
   const web="https://x.com/intent/post?text="+encodeURIComponent(t);
   $("post").href=web;$("post").hidden=false;
-  // 画像は結果表示の時点で先に作っておく。クリック後に非同期で作ると
-  // ダウンロードとアプリ遷移が競合して、ボタンが無反応になることがある
-  let postBlob=null;
-  makeImage([c[0],txt]).then(b=>{postBlob=b}).catch(()=>{});
-  $("post").onclick=async e=>{
-    e.preventDefault();
-    const ua=navigator.userAgent||"";
-    const isAndroid=/Android/i.test(ua),isIOS=/iPhone|iPad|iPod/i.test(ua);
-    const download=()=>{
-      if(!postBlob)return;
-      const a=document.createElement("a");
-      a.href=URL.createObjectURL(postBlob);a.download="omikuji.png";
-      document.body.appendChild(a);a.click();a.remove();
-      setTimeout(()=>URL.revokeObjectURL(a.href),4000);
-    };
-    // 画像がまだ出来ていなければ待つ（通常は結果表示時に生成済み）
-    if(!postBlob){try{postBlob=await makeImage([c[0],txt])}catch(err){}}
-    // 文章＋結果画像を両方下書きに入れるには共有シート経由が確実。
-    // Xアプリを選ぶと、文章と画像が付いた投稿画面が開く
-    if(postBlob&&navigator.canShare){
-      const file=new File([postBlob],"omikuji.png",{type:"image/png"});
-      if(navigator.canShare({files:[file]})){
-        try{
-          await navigator.share({text:t,files:[file]});
-          return;
-        }catch(err){
-          if(err&&err.name==="AbortError")return; // ユーザーが閉じただけ
-        }
-      }
-    }
-    if(isAndroid||isIOS){
-      // 共有が使えない環境向け: 画像を保存し、文章入りのXアプリ投稿画面を開く
-      // （画像は保存したものを手動で添付）。開かなければWeb投稿へ
-      download();
-      let wentHidden=false;
-      const onVis=()=>{if(document.hidden)wentHidden=true};
-      document.addEventListener("visibilitychange",onVis);
-      setTimeout(()=>{
-        if(isAndroid){
-          location.href="intent://post?text="+encodeURIComponent(t)
-            +"#Intent;scheme=twitter;package=com.twitter.android;S.browser_fallback_url="+encodeURIComponent(web)+";end";
-        }else{
-          location.href="twitter://post?text="+encodeURIComponent(t);
-        }
-      },400);
-      setTimeout(()=>{
-        document.removeEventListener("visibilitychange",onVis);
-        if(!wentHidden&&!document.hidden)location.href=web;
-      },2200);
-    }else{
-      download();
-      window.open(web,"_blank","noopener");
-    }
-  };
 }
 $("draw").onclick=()=>{
   const s=$("slip");s.classList.remove("shake");void s.offsetWidth;s.classList.add("shake");
@@ -303,3 +249,4 @@ $("draw").addEventListener("click",()=>{
 <script defer src="crumbelina.js"></script>
 </body>
 </html>
+
