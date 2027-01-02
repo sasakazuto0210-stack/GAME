@@ -30,7 +30,7 @@ a{color:#fff;text-align:center;width:min(100%,300px)}
 <p id="once">おみくじが引けるのは一度だけ！</p>
 <div id="slip" aria-live="polite"><p id="luck">？</p><p id="text">今日の開発運を占います</p></div>
 <button id="draw">おみくじを引く</button>
-<a id="post" target="_blank" rel="noopener" hidden>結果をXに投稿する</a>
+<a id="post" target="_blank" rel="noopener" hidden>結果を画像付きでXに投稿する</a>
 <a href="https://katenaiothello.vercel.app/" target="_blank" rel="noopener">作った人のゲームで遊ぶ<br>「ズルしても勝てないオセロ」など無料！<br>まっくすのゲーム置き場 🥐</a>
 <script>
 const G={
@@ -138,10 +138,49 @@ const R=Object.entries(G).flatMap(([k,v])=>v.split("\n").map(t=>[k,t]));
 const $=id=>document.getElementById(id);
 const KEY="omikuji";
 const OWNER=location.hash==="#mac-7q2x";
+let current=null;
+function wrap(ctx,text,maxWidth){
+  const lines=[];let line="";
+  for(const ch of text){if(ctx.measureText(line+ch).width>maxWidth&&line){lines.push(line);line=ch}else line+=ch}
+  if(line)lines.push(line);return lines;
+}
+function makeImage(c){
+  return new Promise(resolve=>{
+    const cv=document.createElement("canvas");cv.width=1080;cv.height=1350;
+    const x=cv.getContext("2d");
+    x.fillStyle="#b3202e";x.fillRect(0,0,1080,1350);
+    x.fillStyle="#fff";x.fillRect(140,90,800,1170);
+    x.strokeStyle="#e8c36a";x.lineWidth=10;x.strokeRect(165,115,750,1120);
+    x.lineWidth=3;x.strokeRect(190,140,700,1070);
+    x.textAlign="center";x.fillStyle="#231815";
+    x.font="bold 64px 'Hiragino Mincho ProN','Yu Mincho',serif";
+    x.fillText("開発者おみくじ",540,280);
+    x.fillStyle="#b3202e";x.font="bold 220px 'Hiragino Mincho ProN','Yu Mincho',serif";
+    x.fillText(c[0],540,560);
+    x.fillStyle="#231815";x.font="52px 'Hiragino Mincho ProN','Yu Mincho',serif";
+    wrap(x,c[1],640).forEach((l,i)=>x.fillText(l,540,720+i*86));
+    x.font="40px 'Hiragino Mincho ProN','Yu Mincho',serif";x.fillStyle="#8a6d2f";
+    x.fillText("製作者まっくすんゲーム置き場 🥐",540,1140);
+    cv.toBlob(b=>resolve(b),"image/png");
+  });
+}
 function show(c){
+  current=c;
   $("luck").textContent=c[0];$("text").textContent=c[1];$("draw").hidden=!OWNER;
-  const t=`【開発者おみくじ】\n${c[0]}：${c[1]}\n▼引いてみる\nhttps://katenaiothello.vercel.app/omikuji/\n▼僕のゲーム置き場\nhttps://katenaiothello.vercel.app/\n#ゲーム制作 #個人開発 #個人開発ゲーム`;
+  const t=`【開発者おみくじ】\n${c[0]}：${c[1]}\n▼引いてみる\nhttps://katenaiothello.vercel.app/omikuji/\n▼製作者まっくすんゲーム置き場\nhttps://katenaiothello.vercel.app/\n#ゲーム制作 #個人開発 #個人開発ゲーム`;
   $("post").href="https://x.com/intent/post?text="+encodeURIComponent(t);$("post").hidden=false;
+  $("post").onclick=async e=>{
+    e.preventDefault();
+    const blob=await makeImage(c);
+    const file=new File([blob],"omikuji.png",{type:"image/png"});
+    if(navigator.canShare&&navigator.canShare({files:[file]})){
+      try{await navigator.share({text:t,files:[file]})}catch(err){}
+    }else{
+      const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="omikuji.png";a.click();
+      setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+      window.open($("post").href,"_blank","noopener");
+    }
+  };
 }
 $("draw").onclick=()=>{
   const s=$("slip");s.classList.remove("shake");void s.offsetWidth;s.classList.add("shake");
