@@ -24,7 +24,6 @@ a{color:#fff;text-align:center;width:min(100%,300px)}
 #crumbelina-wrap{position:relative;width:min(100%,320px);height:260px;margin:-8px 0 -10px;background:radial-gradient(ellipse at 50% 68%,rgba(255,243,214,.95),rgba(255,243,214,0) 72%)}
 #crumbelina-view{display:block;width:100%;height:100%;touch-action:pan-y;cursor:grab}
 #crumbelina-view:active{cursor:grabbing}
-#crumbelina-status{position:absolute;left:50%;bottom:6px;transform:translateX(-50%);padding:5px 16px;border-radius:999px;font-size:.85rem;font-weight:bold;background:rgba(255,248,230,.92);color:#8a5410;border:2px solid rgba(200,140,60,.55);pointer-events:none;white-space:nowrap;transition:opacity .6s}
 @keyframes s{25%{transform:rotate(-4deg)}75%{transform:rotate(4deg)}}
 @media(prefers-reduced-motion:reduce){.shake{animation:none}}
 </style>
@@ -32,7 +31,7 @@ a{color:#fff;text-align:center;width:min(100%,300px)}
 <body>
 <h1>開発者おみくじ</h1>
 <p id="once">今日の開発運は？ 何度でも引けます！</p>
-<div id="crumbelina-wrap"><canvas id="crumbelina-view" aria-label="クランベリーナ"></canvas><div id="crumbelina-status">読み込み中…</div></div>
+<div id="crumbelina-wrap"><canvas id="crumbelina-view" aria-label="キャラクター"></canvas></div>
 <div id="slip" aria-live="polite"><p id="luck">？</p><p id="text">今日の開発運を占います</p></div>
 <button id="draw">おみくじを引く</button>
 <a id="post" target="_blank" rel="noopener" hidden>結果を画像付きでXに投稿する</a>
