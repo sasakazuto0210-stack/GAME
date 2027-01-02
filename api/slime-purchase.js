@@ -49,28 +49,66 @@ function paidColor(session) {
   return color;
 }
 
-// 推測できない決済セッションIDから作る復元コード。保存先が要らない。
-function restoreCode(sessionId) {
-  const abc = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-  const h = crypto.createHash('sha256').update('slime-restore:' + sessionId).digest();
-  let s = '';
-  for (let i = 0; i < 10; i++) s += abc[h[i] % 32];
-  return 'SL-' + s.slice(0, 5) + '-' + s.slice(5);
-}
+const SESSION_RE = /^cs_[A-Za-z0-9_]{10,200}$/;
+const MAX_SESSIONS = 10;
 const normalize = (v) => String(v || '').normalize('NFKC').toUpperCase().replace(/[^A-Z0-9]/g, '');
 
-async function claim(body) {
-  const id = String(body.session || '');
-  if (!/^cs_[A-Za-z0-9_]{10,200}$/.test(id)) throw new ApiError(400, 'bad_request');
-  const session = await stripeGet('checkout/sessions/' + id, [
-    ['expand[]', 'payment_link'], ['expand[]', 'payment_intent.latest_charge']]);
-  return { colors: [paidColor(session)], code: restoreCode(session.id) };
+// 自動復元用Cookie。slime_s は決済セッションID（JSから読めない）、
+// slime_has は「復元できるものがある」という印だけ（画面側が無駄な通信をしないため）。
+function cookieSessions(req) {
+  const m = /(?:^|;\s*)slime_s=([^;]*)/.exec(req.headers.cookie || '');
+  return m ? m[1].split('.').filter((id) => SESSION_RE.test(id)) : [];
+}
+function rememberSessions(req, res, ids) {
+  const all = [...new Set([...ids, ...cookieSessions(req)])].slice(0, MAX_SESSIONS);
+  const attrs = '; Max-Age=34560000; Secure; SameSite=Lax';
+  res.setHeader('Set-Cookie', [
+    'slime_s=' + all.join('.') + '; Path=/api/slime-purchase; HttpOnly' + attrs,
+    'slime_has=1; Path=/' + attrs,
+  ]);
 }
 
-async function restore(body) {
+// 決済セッションIDをまとめて確認し、有効な購入だけを返す。
+async function verify(ids) {
+  const results = await Promise.allSettled(ids.map(async (id) => {
+    const session = await stripeGet('checkout/sessions/' + id, [
+      ['expand[]', 'payment_link'], ['expand[]', 'payment_intent.latest_charge']]);
+    return { color: paidColor(session), session: id };
+  }));
+  const errors = results.filter((r) => r.status === 'rejected').map((r) => r.reason);
+  // 一時的な失敗が混じる時は全体をやり直してもらう（一部だけ復元して終わらせない）
+  const temporary = errors.find((e) => !(e instanceof ApiError) || e.status >= 500);
+  if (temporary) throw temporary;
+  const items = results.filter((r) => r.status === 'fulfilled').map((r) => r.value);
+  if (!items.length) throw errors[0];
+  return items;
+}
+
+// 購入直後の確認と、復元リンク
+async function claim(body, req, res) {
+  const ids = Array.isArray(body.sessions) ? [...new Set(body.sessions)] : [];
+  if (!ids.length || ids.length > MAX_SESSIONS || !ids.every((id) => typeof id === 'string' && SESSION_RE.test(id))) {
+    throw new ApiError(400, 'bad_request');
+  }
+  const items = await verify(ids);
+  rememberSessions(req, res, items.map((i) => i.session));
+  return { items };
+}
+
+// Cookieからの自動復元
+async function auto(body, req, res) {
+  const ids = cookieSessions(req);
+  if (!ids.length) throw new ApiError(404, 'not_found');
+  const items = await verify(ids);
+  rememberSessions(req, res, items.map((i) => i.session));
+  return { items };
+}
+
+// メールアドレス＋領収書番号での復元（リンクがない人の予備）
+async function restore(body, req, res) {
   const email = String(body.email || '').normalize('NFKC').trim();
-  const code = normalize(body.code);
-  if (!/^[^\s@]+@[^\s@]+$/.test(email) || email.length > 254 || code.length < 8 || code.length > 20) {
+  const receiptNumber = normalize(body.receipt);
+  if (!/^[^\s@]+@[^\s@]+$/.test(email) || email.length > 254 || receiptNumber.length < 8 || receiptNumber.length > 20) {
     throw new ApiError(400, 'bad_request');
   }
   for (const address of new Set([email, email.toLowerCase()])) {
@@ -79,10 +117,11 @@ async function restore(body) {
       ['expand[]', 'data.payment_link'], ['expand[]', 'data.payment_intent.latest_charge']]);
     for (const session of list.data) {
       const charge = session.payment_intent && session.payment_intent.latest_charge;
-      const receipt = normalize(charge && charge.receipt_number);
       // 購入時のメールは本人確認されていないので、番号が合った購入だけを戻す
-      if (code === normalize(restoreCode(session.id)) || (receipt && code === receipt)) {
-        return { colors: [paidColor(session)], code: restoreCode(session.id) };
+      if (charge && charge.receipt_number && normalize(charge.receipt_number) === receiptNumber) {
+        const items = [{ color: paidColor(session), session: session.id }];
+        rememberSessions(req, res, [session.id]);
+        return { items };
       }
     }
   }
@@ -121,7 +160,7 @@ function importToken(body) {
   return cleanTransfer(payload);
 }
 
-const ACTIONS = { claim, restore, export: exportToken, import: importToken };
+const ACTIONS = { claim, auto, restore, export: exportToken, import: importToken };
 
 module.exports = async (req, res) => {
   res.setHeader('Cache-Control', 'no-store');
@@ -133,7 +172,7 @@ module.exports = async (req, res) => {
       throw new ApiError(400, 'bad_request');
     }
     if (!process.env.STRIPE_SECRET_KEY) throw new ApiError(503, 'not_configured');
-    res.status(200).json(await ACTIONS[body.action](body, req));
+    res.status(200).json(await ACTIONS[body.action](body, req, res));
   } catch (e) {
     if (!(e instanceof ApiError)) console.error('slime-purchase', e.name);
     res.status(e.status || 502).json({ error: e.code && e.status ? e.code : 'unavailable' });
