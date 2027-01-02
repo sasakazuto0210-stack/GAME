@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>開発者おみくじ</title>
+<meta name="claude:search" content="ゲーム開発者向けの「あるある」おみくじ。ボタンを押すと運勢が出て、一度だけ引けて、結果をXに投稿できる。赤と白のお正月風デザイン。">
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);--bg:#b3202e;--paper:#fff;--ink:#231815;--red:#b3202e;--gold:#e8c36a}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#4a0d14;--paper:#221a1a;--ink:#f6ecec;--red:#ff7a7a}}
+*{box-sizing:inherit}
+body{margin:0;background:var(--bg);font-family:"Hiragino Mincho ProN","Yu Mincho",serif;display:flex;flex-direction:column;align-items:center;gap:20px;padding:28px 16px}
+h1{color:#fff;margin:0;font-size:1.8rem}
+#slip{background:var(--paper);color:var(--ink);width:min(100%,300px);min-height:360px;border:6px double var(--gold);padding:24px;text-align:center;display:flex;flex-direction:column;justify-content:center}
+#luck{font-size:4.5rem;color:var(--red);margin:0 0 12px}
+#text{font-size:1.15rem;line-height:1.8;margin:0}
+button{font:bold 1.1rem inherit;width:min(100%,300px);padding:14px;border:2px solid var(--gold);border-radius:4px;background:var(--gold);color:#231815;cursor:pointer}
+#copy{background:transparent;color:#fff}
+.shake{animation:s .15s 5}
+[hidden]{display:none!important}
+a{color:#fff;text-align:center;width:min(100%,300px)}
+#post{background:#000;padding:14px;border:2px solid var(--gold);border-radius:4px;font-weight:bold;text-decoration:none}
+#once{color:#fff;margin:0;text-align:center}
+@keyframes s{25%{transform:rotate(-4deg)}75%{transform:rotate(4deg)}}
+@media(prefers-reduced-motion:reduce){.shake{animation:none}}
+</style>
+</head>
+<body>
+<h1>開発者おみくじ</h1>
+<p id="once">おみくじが引けるのは一度だけ！</p>
+<div id="slip" aria-live="polite"><p id="luck">？</p><p id="text">今日の開発運を占います</p></div>
+<button id="draw">おみくじを引く</button>
+<a id="post" target="_blank" rel="noopener" hidden>結果をXに投稿する</a>
+<a href="https://katenaiothello.vercel.app/" target="_blank" rel="noopener">作った人のゲームで遊ぶ<br>「ズルしても勝てないオセロ」など無料！<br>まっくすのゲーム置き場 🥐</a>
+<script>
+const G={
+大吉:`バグが直る。しかも理由まで分かる。
+一発でビルドが通る。疑わなくていい。
+人気実況者があなたのゲームを見つける。
+ウィッシュリストが一晩で急増する。
+過去の自分のコメントが超わかりやすい。
+審査が一回で通る。
+思いつきの仕様が神ゲー要素になる。
+テストプレイヤーが「時間を忘れた」と言う。
+ずっと悩んだ処理が3行で書ける。
+寝て起きたら解決策が浮かぶ。
+締切の3日前に完成する。伝説になる。
+フリー素材が世界観にぴったり。
+投稿したGIFがバズる。
+アプデで何も壊れない。
+レビュー第一号が長文の絶賛。`,
+中吉:`バグが直り、別のバグが出る。
+新機能は好評。作るのに3か月かかった。
+バズる。ただしバグ動画が。
+良いアイデアが出る。お風呂の中で。
+進捗がある。タイトル画面の。
+感想が届く。母から。
+処理が軽くなる。何をしたかは忘れた。
+いい曲が見つかる。作業が止まる。
+テストプレイで褒められる。背景が。
+フォロワーが増える。全員開発者。
+エラーが消える。警告は300件。
+集中できる。深夜3時に。
+名作を思いつく。今の作品じゃない方で。
+セールで素材を買う。使うのは再来年。
+隠し要素が見つかる。開発者も知らない。`,
+小吉:`なぜ動いてるのか分からない。触るな。
+再起動したら直った。深追いするな。
+変数名を考えるだけで午前が終わる。
+「final2_本当の最後」が増える。
+5分の修正が5時間になる。
+キャラが壁にちょっとだけ埋まる。
+チュートリアルは読まれない。
+UIを直していたら日が暮れる。
+セミコロン一つに1時間。
+参考にと始めたゲームで徹夜。
+コーヒーだけは進む。
+当たり判定が気持ち大きい。
+進捗報告のネタがない。
+保存した。たぶん。
+敵AIがじっとこちらを見ている。`,
+吉:`仮の素材が、そのまま製品版になる。
+「仮」という名の変数が一生残る。
+バグが仕様として愛される。
+公式より先に攻略法を見つけられる。
+消したコードがやっぱり必要になる。
+裏ボスより先にメニュー画面が強敵。
+ねこを追加すると評価が上がる。
+設定資料だけが豊富になる。
+ジャンプの調整で一週間遊べる。
+主人公の名前がまた変わる。
+友達がデバッガーの才能を開花させる。
+使わない機能が完璧に仕上がる。
+ロード画面のTipsに本気を出す。
+今日はコードを書かないのも吉。
+昔のボツ案が救世主になる。`,
+末吉:`「あと少しで完成」が来年も続く。
+リリース日は「近日」のまま。
+やることリストは減った分だけ増える。
+体験版の方が製品版より長くなる。
+エンジンの更新で旅が始まる。
+作り直したくなる。耐えろ。
+新作を始めたくなる。耐えろ。
+翻訳した文がボタンからはみ出す。
+自分で作ったステージがクリアできない。
+三日前の自分のコードが読めない。
+説明文を書く方が開発より難しい。
+PR投稿の直後に誤字を見つける。
+プレイヤーは想定外の道を行く。
+音量調整を忘れて爆音。
+「軽いアプデ」が軽くない。`,
+凶:`昨日まで動いてた。
+自分のPCでしか動かない。
+デモの本番でだけ固まる。
+セーブデータが旅に出る。
+直したバグが里帰りする。
+ビルドに2時間。そして失敗。
+マージしたら地獄。
+アイコンだけ設定し忘れて公開。
+デバッグモードのまま配信される。
+プレイヤーが床をすり抜けて宇宙へ。
+有名作品とネタがかぶる。
+充電ケーブルが抜けていた。
+寝不足で正常な処理を削除する。
+通知は全部スパム。
+「すぐ直します」と言って直らない。`,
+大凶:`バックアップを取っていない。今すぐ取れ。
+上書き保存の相手を間違える。
+リリース直後に起動しない。
+本番データでテストする。
+パスワードをコードに書いたまま公開。今すぐ変えろ。
+保存前に停電。こまめに保存を。
+フォルダ名を変えたら全部消えたように見える。
+金曜の夜にアップデートしてしまう。
+「これは消していいファイル」ではない。
+飲み物がキーボードへ。今すぐ離せ。`};
+const R=Object.entries(G).flatMap(([k,v])=>v.split("\n").map(t=>[k,t]));
+const $=id=>document.getElementById(id);
+const KEY="omikuji";
+const OWNER=location.hash==="#mac-7q2x";
+function show(c){
+  $("luck").textContent=c[0];$("text").textContent=c[1];$("draw").hidden=!OWNER;
+  const t=`【開発者おみくじ】\n${c[0]}：${c[1]}\n▼引いてみる\nhttps://katenaiothello.vercel.app/omikuji/\n▼僕のゲーム置き場\nhttps://katenaiothello.vercel.app/\n#ゲーム制作 #個人開発 #個人開発ゲーム`;
+  $("post").href="https://x.com/intent/post?text="+encodeURIComponent(t);$("post").hidden=false;
+}
+$("draw").onclick=()=>{
+  const s=$("slip");s.classList.remove("shake");void s.offsetWidth;s.classList.add("shake");
+  const c=R[Math.floor(Math.random()*R.length)];
+  try{localStorage.setItem(KEY,JSON.stringify(c))}catch(e){}
+  show(c);
+};
+try{const c=JSON.parse(localStorage.getItem(KEY));if(c&&!OWNER)show(c)}catch(e){}
+
+let ac,timer,step=0;
+function tone(f,at,len,vol,type){
+  const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+at;
+  o.type=type;o.frequency.value=f;
+  g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+len);
+  o.connect(g).connect(ac.destination);o.start(t);o.stop(t+len);
+}
+const BGM=[587,659,784,880,784,659,587,0,880,988,1175,988,880,784,659,0];
+function start(){
+  ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume();
+  if(!timer)timer=setInterval(()=>{const f=BGM[step++%BGM.length];if(f)tone(f,0,.5,.05,"triangle")},300);
+}
+$("draw").addEventListener("click",()=>{
+  start();
+  tone(523,0,.18,.3,"sine");tone(1047,.04,.25,.25,"sine");
+  for(let i=0;i<7;i++)tone(i%2?1400:1000,i*.1,.07,.08,"square");
+  [784,988,1175,1568].forEach((f,i)=>tone(f,.8+i*.12,.6,.15,"sine"));
+});
+</script>
+</body>
+</html>
